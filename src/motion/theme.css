@@ -1,0 +1,33 @@
+/* 动效组件库配色映射
+   组件内部全部通过 var(--color-xxx, 兜底值) 取色，这里把组件库的 --color-* 接到本工程的设计令牌上，
+   浅色 / 深色会自动跟随 [data-theme]（工程令牌已在 style.css 里按主题切换）。
+   单个实例要单独换主色：在组件根元素上写 style="--color-primary: #6d5dfc" 即可。 */
+
+:root {
+  --color-bg: var(--window-bg);
+  --color-surface: var(--card-solid);
+  --color-text: var(--text-1);
+  --color-muted: var(--text-2);
+  --color-line: var(--line);
+  --color-primary: var(--accent);
+  --color-danger: var(--red);
+  --color-warning: var(--orange);
+  --color-success: var(--green);
+  --font-sans: 'HarmonyOS Sans', 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont,
+    'Microsoft YaHei', 'Segoe UI', sans-serif;
+}
+
+/* 组件包装容器：默认按内容收缩，缩放时由 MotionComp 写入显式尺寸 */
+.motion-comp {
+  display: inline-block;
+  position: relative;
+  vertical-align: top;
+}
+
+.motion-comp.is-block {
+  display: block;
+}
+
+.motion-comp__host {
+  transform-origin: 0 0;
+}

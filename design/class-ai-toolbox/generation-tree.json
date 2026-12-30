@@ -1,0 +1,65 @@
+{
+  "root": {
+    "id": "root",
+    "kind": "root",
+    "status": "generated",
+    "children": [
+      {
+        "id": "page-home",
+        "kind": "page",
+        "htmlSrc": "pages/home.html",
+        "title": "主页 · 浅色",
+        "status": "generated",
+        "children": []
+      },
+      {
+        "id": "page-home-edit",
+        "kind": "page",
+        "htmlSrc": "pages/home-edit.html",
+        "title": "主页 · 自定义布局",
+        "status": "generated",
+        "children": []
+      },
+      {
+        "id": "page-files",
+        "kind": "page",
+        "htmlSrc": "pages/files.html",
+        "title": "文件管理",
+        "status": "generated",
+        "children": []
+      },
+      {
+        "id": "page-ai",
+        "kind": "page",
+        "htmlSrc": "pages/ai.html",
+        "title": "AI 问答助手",
+        "status": "generated",
+        "children": []
+      },
+      {
+        "id": "page-tools",
+        "kind": "page",
+        "htmlSrc": "pages/tools.html",
+        "title": "工具箱",
+        "status": "generated",
+        "children": []
+      },
+      {
+        "id": "page-settings",
+        "kind": "page",
+        "htmlSrc": "pages/settings.html",
+        "title": "设置",
+        "status": "generated",
+        "children": []
+      },
+      {
+        "id": "page-home-dark",
+        "kind": "page",
+        "htmlSrc": "pages/home-dark.html",
+        "title": "主页 · 深色",
+        "status": "generated",
+        "children": []
+      }
+    ]
+  }
+}

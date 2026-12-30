@@ -1,0 +1,458 @@
+<template>
+  <!-- 顶栏居中悬浮计时灵动岛：计时未激活时隐藏，紧凑胶囊点击后展开为计时面板 -->
+  <Transition name="island-pop">
+    <div
+      v-if="visible"
+      class="timer-island"
+      :class="{ 'is-open': expanded, 'is-countdown': isCountdown, 'is-warn': isWarn, 'is-finished': isFinished, 'is-paused': !running && !isFinished }"
+      :style="{ '--ti-acc': accent }"
+    >
+      <div class="ti-shell" :class="{ open: expanded }">
+        <!-- 紧凑胶囊 -->
+        <button
+          v-if="!expanded"
+          type="button"
+          class="ti-mini"
+          :aria-expanded="expanded"
+          :aria-label="`${compactLabel} ${displayText}：点击展开计时岛`"
+          @click="expanded = true"
+        >
+          <Icon :name="isCountdown ? 'hourglass' : 'timer'" :size="14" class="ti-mini-ico" />
+          <span class="ti-label">{{ compactLabel }}</span>
+          <span class="ti-time">{{ displayText }}</span>
+          <Icon name="chevron-down" :size="11" class="ti-chevron" />
+        </button>
+
+        <!-- 展开面板 -->
+        <div v-else class="ti-full" @click="onPanelClick">
+          <div class="ti-head">
+            <span class="ti-badge">
+              <Icon :name="isCountdown ? 'hourglass' : 'timer'" :size="16" color="#fff" />
+            </span>
+            <div class="ti-titles">
+              <span class="ti-title">{{ titleText }}</span>
+              <span class="ti-sub">{{ expandSub }}</span>
+            </div>
+            <span class="ti-state" :class="{ paused: !running && !isFinished, done: isFinished }">{{ stateText }}</span>
+            <button type="button" class="ti-fold" title="收起" aria-label="收起计时岛" @click.stop="expanded = false">
+              <Icon name="chevron-up" :size="11" />
+            </button>
+          </div>
+
+          <div class="ti-main">
+            <span class="ti-clock">{{ displayText }}</span>
+            <div class="ti-ring-box" :title="ringCaption">
+              <div class="ti-ring-wrap">
+                <span class="ti-ring" :style="{ '--ti-p': ringPct }" aria-hidden="true" />
+                <span class="ti-ring-val">{{ ringPct }}%</span>
+              </div>
+              <span class="ti-ring-cap">{{ ringCaption }}</span>
+            </div>
+          </div>
+
+          <div class="ti-foot">
+            <span class="ti-status">{{ statusText }}</span>
+            <button type="button" class="ti-open" @click.stop="openTimer">
+              打开计时器
+              <Icon name="chevron-right" :size="10" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Transition>
+</template>
+
+<script setup>
+/* 顶栏计时灵动岛
+   - 计时器专属形态：不再使用播放器式的唱片、均衡器与进度条
+   - 紧凑态显示计时类型图标、状态与当前时间
+   - 展开态显示标题、总时长/已过时间、大号数字时钟、圆形进度环与「打开计时器」入口
+   - 计时未激活时整个岛淡出隐藏，不占位、不显示时间 */
+import { ref, computed, watch } from 'vue'
+import Icon from './Icon.vue'
+import { useTimer } from '../composables/useTimer.js'
+
+const emit = defineEmits(['open'])
+const { mode, running, countdownTotal, countdownSet, elapsedSec, remainingSec, finished, active, formatSeconds } =
+  useTimer()
+
+const expanded = ref(false)
+
+const visible = computed(() => active.value)
+const isCountdown = computed(() => mode.value === 'countdown')
+const isFinished = computed(() => isCountdown.value && finished.value)
+
+const displayText = computed(() => formatSeconds(isCountdown.value ? remainingSec.value : elapsedSec.value))
+
+const isWarn = computed(
+  () =>
+    isCountdown.value &&
+    countdownSet.value &&
+    remainingSec.value > 0 &&
+    remainingSec.value <= 30,
+)
+
+const accent = computed(() => {
+  if (isCountdown.value && finished.value) return '#ff453a'
+  if (isWarn.value) return '#ff9f0a'
+  return '#0a84ff'
+})
+
+/* 进度：倒计时显示剩余比例，正计时显示当前一分钟内进度 */
+const progress = computed(() => {
+  if (isCountdown.value) {
+    if (!countdownSet.value || countdownTotal.value <= 0) return 0
+    return Math.max(0, Math.min(1, remainingSec.value / countdownTotal.value))
+  }
+  return running.value || elapsedSec.value > 0 ? (elapsedSec.value % 60) / 60 : 0
+})
+const ringPct = computed(() => Math.round(progress.value * 100))
+const ringCaption = computed(() => (isCountdown.value ? '剩余' : '本分钟'))
+
+const compactLabel = computed(() => {
+  if (isFinished.value) return '时间到'
+  const base = isCountdown.value ? '倒计时' : '正计时'
+  return running.value ? base : base + '暂停'
+})
+
+const titleText = computed(() => {
+  if (isFinished.value) return '倒计时结束'
+  return isCountdown.value ? '课堂倒计时' : '课堂正计时'
+})
+
+const stateText = computed(() => {
+  if (isFinished.value) return '时间到'
+  return running.value ? '进行中' : '已暂停'
+})
+
+const statusText = computed(() => {
+  if (isFinished.value) return '点击打开查看计时器'
+  if (isCountdown.value) {
+    return running.value
+      ? `剩余 ${ringPct.value}% · 后台持续计时`
+      : `已暂停 · 剩余 ${ringPct.value}%`
+  }
+  return running.value ? '进行中 · 后台持续计时' : '已暂停 · 点击继续计时'
+})
+
+const expandSub = computed(() => {
+  if (isCountdown.value) {
+    const total = formatSeconds(countdownTotal.value)
+    if (isFinished.value) return `总时长 ${total} · 已结束`
+    const used = Math.max(0, countdownTotal.value - remainingSec.value)
+    return `已过 ${formatSeconds(used)} / ${total}`
+  }
+  return `已计时 ${formatSeconds(elapsedSec.value)}`
+})
+
+function onPanelClick(e) {
+  if (e.target.closest('.ti-open')) return
+  expanded.value = false
+}
+
+function openTimer() {
+  expanded.value = false
+  emit('open')
+}
+
+watch(visible, (v) => {
+  if (!v) expanded.value = false
+})
+</script>
+
+<style scoped>
+.timer-island {
+  --ti-acc: #0a84ff;
+  width: 146px;
+  height: 40px;
+  position: relative;
+  pointer-events: none;
+}
+
+/* 出现 / 消失：从顶栏上方轻微落下并淡入 */
+.island-pop-enter-active,
+.island-pop-leave-active {
+  transition: opacity 0.26s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.island-pop-enter-from,
+.island-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-12px) scale(0.92);
+}
+
+/* 胶囊外壳：展开时从顶边向下对称生长 */
+.ti-shell {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 146px;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--float-bg, rgba(255, 255, 255, 0.78));
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.6));
+  box-shadow: var(--glass-shadow, 0 8px 24px -8px rgba(0, 0, 0, 0.22));
+  pointer-events: auto;
+  overflow: hidden;
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.36s ease, box-shadow 0.3s ease;
+}
+.ti-shell.open {
+  width: 256px;
+  height: 138px;
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 16px 36px -12px rgba(0, 0, 0, 0.34),
+    0 0 0 0.5px color-mix(in srgb, var(--ti-acc) 26%, transparent);
+}
+
+/* ── 紧凑态 ── */
+.ti-mini {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 12px;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  color: var(--color-text, #141413);
+  cursor: pointer;
+  font-family: var(--font-sans, system-ui);
+}
+.ti-mini-ico {
+  flex: none;
+  color: var(--ti-acc);
+  display: inline-flex;
+  align-items: center;
+}
+.ti-label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ti-time {
+  flex: none;
+  font-size: 15px;
+  font-weight: 760;
+  color: var(--ti-acc);
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.ti-chevron {
+  flex: none;
+  color: var(--color-muted, #76756f);
+  opacity: 0.75;
+  display: inline-flex;
+  align-items: center;
+}
+.timer-island.is-finished .ti-time {
+  animation: ti-blink 1.1s ease-in-out infinite;
+}
+@keyframes ti-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* ── 展开态 ── */
+.ti-full {
+  position: absolute;
+  inset: 0;
+  padding: 12px 15px 11px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  opacity: 0;
+  animation: ti-in 0.26s ease 0.1s forwards;
+}
+@keyframes ti-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.ti-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.ti-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ti-acc) 86%, #fff), var(--ti-acc));
+  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--ti-acc) 55%, transparent);
+}
+.ti-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ti-title {
+  font: 700 12.5px/1.2 var(--font-sans, system-ui);
+  color: var(--color-text, #141413);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ti-sub {
+  font: 500 10px/1.25 var(--font-sans, system-ui);
+  color: var(--color-muted, #76756f);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.ti-state {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ti-acc) 14%, transparent);
+  color: var(--ti-acc);
+  font: 700 9.5px/1.2 var(--font-sans, system-ui);
+  white-space: nowrap;
+}
+.ti-state.paused {
+  background: var(--inset, rgba(120, 120, 128, 0.14));
+  color: var(--color-muted, #76756f);
+}
+.ti-fold {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: var(--inset, rgba(120, 120, 128, 0.12));
+  color: var(--color-muted, #76756f);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.ti-fold:hover {
+  background: color-mix(in srgb, var(--ti-acc) 16%, transparent);
+  color: var(--ti-acc);
+}
+
+.ti-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 0 2px;
+  min-height: 46px;
+}
+.ti-clock {
+  font: 800 34px/1 var(--font-sans, system-ui);
+  color: var(--ti-acc);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ti-ring-box {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.ti-ring-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
+.ti-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--ti-acc) calc(var(--ti-p, 0) * 1%), color-mix(in srgb, var(--ti-acc) 16%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
+  transition: background 0.3s linear;
+}
+.ti-ring-val {
+  position: relative;
+  font: 700 10px/1 var(--font-sans, system-ui);
+  color: var(--ti-acc);
+  font-variant-numeric: tabular-nums;
+}
+.ti-ring-cap {
+  font: 500 8.5px/1 var(--font-sans, system-ui);
+  color: var(--color-muted, #76756f);
+  transform: scale(0.95);
+}
+
+.ti-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.ti-status {
+  flex: 1;
+  min-width: 0;
+  font: 500 9.5px/1.2 var(--font-sans, system-ui);
+  color: var(--color-muted, #76756f);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.ti-open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px 3px 7px;
+  border-radius: 999px;
+  border: none;
+  background: color-mix(in srgb, var(--ti-acc) 13%, transparent);
+  color: var(--ti-acc);
+  font: 700 9.5px/1.2 var(--font-sans, system-ui);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+.ti-open:hover {
+  background: color-mix(in srgb, var(--ti-acc) 22%, transparent);
+}
+.ti-open:active {
+  transform: scale(0.95);
+}
+.ti-mini:focus-visible,
+.ti-open:focus-visible,
+.ti-fold:focus-visible {
+  outline: 2px solid var(--ti-acc);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ti-shell,
+  .ti-full,
+  .island-pop-enter-active,
+  .island-pop-leave-active {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  .timer-island.is-finished .ti-time {
+    animation: none;
+  }
+}
+</style>

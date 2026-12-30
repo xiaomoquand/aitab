@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preflight</title>
+    <style id="theme-vars">
+/* ============================================================
+   班级 AI 工具箱 · 画布设计令牌
+   方向：macOS Liquid Glass —— 液态玻璃、高光边缘、柔光折射、
+   大圆角浮空层与克制的微动效（沿用应用现有视觉语言）
+   ============================================================ */
+
+:root {
+  /* ---- 语义别名（head 契约要求） ---- */
+  --aitab-background: #dfe5ee;
+  --aitab-foreground: #1d1d1f;
+  --aitab-card: rgba(255, 255, 255, 0.58);
+  --aitab-card-foreground: #1d1d1f;
+  --aitab-popover: rgba(255, 255, 255, 0.88);
+  --aitab-popover-foreground: #1d1d1f;
+  --aitab-primary: #0a84ff;
+  --aitab-primary-foreground: #ffffff;
+  --aitab-muted: rgba(118, 130, 152, 0.12);
+  --aitab-muted-foreground: #5b5f66;
+  --aitab-border: rgba(60, 60, 67, 0.1);
+  --aitab-input: rgba(255, 255, 255, 0.62);
+  --aitab-ring: rgba(10, 132, 255, 0.35);
+  --aitab-radius-sm: 8px;
+  --aitab-radius-md: 14px;
+  --aitab-radius-lg: 22px;
+
+  /* ---- 桌面与窗口 ---- */
+  --aitab-desktop-bg: #dfe5ee;
+  --aitab-window-top: #f8fafd;
+  --aitab-window-bottom: #e8eef7;
+  --aitab-window-border: rgba(255, 255, 255, 0.6);
+  --aitab-orb-1: rgba(56, 150, 255, 0.34);
+  --aitab-orb-2: rgba(96, 220, 255, 0.3);
+
+  /* ---- 文字 ---- */
+  --aitab-text-1: #1d1d1f;
+  --aitab-text-2: #5b5f66;
+  --aitab-text-3: #a1a1a8;
+
+  /* ---- 主色（唯一品牌色） ---- */
+  --aitab-primary-deep: #0066d6;
+  --aitab-primary-soft: rgba(10, 132, 255, 0.12);
+  --aitab-primary-glow: rgba(10, 132, 255, 0.22);
+
+  /* ---- 状态色（仅用于状态/语义） ---- */
+  --aitab-state-success: #30d158;
+  --aitab-state-warning: #ff9f0a;
+  --aitab-state-error: #ff3b30;
+  --aitab-state-info: #64d2ff;
+
+  /* ---- 线条与分隔 ---- */
+  --aitab-line: rgba(60, 60, 67, 0.1);
+  --aitab-line-strong: rgba(60, 60, 67, 0.18);
+
+  /* ---- 液态玻璃表面 ---- */
+  --aitab-sidebar-top: rgba(255, 255, 255, 0.72);
+  --aitab-sidebar-bottom: rgba(255, 255, 255, 0.36);
+  --aitab-glass-border: rgba(255, 255, 255, 0.62);
+  --aitab-glass-rim: rgba(255, 255, 255, 0.92);
+  --aitab-widget-top: rgba(255, 255, 255, 0.7);
+  --aitab-widget-bottom: rgba(255, 255, 255, 0.4);
+  --aitab-quick-bg: rgba(255, 255, 255, 0.44);
+  --aitab-quick-bg-hover: rgba(255, 255, 255, 0.68);
+  --aitab-inset: rgba(118, 130, 152, 0.12);
+  --aitab-float-bg: rgba(255, 255, 255, 0.86);
+  --aitab-drawer-bg: rgba(246, 248, 252, 0.86);
+  --aitab-backdrop: rgba(245, 245, 247, 0.62);
+
+  /* ---- 阴影 ---- */
+  --aitab-shadow-glass: inset 0 1px 0 var(--aitab-glass-rim), 0 10px 30px rgba(31, 56, 102, 0.1),
+    0 2px 6px rgba(31, 56, 102, 0.05);
+  --aitab-shadow-glass-hover: inset 0 1px 0 var(--aitab-glass-rim), 0 18px 42px rgba(31, 56, 102, 0.16),
+    0 4px 12px rgba(31, 56, 102, 0.08);
+  --aitab-shadow-pop: 0 18px 48px rgba(20, 30, 50, 0.22);
+  --aitab-shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 30px 80px rgba(30, 45, 75, 0.28),
+    0 8px 24px rgba(30, 45, 75, 0.18);
+
+  /* ---- 字体 ---- */
+  --aitab-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+}
+
+/* 深色主题：html.dark 或 [data-theme='dark'] */
+.dark,
+[data-theme='dark'] {
+  --aitab-background: #14161c;
+  --aitab-foreground: #f5f5f7;
+  --aitab-card: rgba(48, 50, 58, 0.62);
+  --aitab-card-foreground: #f5f5f7;
+  --aitab-popover: rgba(48, 49, 56, 0.9);
+  --aitab-popover-foreground: #f5f5f7;
+  --aitab-primary: #309cff;
+  --aitab-primary-foreground: #ffffff;
+  --aitab-muted: rgba(255, 255, 255, 0.075);
+  --aitab-muted-foreground: #a8adb6;
+  --aitab-border: rgba(255, 255, 255, 0.08);
+  --aitab-input: rgba(255, 255, 255, 0.08);
+  --aitab-ring: rgba(48, 156, 255, 0.45);
+
+  --aitab-desktop-bg: #14161c;
+  --aitab-window-top: #23242b;
+  --aitab-window-bottom: #17181e;
+  --aitab-window-border: rgba(255, 255, 255, 0.1);
+  --aitab-orb-1: rgba(48, 140, 255, 0.32);
+  --aitab-orb-2: rgba(72, 190, 230, 0.18);
+
+  --aitab-text-1: #f5f5f7;
+  --aitab-text-2: #a8adb6;
+  --aitab-text-3: #8e8e96;
+
+  --aitab-primary-deep: #0a84ff;
+  --aitab-primary-soft: rgba(48, 156, 255, 0.18);
+  --aitab-primary-glow: rgba(10, 132, 255, 0.28);
+
+  --aitab-line: rgba(255, 255, 255, 0.08);
+  --aitab-line-strong: rgba(255, 255, 255, 0.16);
+
+  --aitab-sidebar-top: rgba(66, 68, 80, 0.62);
+  --aitab-sidebar-bottom: rgba(38, 40, 48, 0.42);
+  --aitab-glass-border: rgba(255, 255, 255, 0.12);
+  --aitab-glass-rim: rgba(255, 255, 255, 0.16);
+  --aitab-widget-top: rgba(64, 66, 78, 0.58);
+  --aitab-widget-bottom: rgba(40, 42, 50, 0.4);
+  --aitab-quick-bg: rgba(255, 255, 255, 0.06);
+  --aitab-quick-bg-hover: rgba(255, 255, 255, 0.11);
+  --aitab-inset: rgba(255, 255, 255, 0.075);
+  --aitab-float-bg: rgba(48, 49, 56, 0.9);
+  --aitab-drawer-bg: rgba(32, 33, 39, 0.88);
+  --aitab-backdrop: rgba(20, 20, 22, 0.66);
+
+  --aitab-shadow-glass: inset 0 1px 0 var(--aitab-glass-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
+  --aitab-shadow-glass-hover: inset 0 1px 0 var(--aitab-glass-rim), 0 18px 42px rgba(0, 0, 0, 0.5);
+  --aitab-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --aitab-shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 30px 80px rgba(0, 0, 0, 0.55),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* 基础排版 */
+body {
+  font-family: var(--aitab-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--aitab-background);
+    --color-foreground: var(--aitab-foreground);
+    --color-card: var(--aitab-card);
+    --color-card-foreground: var(--aitab-card-foreground);
+    --color-popover: var(--aitab-popover);
+    --color-popover-foreground: var(--aitab-popover-foreground);
+    --color-primary: var(--aitab-primary);
+    --color-primary-foreground: var(--aitab-primary-foreground);
+    --color-muted: var(--aitab-muted);
+    --color-muted-foreground: var(--aitab-muted-foreground);
+    --color-border: var(--aitab-border);
+    --color-input: var(--aitab-input);
+    --color-ring: var(--aitab-ring);
+    --radius-sm: var(--aitab-radius-sm);
+    --radius-md: var(--aitab-radius-md);
+    --radius-lg: var(--aitab-radius-lg);
+  }
+  @layer base {
+    body { background: var(--aitab-background); color: var(--aitab-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--aitab-background); }
+      .text-background { color: var(--aitab-background); }
+      .border-background { border-color: var(--aitab-background); }
+      .ring-background { --tw-ring-color: var(--aitab-background); }
+      .bg-foreground { background-color: var(--aitab-foreground); }
+      .text-foreground { color: var(--aitab-foreground); }
+      .border-foreground { border-color: var(--aitab-foreground); }
+      .ring-foreground { --tw-ring-color: var(--aitab-foreground); }
+      .bg-card { background-color: var(--aitab-card); }
+      .text-card { color: var(--aitab-card); }
+      .border-card { border-color: var(--aitab-card); }
+      .ring-card { --tw-ring-color: var(--aitab-card); }
+      .bg-card-foreground { background-color: var(--aitab-card-foreground); }
+      .text-card-foreground { color: var(--aitab-card-foreground); }
+      .border-card-foreground { border-color: var(--aitab-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--aitab-card-foreground); }
+      .bg-popover { background-color: var(--aitab-popover); }
+      .text-popover { color: var(--aitab-popover); }
+      .border-popover { border-color: var(--aitab-popover); }
+      .ring-popover { --tw-ring-color: var(--aitab-popover); }
+      .bg-popover-foreground { background-color: var(--aitab-popover-foreground); }
+      .text-popover-foreground { color: var(--aitab-popover-foreground); }
+      .border-popover-foreground { border-color: var(--aitab-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--aitab-popover-foreground); }
+      .bg-primary { background-color: var(--aitab-primary); }
+      .text-primary { color: var(--aitab-primary); }
+      .border-primary { border-color: var(--aitab-primary); }
+      .ring-primary { --tw-ring-color: var(--aitab-primary); }
+      .bg-primary-foreground { background-color: var(--aitab-primary-foreground); }
+      .text-primary-foreground { color: var(--aitab-primary-foreground); }
+      .border-primary-foreground { border-color: var(--aitab-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--aitab-primary-foreground); }
+      .bg-muted { background-color: var(--aitab-muted); }
+      .text-muted { color: var(--aitab-muted); }
+      .border-muted { border-color: var(--aitab-muted); }
+      .ring-muted { --tw-ring-color: var(--aitab-muted); }
+      .bg-muted-foreground { background-color: var(--aitab-muted-foreground); }
+      .text-muted-foreground { color: var(--aitab-muted-foreground); }
+      .border-muted-foreground { border-color: var(--aitab-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--aitab-muted-foreground); }
+      .bg-border { background-color: var(--aitab-border); }
+      .text-border { color: var(--aitab-border); }
+      .border-border { border-color: var(--aitab-border); }
+      .ring-border { --tw-ring-color: var(--aitab-border); }
+      .bg-input { background-color: var(--aitab-input); }
+      .text-input { color: var(--aitab-input); }
+      .border-input { border-color: var(--aitab-input); }
+      .ring-input { --tw-ring-color: var(--aitab-input); }
+      .bg-ring { background-color: var(--aitab-ring); }
+      .text-ring { color: var(--aitab-ring); }
+      .border-ring { border-color: var(--aitab-ring); }
+      .ring-ring { --tw-ring-color: var(--aitab-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main>
+    </main>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

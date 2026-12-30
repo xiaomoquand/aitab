@@ -1,0 +1,158 @@
+# 开工指令 · 班级 AI 工具箱（给接手本项目的 AI Agent）
+
+本项目是面向教室大屏 / 投影（Windows 1920×1080）的「班级 AI 工具箱」，Vue 3 + Vite，纯前端 + Vite 本地中间件，数据保存在 `localStorage` / `IndexedDB`。先读完本文件再动手，里面是用户在多轮对话中明确提出的硬性要求和已经踩过的坑。
+
+---
+
+## 一、最高优先级：用户的硬性规则
+
+1. **绝对不要自己画界面图标 / 手绘 SVG 图标**
+   - 所有界面图标只能使用现成图标库：**Bootstrap Icons**（`bootstrap-icons` 已安装，字体在 `main.js` 引入，统一通过 `src/components/Icon.vue` 使用）。
+   - 优先用 `Icon.vue` 里已映射的名字；没有映射时可以用 Bootstrap Icons 原生图标名（如 `arrow-up`、`mouse2`），但**必须先确认该图标在 `bootstrap-icons` 中存在**。
+   - **找不到合适图标时直接告诉用户，请用户提供/选择**，禁止临时手画 SVG、emoji 或 CSS 拼图充当图标。
+   - 唯一例外：天气图标来自用户提供的 MultiWeather 图标集（`src/assets/weather-icons/*.svg`、`WeatherIcon.vue`、`services/weatherIcons.js`）。已告知用户缺失的类别：夜间月亮、雪、雷阵雨、雾霾、大风。
+
+2. **优先使用组件库和现成设计，不要凭空造**
+   - UI 动效来自用户提供的 Motion Studio 组件库，原样存放在 `src/motion/`（24 个组件）。接入方式见 README 第六节与 `MotionComp.vue`。
+   - 新动效/新控件优先从库里找（如 `ai-glow-input`、`ios-pill-tabbar`、`text-effect`、`suggest-chips` 等），按库源码接入，只做文案/变量/实例 API 适配，不要重写一套「简化版」。
+   - 用户会直接给参考链接或 zip（如 `dsh-codex-effort-slider`、PIX/鸿蒙天气卡片、MultiWeather、`ai-glow-input`）。**必须对照参考把样式、动效、交互完整移植**，不能只做静态近似；之前做简化版被用户指出「你做的不完全」。
+
+3. **字体统一 HarmonyOS Sans**
+   - 字体文件在 `src/assets/fonts/HarmonyOS_Sans(_SC).woff2`，全局用 `var(--font-sans)`；不要引入其他字体。
+
+4. **语言与沟通**
+   - 全程简体中文，回复简洁直接。改完必须汇报「改了什么 + 实测验证结果」，并附上相关文件链接。
+   - 用户经常在浏览器里选中元素后直接说「删掉」「合并进去」「做大一点」「参考这个」：按要求做，不要加回已删除元素（见「禁止回退清单」）。
+
+---
+
+## 二、运行环境与启动
+
+- 工作目录：`e:\Ai\tare\aitab`，Windows + PowerShell 5。
+- 命令：`npm start` / `npm run dev`（http://localhost:5173/）、`npm run build`、`npm run preview`。
+- 用户经常说「http://localhost:5173/ 无法访问，请启动服务器」：直接启动本地 Vite 服务，**用隐藏后台进程，不要弹出可见黑窗**。
+- **不要重新创建开机自启计划任务**：之前用计划任务 `AitabDevServer`（每 1 分钟重复 + 错过补跑）导致用户开机弹出 Node 控制台窗口，用户明确不满；该任务已禁用，旧任务 `aitab-vite-dev` 已删除。不要再加开机启动、登录启动或高频重复计划任务。
+- 密钥与凭据：
+  - `.env.local`（已被 `.gitignore` 忽略）中可能有和风天气等凭据，`vite.config.js` 的 `devCredentialsPlugin` 在开发期注入 `/__dev_credentials`，每个浏览器只注入一次。
+  - AI API Key 存在浏览器 `localStorage`（`aitab-settings-v1`）。
+  - **不要把任何密钥写进源码、构建产物、文档或提交**。
+  - **不要用用户的真实 API Key 去测试 AI 功能**（用户明确要求）。测试 `/models` 拉取用模拟响应/请求拦截，或使用无 Key 的全新无头浏览器配置。
+
+---
+
+## 三、视觉、导航与全局交互约定
+
+- 风格：液态玻璃（Liquid Glass）；深浅色跟随 `data-theme`。
+- **左侧竖向悬浮液态导航**：`App.vue` + 组件库 `ios-pill-tabbar`，当前尺寸 62×261，5 个页签：主页 / 文件 / AI / 工具 / 设置；液态高亮滑块跟随页签滑动。旧的顶部/底部横向导航已弃用。
+- **顶栏**：去掉 logo、班级名、全屏按钮；品牌胶囊只保留「班级 AI 工具箱」；状态文字 `.fb-status`（如 `deepseek-flash 在线`）已按用户要求删除，不要加回。
+- **页面切换**：必须在同一底面内完成——旧页面内容模糊淡出、新页面淡入（`App.vue` 的 `MotionPanes`/过渡），不要整页跳转或白屏。注意 `MotionPanes` 每个 pane 只放一个根子节点（设置页头像卡片就是因此放进现有 section 里的）。
+- **图标**：Bootstrap Icons（`Icon.vue`）；新功能不要手绘 SVG。
+- **字体**：HarmonyOS Sans。
+- **计时灵动岛**：`TimerIsland.vue` 是计时器专属样式，**不是播放器样式**——不要出现旋转唱片、均衡器音柱、播放进度条（`.lc-disc/.lc-eq/.lc-rail` 已删）。紧凑胶囊（图标+状态+时间）+ 展开面板（图标徽章、标题、状态胶囊、大号时钟、圆形进度环：倒计时「剩余 %」/ 正计时「本分钟 %」、打开计时器入口）；正常蓝、最后 30 秒橙、到时红并闪烁；点击展开、点空白/收起按钮折叠；未计时自动隐藏。
+- **天气**：主页小组件参照 PIX / 鸿蒙服务卡片重做，图标用 MultiWeather；和风天气 QWeather 严格按新版文档（专属 API Host、API Key 或 JWT、请求头认证、10 分钟缓存、不持久化 GeoAPI、归因链接），未配置或失败降级 Open-Meteo。详见 README 第五节和 `src/services/weather.js`。
+- **主页小组件网格**：`HomeView.vue` 的 `layout`（`order/cols/rows/hidden`，localStorage）支持编辑模式拖动、缩放、隐藏/恢复；现有小组件：
+  - `countdown` 日期倒计时（默认 5×1，紫粉渐变）
+  - `weather` 天气（默认 5×3）
+  - 新增小组件要注册 `WIDGET_REG`、`DEFAULT_ORDER`、模板与 CSS；旧布局迁移时把缺失的新组件补到前面，保留用户已有顺序/尺寸/隐藏状态。`MotionPanes` 无关，但编辑模式下卡片按钮会被禁用，点击导航要判断 `editMode`。
+- **文件页**：保留文件列表、顶部工具条、右下角悬浮上传、拖拽上传、真实 IndexedDB 存储、预览、搜索等。**不要恢复**已被用户删除的存储概览卡片 `.storage` 和蓝色 `.upload-btn` 按钮（及其上传图标）。
+- **设置页**：AI 模型配置、AI 自定义头像、天气接口、主题、缩放、音效、通知、备份等。
+  - 自定义头像：`AiAvatar.vue` 读取 `settings.ai.avatar`（空值显示渐变机器人图标）；设置页上传图片居中裁切 192×192、canvas 转 `image/webp` 0.88、限制 8MB，存 localStorage；聊天消息与设置预览共用；支持恢复默认。
+
+---
+
+## 四、AI 模块约定
+
+涉及文件：`src/views/AiAssistant.vue`、`src/composables/useAiChat.js`、`src/services/ai.js`、`src/services/efforts.js`、`src/composables/useSettings.js`、`src/components/GlowInput.vue`、`ThinkingSlider.vue`、`AiAvatar.vue`。
+
+- 接口：OpenAI 兼容 `/chat/completions` 与 `/models`；SSE 流式、停止生成、重新生成；Function Calling 工具调用；浏览器直连 CORS 失败自动回退 Vite 中间件 `/__ai_relay`；未配置 Key 时本地智能引擎（自然语言控制计时/点名/打开工具/主题/页面/天气/课表等）。
+- **顶栏已删除元素**：`.model-pill`（模型选择胶囊）、`.status-tag.local`（「本地智能 · 可直接控屏」）、`.connect-btn`（「接入大模型」）及原顶部模型菜单，不要加回。生成中提示 `.gen-badge` 移到右上角按钮旁。
+- **欢迎页**：副标题 `<p class="welcome-sub">学习答疑 · 大屏控场 · 备课事务，一句话搞定</p>` 已按用户要求删除，不要加回。
+- **流光输入框 `GlowInput.vue`**（封装组件库 `ai-glow-input`）：
+  - 真实 `<textarea class="gi-textarea">` 通过 Teleport 挂进 `.ag-slot`；清空库的 demo 文案，隐藏 `.ag-reel` 演示滚动文字；保留 v-model、Enter 发送、Shift+Enter 换行、中文输入法组合输入判断。
+  - 布局撑满行宽，光斑放大为 760×760 覆盖整条输入框；真实点击 textarea 不会被 `label` 误触 checkbox（阻止 checkbox 点击）。
+  - **聚焦 / 输入时不要点亮流光**（用户明确要求）。只有发送消息后触发「流光收束」动画（shell 缩放 + halo 收缩，参考组件演示效果）+ 输入框内渐变扫光「思考中…」+ 按钮变为停止方块；生成结束后流光淡出。
+  - 组件库把 `input:checked` 同时用于「点亮流光」和「显示停止方块」，必须用高优先级 CSS 解耦：
+    - 空闲/输入/聚焦：发送上箭头（无内容灰色禁用、有内容蓝色）；
+    - 生成中：深色停止方块。
+  - **不要用 `classList.toggle` 手动改根节点 `.glow-input` 的 class**——它有 Vue 动态 `:class`，重渲染会覆盖手动类导致 `is-stop` 等失效；状态类必须走响应式绑定。
+  - 输入框内部集成（用户要求合并进来）：最左侧 `+` 按钮（菜单拍照/图片/文件向上弹出，打开时 `+` 旋转成 `×`）、中间 textarea、右侧思考档位胶囊（`💡 档位 ▾`）、发送/停止按钮；麦克风在输入框右侧外部；占位文案「问点什么…」。
+- **思考档位与模型选择**：
+  - 入口是输入框内右侧胶囊，面板向上弹出，含模型选择 chips + 思考强度滑块 `ThinkingSlider.vue`。
+  - `ThinkingSlider.vue` 完整移植 `dsh-codex-effort-slider` 2.0.7 `panel.html`：42px 轨道 / 17px 圆角、42×42 白旋钮 15px 圆角、蓝→紫→深紫渐变、能量层+扫光、22 颗星尘随进度显现并移动（速度 0.55×→2×）、物理惯性/吸附；保留刻度标签与说明文字。不要退回简化静态滑块。
+  - **档位严格对应上游**：`services/efforts.js` 优先解析上游 `/models` 返回的档位元数据（`efforts` / `supported_efforts` / `reasoning_efforts` / `thinking_levels` / `capabilities.*` 等，兼容字符串、数组、对象、逗号串、数字）；上游没返回就用标准四档 `Off / Low / High / Max`。**禁止按模型名硬编码或自行编造档位**；上游给 3 档就显示 3 档、给 4 档就显示 4 档，id / 顺序 / 数量严格一致（上游自带显示名时原样保留）。
+  - 切换模型时校验档位并按强度映射到新模型可用档位；档位写 `settings.ai.effort` 并持久化；`buildSystemPrompt` 按档位追加系统提示。
+  - 模型列表：已拉取上游列表时**只显示上游实际返回的模型**，不再显示 DeepSeek V3（推荐）/ DeepSeek R1（推理）等内置演示占位和「推荐」角标；拉取后若当前模型不在上游列表中自动选用上游第一个模型。设置页与 AI 面板共用合并后的 `modelOptions`；切换服务商清空旧上游模型与档位目录。
+- **设置页拉取模型**：模型名称右侧有「拉取可用列表」按钮，请求当前 Base URL 的 `/models`，将上游模型写入 `settings.ai.remoteModels`、档位写入 `settings.ai.modelCatalog`；下方「上游可用模型」面板显示模型总数、拉取时间、每个模型及其实际档位（如 `4档 · Off / Low / High / Max`、`未返回档位 · 标准四档`），点击即可选用并同步 AI 页。
+
+---
+
+## 五、工具箱与工具
+
+注册位置（新增/调整工具都要同步）：
+- `src/data/tools.js`：`toolCategories`、`tools`（id/name/icon/category/tag/gradient/desc）
+- `src/views/Toolbox.vue`：`componentMap`、分类过滤、径向快捷菜单等
+- `src/services/toolBus.js`：AI Function Calling 的 `open_tool` 枚举与描述
+- 分类：全部 / 班级管理 / 教学辅助 / 天气气象
+
+### 1. 随机点名 `RollCallTool.vue` + `composables/useRollCall.js`
+- 默认 45 人名单，可编辑、批量粘贴、增删、恢复默认；删除学生自动重排学号并同步修正点名历史与统计映射。
+- 设置：
+  - **只抽学号**：隐藏姓名，滚动/结果卡片/全屏/已点记录/提示/AI 工具同步生效；全屏页也有快捷开关。
+  - **学号范围**（min–max，1–999）：只抽学号时直接在该范围生成学号，否则从名单筛选对应学号；非法范围自动修正/交换。
+  - **学号统计卡片**：显示范围内每个学号累计抽中次数（`×0/×1…`）、累计总次数；「清空统计」与「清空本轮记录」分开。
+  - 设置、统计、历史持久化 localStorage。
+- **随机必须使用加密安全随机**：`src/services/random.js` 用 `crypto.getRandomValues` + 拒绝采样（避免取模偏差）+ Fisher-Yates。用户专门质疑过随机性，**不要改回 `Math.random()`**。
+
+### 2. 课堂计时器 `TimerTool.vue` + `useTimer.js`
+- 正计时 / 倒计时、预设时长、全屏圆环大字、全局单例后台走时、到点铃声/弹窗/系统通知、`ESC` 退出全屏；顶部灵动岛 `TimerIsland.vue` 同步状态。
+
+### 3. 天气实况 `WeatherTool.vue`
+- 实况、逐小时、10 天预报、空气质量、生活指数、预警；图标 MultiWeather；详见 README 第五节。
+
+### 4. 自动翻页 `AutoPagerTool.vue`（外部宏，不是文档阅读器）
+- 用户明确纠正：**它是宏，要控制外部软件（Word / WPS 等），不要在网页里解析或渲染文档**。之前用 mammoth 做内置阅读器已被否定，不要改回内置文档查看。
+- 架构：
+  - `vite.config.js` 的 `autoPagerMacroPlugin` 提供本地接口 `/__autopager/windows | status | start | stop | step`。
+  - `tools/win-macro.ps1` 用 Win32 API 枚举窗口、聚焦目标窗口、发送鼠标滚轮；`loop` 模式由 Node 托管 PowerShell 子进程计时（浏览器切后台/最小化不节流）。
+  - 仅本地 `npm start` / `vite preview` 可用；公开静态部署时前端必须提示「浏览器不能直接控制外部软件，请在本地启动」。
+- 功能与行为：
+  - 目标窗口下拉（Word/WPS/文档窗口优先，记住上次窗口，可刷新）；设置间隔（数字 + 秒/分钟）与每次行数（1–50）；显示系统鼠标滚轮每格行数（`wheelLines`），行数按整格换算、至少 1 格。
+  - 开始翻页：服务端聚焦目标窗口并循环发送向下滚轮；目标窗口不在前台时自动暂停发送且**不抢占焦点**，切回目标窗口自动继续；切回浏览器可安全点「停止翻页」；离开工具自动停止宏。
+  - 上一页 / 下一页：一次性外部操作（短暂聚焦目标 → 滚动 → 恢复原前台窗口）。
+  - 目标窗口关闭/切换失败给出中文错误提示；运行中刷新/切换窗口禁用。
+- 关键实现坑：
+  - 滚轮投递用 `WheelAtCenter`：直接向目标窗口客户区中心处的子窗口 `SendMessage(WM_MOUSEWHEEL)`。**不要依赖 `SendInput` / 鼠标光标位置**——光标不在目标窗口时会滚错或无效。
+  - PowerShell 5 的 `.ps1` 若以 UTF-8 无 BOM 保存中文会按 ANSI 解析导致语法错误：脚本里的 C# 注释与字符串请保持 ASCII；需要输出中文窗口标题时必须设置 `[Console]::OutputEncoding = UTF8`。
+  - 修改 `vite.config.js` 会触发 dev server 重启，可能需要重新 `npm start`。
+  - 测试验证可用临时 WinForms 可滚动窗口 + 探针文件记录偏移；关闭测试窗口用 `Get-Process | Where-Object { $_.MainWindowTitle -eq '...' }`，**不要按命令行匹配**（会把当前 shell 一起杀掉）。
+
+### 5. 日期倒计时 `DateCountdownTool.vue` + `useDateCountdown.js`
+- 工具页与主页小组件共享状态（`aitab-date-countdown-v1`）：事件名称、目标日期、`showOnHome`。
+- 按本地日历日计算「还有 N 天 / 就是今天 / 已过去 N 天」，每 30 秒检查跨天自动更新；支持快捷选项（明天、一周后、30 天后、100 天后、下一个元旦、期末、清除日期）。
+- 主页小组件（`HomeView.vue` 的 `.w-countdown`）显示事件、日期与星期、剩余天数，点击卡片打开工具；工具页「在主页显示小组件」开关与主页编辑模式隐藏/恢复双向同步（`watch(showOnHome)` 会把隐藏状态里的 countdown 放回）。
+
+---
+
+## 六、禁止回退清单（用户已明确删除/否定）
+
+- 顶栏：logo、班级名、全屏按钮、品牌状态文字 `.fb-status`（`deepseek-flash 在线` 等）。
+- 导航：顶部/底部横向导航；现在只用左侧竖向悬浮液态胶囊（`ios-pill-tabbar`）。
+- 计时灵动岛：播放器元素（`.lc-disc` 唱片、`.lc-eq` 均衡器、`.lc-rail` 播放进度、`.lc-attribution` 等）。
+- AI 顶栏：`.model-pill`、`.status-tag.local`、`.connect-btn` 及顶部模型菜单；欢迎页副标题 `.welcome-sub`。
+- AI 面板：内置演示占位模型（DeepSeek V3 推荐 / DeepSeek R1 推理）与「推荐」徽标；自造档位；内置文档式自动翻页阅读器。
+- 流光输入框：聚焦/输入时点亮流光；空闲/输入时显示停止方块；手绘图标。
+- 文件页：存储概览 `.storage` 卡片、蓝色 `.upload-btn` 按钮及其上传图标。
+- 工具：白板、随机分组、小组积分、课程表面板、分贝仪、大字广播等旧工具（课程数据仍保留供备份/AI 课表）。
+- 随机点名：`Math.random()` 伪随机源。
+- 开机自启计划任务 / 会弹出黑窗的启动方式。
+
+---
+
+## 七、开发与验证流程
+
+1. 改前先读相关文件与现有约定，确认影响面；只做用户要求或明确必要的改动，不顺手重构、不加无关功能。
+2. 改完运行 `npm run build` 确认构建通过。
+3. 界面/交互改动用无头 Edge + CDP 实测（参考 `%TEMP%\cdp-*.mjs` 的临时脚本方式，脚本和截图不要放进项目；截图放 `%TEMP%\aitab-shots\`；收集 console error；需要真实点击时用 `Input.dispatchMouseEvent`）。
+4. 项目自带 `scripts/` 测试脚本（`e2e-check.mjs`、`ui-audit.mjs`、`start-test-env.ps1`，默认 `APP_URL=http://127.0.0.1:5188`、`CDP_PORT=9333`，可用环境变量覆盖）；访问 `/?motion=1` 可查看 24 个动效组件。
+5. 测试 AI 相关功能不要调用用户真实 API：用模拟 `/models` 响应、拦截请求或全新无 Key 配置。
+6. 向用户汇报：中文、简洁、列出改动要点 + 实测关键数据（尺寸/文本/状态/零报错等）+ 相关文件链接。

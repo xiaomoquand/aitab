@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理</title>
+    <style id="theme-vars">
+/* ============================================================
+   班级 AI 工具箱 · 画布设计令牌
+   方向：macOS Liquid Glass —— 液态玻璃、高光边缘、柔光折射、
+   大圆角浮空层与克制的微动效（沿用应用现有视觉语言）
+   ============================================================ */
+
+:root {
+  /* ---- 语义别名（head 契约要求） ---- */
+  --aitab-background: #dfe5ee;
+  --aitab-foreground: #1d1d1f;
+  --aitab-card: rgba(255, 255, 255, 0.58);
+  --aitab-card-foreground: #1d1d1f;
+  --aitab-popover: rgba(255, 255, 255, 0.88);
+  --aitab-popover-foreground: #1d1d1f;
+  --aitab-primary: #0a84ff;
+  --aitab-primary-foreground: #ffffff;
+  --aitab-muted: rgba(118, 130, 152, 0.12);
+  --aitab-muted-foreground: #5b5f66;
+  --aitab-border: rgba(60, 60, 67, 0.1);
+  --aitab-input: rgba(255, 255, 255, 0.62);
+  --aitab-ring: rgba(10, 132, 255, 0.35);
+  --aitab-radius-sm: 8px;
+  --aitab-radius-md: 14px;
+  --aitab-radius-lg: 22px;
+
+  /* ---- 桌面与窗口 ---- */
+  --aitab-desktop-bg: #dfe5ee;
+  --aitab-window-top: #f8fafd;
+  --aitab-window-bottom: #e8eef7;
+  --aitab-window-border: rgba(255, 255, 255, 0.6);
+  --aitab-orb-1: rgba(56, 150, 255, 0.34);
+  --aitab-orb-2: rgba(96, 220, 255, 0.3);
+
+  /* ---- 文字 ---- */
+  --aitab-text-1: #1d1d1f;
+  --aitab-text-2: #5b5f66;
+  --aitab-text-3: #a1a1a8;
+
+  /* ---- 主色（唯一品牌色） ---- */
+  --aitab-primary-deep: #0066d6;
+  --aitab-primary-soft: rgba(10, 132, 255, 0.12);
+  --aitab-primary-glow: rgba(10, 132, 255, 0.22);
+
+  /* ---- 状态色（仅用于状态/语义） ---- */
+  --aitab-state-success: #30d158;
+  --aitab-state-warning: #ff9f0a;
+  --aitab-state-error: #ff3b30;
+  --aitab-state-info: #64d2ff;
+
+  /* ---- 线条与分隔 ---- */
+  --aitab-line: rgba(60, 60, 67, 0.1);
+  --aitab-line-strong: rgba(60, 60, 67, 0.18);
+
+  /* ---- 液态玻璃表面 ---- */
+  --aitab-sidebar-top: rgba(255, 255, 255, 0.72);
+  --aitab-sidebar-bottom: rgba(255, 255, 255, 0.36);
+  --aitab-glass-border: rgba(255, 255, 255, 0.62);
+  --aitab-glass-rim: rgba(255, 255, 255, 0.92);
+  --aitab-widget-top: rgba(255, 255, 255, 0.7);
+  --aitab-widget-bottom: rgba(255, 255, 255, 0.4);
+  --aitab-quick-bg: rgba(255, 255, 255, 0.44);
+  --aitab-quick-bg-hover: rgba(255, 255, 255, 0.68);
+  --aitab-inset: rgba(118, 130, 152, 0.12);
+  --aitab-float-bg: rgba(255, 255, 255, 0.86);
+  --aitab-drawer-bg: rgba(246, 248, 252, 0.86);
+  --aitab-backdrop: rgba(245, 245, 247, 0.62);
+
+  /* ---- 阴影 ---- */
+  --aitab-shadow-glass: inset 0 1px 0 var(--aitab-glass-rim), 0 10px 30px rgba(31, 56, 102, 0.1),
+    0 2px 6px rgba(31, 56, 102, 0.05);
+  --aitab-shadow-glass-hover: inset 0 1px 0 var(--aitab-glass-rim), 0 18px 42px rgba(31, 56, 102, 0.16),
+    0 4px 12px rgba(31, 56, 102, 0.08);
+  --aitab-shadow-pop: 0 18px 48px rgba(20, 30, 50, 0.22);
+  --aitab-shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 30px 80px rgba(30, 45, 75, 0.28),
+    0 8px 24px rgba(30, 45, 75, 0.18);
+
+  /* ---- 字体 ---- */
+  --aitab-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+}
+
+/* 深色主题：html.dark 或 [data-theme='dark'] */
+.dark,
+[data-theme='dark'] {
+  --aitab-background: #14161c;
+  --aitab-foreground: #f5f5f7;
+  --aitab-card: rgba(48, 50, 58, 0.62);
+  --aitab-card-foreground: #f5f5f7;
+  --aitab-popover: rgba(48, 49, 56, 0.9);
+  --aitab-popover-foreground: #f5f5f7;
+  --aitab-primary: #309cff;
+  --aitab-primary-foreground: #ffffff;
+  --aitab-muted: rgba(255, 255, 255, 0.075);
+  --aitab-muted-foreground: #a8adb6;
+  --aitab-border: rgba(255, 255, 255, 0.08);
+  --aitab-input: rgba(255, 255, 255, 0.08);
+  --aitab-ring: rgba(48, 156, 255, 0.45);
+
+  --aitab-desktop-bg: #14161c;
+  --aitab-window-top: #23242b;
+  --aitab-window-bottom: #17181e;
+  --aitab-window-border: rgba(255, 255, 255, 0.1);
+  --aitab-orb-1: rgba(48, 140, 255, 0.32);
+  --aitab-orb-2: rgba(72, 190, 230, 0.18);
+
+  --aitab-text-1: #f5f5f7;
+  --aitab-text-2: #a8adb6;
+  --aitab-text-3: #8e8e96;
+
+  --aitab-primary-deep: #0a84ff;
+  --aitab-primary-soft: rgba(48, 156, 255, 0.18);
+  --aitab-primary-glow: rgba(10, 132, 255, 0.28);
+
+  --aitab-line: rgba(255, 255, 255, 0.08);
+  --aitab-line-strong: rgba(255, 255, 255, 0.16);
+
+  --aitab-sidebar-top: rgba(66, 68, 80, 0.62);
+  --aitab-sidebar-bottom: rgba(38, 40, 48, 0.42);
+  --aitab-glass-border: rgba(255, 255, 255, 0.12);
+  --aitab-glass-rim: rgba(255, 255, 255, 0.16);
+  --aitab-widget-top: rgba(64, 66, 78, 0.58);
+  --aitab-widget-bottom: rgba(40, 42, 50, 0.4);
+  --aitab-quick-bg: rgba(255, 255, 255, 0.06);
+  --aitab-quick-bg-hover: rgba(255, 255, 255, 0.11);
+  --aitab-inset: rgba(255, 255, 255, 0.075);
+  --aitab-float-bg: rgba(48, 49, 56, 0.9);
+  --aitab-drawer-bg: rgba(32, 33, 39, 0.88);
+  --aitab-backdrop: rgba(20, 20, 22, 0.66);
+
+  --aitab-shadow-glass: inset 0 1px 0 var(--aitab-glass-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
+  --aitab-shadow-glass-hover: inset 0 1px 0 var(--aitab-glass-rim), 0 18px 42px rgba(0, 0, 0, 0.5);
+  --aitab-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --aitab-shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 30px 80px rgba(0, 0, 0, 0.55),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* 基础排版 */
+body {
+  font-family: var(--aitab-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--aitab-background);
+    --color-foreground: var(--aitab-foreground);
+    --color-card: var(--aitab-card);
+    --color-card-foreground: var(--aitab-card-foreground);
+    --color-popover: var(--aitab-popover);
+    --color-popover-foreground: var(--aitab-popover-foreground);
+    --color-primary: var(--aitab-primary);
+    --color-primary-foreground: var(--aitab-primary-foreground);
+    --color-muted: var(--aitab-muted);
+    --color-muted-foreground: var(--aitab-muted-foreground);
+    --color-border: var(--aitab-border);
+    --color-input: var(--aitab-input);
+    --color-ring: var(--aitab-ring);
+    --radius-sm: var(--aitab-radius-sm);
+    --radius-md: var(--aitab-radius-md);
+    --radius-lg: var(--aitab-radius-lg);
+  }
+  @layer base {
+    body { background: var(--aitab-background); color: var(--aitab-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--aitab-background); }
+      .text-background { color: var(--aitab-background); }
+      .border-background { border-color: var(--aitab-background); }
+      .ring-background { --tw-ring-color: var(--aitab-background); }
+      .bg-foreground { background-color: var(--aitab-foreground); }
+      .text-foreground { color: var(--aitab-foreground); }
+      .border-foreground { border-color: var(--aitab-foreground); }
+      .ring-foreground { --tw-ring-color: var(--aitab-foreground); }
+      .bg-card { background-color: var(--aitab-card); }
+      .text-card { color: var(--aitab-card); }
+      .border-card { border-color: var(--aitab-card); }
+      .ring-card { --tw-ring-color: var(--aitab-card); }
+      .bg-card-foreground { background-color: var(--aitab-card-foreground); }
+      .text-card-foreground { color: var(--aitab-card-foreground); }
+      .border-card-foreground { border-color: var(--aitab-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--aitab-card-foreground); }
+      .bg-popover { background-color: var(--aitab-popover); }
+      .text-popover { color: var(--aitab-popover); }
+      .border-popover { border-color: var(--aitab-popover); }
+      .ring-popover { --tw-ring-color: var(--aitab-popover); }
+      .bg-popover-foreground { background-color: var(--aitab-popover-foreground); }
+      .text-popover-foreground { color: var(--aitab-popover-foreground); }
+      .border-popover-foreground { border-color: var(--aitab-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--aitab-popover-foreground); }
+      .bg-primary { background-color: var(--aitab-primary); }
+      .text-primary { color: var(--aitab-primary); }
+      .border-primary { border-color: var(--aitab-primary); }
+      .ring-primary { --tw-ring-color: var(--aitab-primary); }
+      .bg-primary-foreground { background-color: var(--aitab-primary-foreground); }
+      .text-primary-foreground { color: var(--aitab-primary-foreground); }
+      .border-primary-foreground { border-color: var(--aitab-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--aitab-primary-foreground); }
+      .bg-muted { background-color: var(--aitab-muted); }
+      .text-muted { color: var(--aitab-muted); }
+      .border-muted { border-color: var(--aitab-muted); }
+      .ring-muted { --tw-ring-color: var(--aitab-muted); }
+      .bg-muted-foreground { background-color: var(--aitab-muted-foreground); }
+      .text-muted-foreground { color: var(--aitab-muted-foreground); }
+      .border-muted-foreground { border-color: var(--aitab-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--aitab-muted-foreground); }
+      .bg-border { background-color: var(--aitab-border); }
+      .text-border { color: var(--aitab-border); }
+      .border-border { border-color: var(--aitab-border); }
+      .ring-border { --tw-ring-color: var(--aitab-border); }
+      .bg-input { background-color: var(--aitab-input); }
+      .text-input { color: var(--aitab-input); }
+      .border-input { border-color: var(--aitab-input); }
+      .ring-input { --tw-ring-color: var(--aitab-input); }
+      .bg-ring { background-color: var(--aitab-ring); }
+      .text-ring { color: var(--aitab-ring); }
+      .border-ring { border-color: var(--aitab-ring); }
+      .ring-ring { --tw-ring-color: var(--aitab-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <main class="page-canvas">
+      <div class="desktop-hint">1920 × 1080 大屏 · 640 × 853（3:4）· 按比例自适应</div>
+      <div class="app-window" role="application" aria-label="班级 AI 工具箱 · 文件管理">
+        <header class="titlebar">
+          <div class="brand">
+            <span class="brand-logo" aria-hidden="true"><i data-lucide="sparkles"></i></span>
+            <div class="brand-text">
+              <h1>班级 AI 工具箱</h1>
+              <span class="status"><i class="status-dot" aria-hidden="true"></i>服务在线</span>
+            </div>
+          </div>
+          <div class="win-actions">
+            <button class="win-btn" type="button" aria-label="最小化"><i data-lucide="minus"></i></button>
+            <button class="win-btn win-btn-close" type="button" aria-label="关闭"><i data-lucide="x"></i></button>
+          </div>
+        </header>
+        <div class="app-body">
+          <nav class="sidenav" aria-label="主导航">
+            <div class="nav-group">
+              <button class="nav-item" data-dom-id="nav-home" type="button">
+                <span class="nav-pill"><i data-lucide="house"></i></span>
+                <span class="nav-label">主页</span>
+              </button>
+              <button class="nav-item active" data-dom-id="nav-files" type="button" aria-current="page">
+                <span class="nav-pill"><i data-lucide="folder"></i></span>
+                <span class="nav-label">文件</span>
+              </button>
+              <button class="nav-item" data-dom-id="nav-ai" type="button">
+                <span class="nav-pill"><i data-lucide="sparkles"></i></span>
+                <span class="nav-label">AI 助手</span>
+              </button>
+              <button class="nav-item" data-dom-id="nav-tools" type="button">
+                <span class="nav-pill"><i data-lucide="layout-grid"></i></span>
+                <span class="nav-label">工具箱</span>
+              </button>
+            </div>
+            <div class="nav-group">
+              <button class="nav-item" data-dom-id="nav-settings" type="button">
+                <span class="nav-pill"><i data-lucide="settings"></i></span>
+                <span class="nav-label">设置</span>
+              </button>
+            </div>
+          </nav>
+          <div class="content">
+            <div class="view">
+              <div class="head">
+                <div>
+                  <h2 class="page-title">文件管理</h2>
+                  <p class="page-sub">课件、作业与班级资料，集中管理</p>
+                </div>
+                <label class="searchbox">
+                  <i data-lucide="search" aria-hidden="true"></i>
+                  <input type="text" placeholder="搜索文件" aria-label="搜索文件" />
+                </label>
+              </div>
+
+              <section class="storage card" aria-label="存储概览">
+                <div class="storage-left">
+                  <span class="storage-icon" aria-hidden="true"><i data-lucide="folder"></i></span>
+                  <div>
+                    <p class="storage-title">班级云盘</p>
+                    <p class="storage-meta">已用 12.8 GB / 共 20 GB</p>
+                  </div>
+                </div>
+                <div class="storage-bar" role="progressbar" aria-label="存储使用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64">
+                  <span class="storage-fill"></span>
+                </div>
+                <span class="storage-pct">64%</span>
+              </section>
+
+              <div class="toolbar">
+                <div class="chips" role="tablist" aria-label="文件分类">
+                  <button class="chip active" type="button" role="tab" aria-selected="true">全部</button>
+                  <button class="chip" type="button" role="tab" aria-selected="false">文档</button>
+                  <button class="chip" type="button" role="tab" aria-selected="false">图片</button>
+                  <button class="chip" type="button" role="tab" aria-selected="false">视频</button>
+                  <button class="chip" type="button" role="tab" aria-selected="false">音频</button>
+                </div>
+                <div class="view-toggle" role="group" aria-label="视图切换">
+                  <button class="view-btn on" type="button" aria-label="列表视图" aria-pressed="true"><i data-lucide="list"></i></button>
+                  <button class="view-btn" type="button" aria-label="网格视图" aria-pressed="false"><i data-lucide="layout-grid"></i></button>
+                </div>
+              </div>
+
+              <nav class="breadcrumb" aria-label="当前位置">
+                <span class="crumb current" aria-current="page">全部文件</span>
+              </nav>
+
+              <div class="folder-grid" aria-label="文件夹">
+                <button class="folder-card card" type="button">
+                  <span class="folder-tile tint-blue" aria-hidden="true"><i data-lucide="folder"></i></span>
+                  <span class="folder-info">
+                    <span class="folder-name">课件资料</span>
+                    <span class="folder-count">12 个项目 · 12-14</span>
+                  </span>
+                  <span class="folder-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+                </button>
+                <button class="folder-card card" type="button">
+                  <span class="folder-tile tint-green" aria-hidden="true"><i data-lucide="folder"></i></span>
+                  <span class="folder-info">
+                    <span class="folder-name">作业收集</span>
+                    <span class="folder-count">36 个项目 · 12-15</span>
+                  </span>
+                  <span class="folder-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+                </button>
+                <button class="folder-card card" type="button">
+                  <span class="folder-tile tint-orange" aria-hidden="true"><i data-lucide="folder"></i></span>
+                  <span class="folder-info">
+                    <span class="folder-name">班级通知</span>
+                    <span class="folder-count">8 个项目 · 12-12</span>
+                  </span>
+                  <span class="folder-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+                </button>
+                <button class="folder-card card" type="button">
+                  <span class="folder-tile tint-pink" aria-hidden="true"><i data-lucide="folder"></i></span>
+                  <span class="folder-info">
+                    <span class="folder-name">照片与视频</span>
+                    <span class="folder-count">54 个项目 · 12-10</span>
+                  </span>
+                  <span class="folder-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+                </button>
+              </div>
+
+              <section id="file-list" aria-label="文件列表">
+                <p class="section-label">文件</p>
+                <div class="file-rows">
+                  <div class="file-row card">
+                    <span class="file-tile t-doc" aria-hidden="true"><i data-lucide="file-text"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">第十八周课程安排.docx</p>
+                      <p class="file-meta">2.4 MB · 2026-12-15</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn is-starred" type="button" aria-label="取消星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                  <div class="file-row card">
+                    <span class="file-tile t-pdf" aria-hidden="true"><i data-lucide="file-text"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">冬季长跑活动方案.pdf</p>
+                      <p class="file-meta">5.8 MB · 2026-12-14</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn" type="button" aria-label="添加星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                  <div class="file-row card">
+                    <span class="file-tile t-sheet" aria-hidden="true"><i data-lucide="file-spreadsheet"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">期末复习计划表.xlsx</p>
+                      <p class="file-meta">860 KB · 2026-12-13</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn" type="button" aria-label="添加星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                  <div class="file-row card">
+                    <span class="file-tile t-zip" aria-hidden="true"><i data-lucide="file-archive"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">元旦晚会素材包.zip</p>
+                      <p class="file-meta">128 MB · 2026-12-11</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn" type="button" aria-label="添加星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                  <div class="file-row card">
+                    <span class="file-tile t-image" aria-hidden="true"><i data-lucide="image"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">运动会班级合影.jpg</p>
+                      <p class="file-meta">8.6 MB · 2026-12-10</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn is-starred" type="button" aria-label="取消星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                  <div class="file-row card">
+                    <span class="file-tile t-audio" aria-hidden="true"><i data-lucide="music"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">家长会语音提醒.m4a</p>
+                      <p class="file-meta">1.8 MB · 2026-12-08</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn" type="button" aria-label="添加星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                  <div class="file-row card">
+                    <span class="file-tile t-video" aria-hidden="true"><i data-lucide="film"></i></span>
+                    <div class="file-main">
+                      <p class="file-name">大课间比赛实录.mp4</p>
+                      <p class="file-meta">380 MB · 2026-12-05</p>
+                    </div>
+                    <div class="file-actions">
+                      <button class="icon-btn" type="button" aria-label="添加星标"><i data-lucide="star"></i></button>
+                      <button class="icon-btn" type="button" aria-label="更多操作"><i data-lucide="more-horizontal"></i></button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script>lucide.createIcons();</script>
+    <style id="critical-layout">
+      /* ===== 画板与桌面 ===== */
+      html, body { height: auto; }
+      html body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 32px;
+        overflow-x: auto;
+        background:
+          radial-gradient(1200px 700px at 75% -10%, rgba(201, 216, 245, 0.92) 0%, transparent 60%),
+          radial-gradient(900px 600px at 10% 110%, rgba(207, 238, 230, 0.88) 0%, transparent 55%),
+          var(--aitab-desktop-bg);
+        color: var(--aitab-text-1);
+        font-family: var(--aitab-font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+      }
+      html body.font-sans { font-family: var(--aitab-font-sans); }
+      .page-canvas { flex: none; margin: auto; display: flex; align-items: center; justify-content: center; }
+      .lucide { width: 18px; height: 18px; flex: none; }
+
+      .desktop-hint {
+        position: fixed;
+        left: 28px;
+        bottom: 24px;
+        z-index: 20;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--aitab-text-2);
+        background: var(--aitab-float-bg);
+        border: 1px solid var(--aitab-glass-border);
+        box-shadow: inset 0 1px 0 var(--aitab-glass-rim);
+        backdrop-filter: blur(16px) saturate(1.6);
+        -webkit-backdrop-filter: blur(16px) saturate(1.6);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      /* ===== 应用窗口 640 × 853 ===== */
+      .app-window {
+        width: 640px;
+        height: 853px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        border-radius: 26px;
+        overflow: hidden;
+        background: linear-gradient(165deg, var(--aitab-window-top) 0%, var(--aitab-window-bottom) 100%);
+        border: 1px solid var(--aitab-window-border);
+        box-shadow: var(--aitab-shadow-window);
+      }
+
+      /* ===== 标题栏 ===== */
+      .titlebar {
+        height: 56px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px 0 18px;
+        position: relative;
+        z-index: 10;
+      }
+      .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+      .brand-logo {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--aitab-primary-foreground);
+        background: linear-gradient(135deg, var(--aitab-primary) 0%, var(--aitab-state-info) 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 5px 12px var(--aitab-primary-glow);
+      }
+      .brand-logo .lucide { width: 17px; height: 17px; stroke-width: 2.2; }
+      .brand-text h1 {
+        margin: 0;
+        font-size: 15.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        color: var(--aitab-text-1);
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 2px;
+        font-size: 11px;
+        line-height: 1.2;
+        color: var(--aitab-text-2);
+      }
+      .status-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--aitab-state-success);
+        box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.18);
+        animation: aitab-breathe 2.4s ease-in-out infinite;
+      }
+      @keyframes aitab-breathe {
+        0%, 100% { transform: scale(1); opacity: 0.9; }
+        50% { transform: scale(1.06); opacity: 1; }
+      }
+      .win-actions { display: flex; gap: 6px; flex: none; }
+      .win-btn {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--aitab-text-2);
+        cursor: pointer;
+        transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+      }
+      .win-btn .lucide { width: 17px; height: 17px; stroke-width: 2.2; }
+      .win-btn:hover { background: var(--aitab-inset); color: var(--aitab-text-1); }
+      .win-btn-close:hover { background: var(--aitab-state-error); color: #ffffff; }
+      .win-btn:active { transform: scale(0.9); }
+
+      .app-body { flex: 1; display: flex; min-height: 0; }
+
+      /* ===== 浮空液态玻璃导航轨 ===== */
+      .sidenav {
+        width: 78px;
+        flex: none;
+        margin: 2px 0 12px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 10px 7px 12px;
+        border-radius: 26px;
+        background: linear-gradient(170deg, var(--aitab-sidebar-top), var(--aitab-sidebar-bottom));
+        backdrop-filter: blur(28px) saturate(1.8);
+        -webkit-backdrop-filter: blur(28px) saturate(1.8);
+        border: 1px solid var(--aitab-glass-border);
+        box-shadow: var(--aitab-shadow-glass);
+        z-index: 5;
+      }
+      .nav-group { display: flex; flex-direction: column; gap: 4px; }
+      .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+        padding: 6px 0 5px;
+        border: 0;
+        border-radius: 18px;
+        background: transparent;
+        color: var(--aitab-text-2);
+        cursor: pointer;
+        transition: color 0.22s ease, transform 0.15s ease;
+      }
+      .nav-item:hover { color: var(--aitab-text-1); }
+      .nav-item:active { transform: scale(0.94); }
+      .nav-pill {
+        width: 44px;
+        height: 42px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.25s ease, box-shadow 0.25s ease;
+      }
+      .nav-pill .lucide { width: 22px; height: 22px; stroke-width: 1.8; }
+      .nav-item:hover .nav-pill { background: var(--aitab-quick-bg); }
+      .nav-label { font-size: 10.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.2; }
+      .nav-item.active { color: var(--aitab-primary); }
+      .nav-item.active .nav-label { font-weight: 700; }
+      .nav-item.active .nav-pill {
+        background: linear-gradient(150deg, rgba(10, 132, 255, 0.24), rgba(100, 210, 255, 0.15));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 0 0 1px rgba(10, 132, 255, 0.22),
+          0 6px 16px var(--aitab-primary-glow);
+      }
+
+      /* ===== 内容区 ===== */
+      .content {
+        --aitab-file-doc: var(--aitab-primary);
+        --aitab-file-pdf: var(--aitab-state-error);
+        --aitab-file-sheet: var(--aitab-state-success);
+        --aitab-file-image: #ff375f;
+        --aitab-file-video: #bf5af2;
+        --aitab-file-audio: var(--aitab-state-warning);
+        --aitab-file-zip: #8e8e93;
+        flex: 1;
+        min-width: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 22px 22px 18px;
+        position: relative;
+        scrollbar-width: thin;
+        background:
+          radial-gradient(420px 360px at 92% -8%, var(--aitab-orb-1) 0%, transparent 70%),
+          radial-gradient(380px 340px at -12% 34%, var(--aitab-orb-2) 0%, transparent 70%);
+      }
+      .content::-webkit-scrollbar { width: 5px; height: 5px; }
+      .content::-webkit-scrollbar-thumb { background: var(--aitab-line-strong); border-radius: 999px; }
+      .content::-webkit-scrollbar-track { background: transparent; }
+      .view { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; }
+
+      /* ===== 玻璃卡片基底 ===== */
+      .card {
+        position: relative;
+        background: linear-gradient(155deg, var(--aitab-widget-top), var(--aitab-widget-bottom));
+        backdrop-filter: blur(26px) saturate(1.7);
+        -webkit-backdrop-filter: blur(26px) saturate(1.7);
+        border: 1px solid var(--aitab-glass-border);
+        border-radius: 20px;
+        box-shadow: var(--aitab-shadow-glass);
+      }
+
+      /* ===== 页头 ===== */
+      .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .page-title {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+        color: var(--aitab-text-1);
+      }
+      .page-sub { margin: 3px 0 0; font-size: 13px; line-height: 1.4; color: var(--aitab-text-2); }
+      .searchbox {
+        width: 200px;
+        height: 40px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        border-radius: 13px;
+        background: var(--aitab-quick-bg);
+        border: 1px solid var(--aitab-glass-border);
+        box-shadow: inset 0 1px 2px rgba(31, 56, 102, 0.05);
+        backdrop-filter: blur(18px) saturate(1.6);
+        -webkit-backdrop-filter: blur(18px) saturate(1.6);
+        cursor: text;
+        transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .searchbox .lucide { width: 16px; height: 16px; color: var(--aitab-text-3); }
+      .searchbox input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-family: inherit;
+        font-size: 13px;
+        color: var(--aitab-text-1);
+      }
+      .searchbox input::placeholder { color: var(--aitab-text-3); }
+      .searchbox:focus-within {
+        border-color: var(--aitab-primary);
+        background: var(--aitab-quick-bg-hover);
+        box-shadow: 0 0 0 3px var(--aitab-primary-soft);
+      }
+      .searchbox:focus-within .lucide { color: var(--aitab-primary); }
+
+      /* ===== 存储概览 ===== */
+      .storage {
+        margin-top: 16px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        background:
+          linear-gradient(135deg, rgba(10, 132, 255, 0.12), rgba(100, 210, 255, 0.1)),
+          linear-gradient(155deg, var(--aitab-widget-top), var(--aitab-widget-bottom));
+      }
+      .storage-left { display: flex; align-items: center; gap: 11px; flex: none; }
+      .storage-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--aitab-primary-foreground);
+        background: linear-gradient(135deg, var(--aitab-primary) 0%, var(--aitab-state-info) 100%);
+        box-shadow: 0 6px 14px var(--aitab-primary-glow);
+      }
+      .storage-icon .lucide { width: 20px; height: 20px; stroke-width: 1.9; }
+      .storage-title { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.25; color: var(--aitab-text-1); }
+      .storage-meta { margin: 2px 0 0; font-size: 11.5px; line-height: 1.3; color: var(--aitab-text-2); }
+      .storage-bar {
+        flex: 1;
+        min-width: 40px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--aitab-inset);
+        overflow: hidden;
+      }
+      .storage-fill {
+        display: block;
+        width: 64%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--aitab-primary) 0%, var(--aitab-state-info) 100%);
+      }
+      .storage-pct { flex: none; font-size: 12.5px; font-weight: 700; color: var(--aitab-primary); }
+
+      /* ===== 工具栏 ===== */
+      .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; }
+      .chips { display: flex; align-items: center; gap: 7px; min-width: 0; }
+      .chip {
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+        color: var(--aitab-text-2);
+        background: var(--aitab-quick-bg);
+        border: 1px solid var(--aitab-glass-border);
+        box-shadow: inset 0 1px 0 var(--aitab-glass-rim);
+        backdrop-filter: blur(16px) saturate(1.6);
+        -webkit-backdrop-filter: blur(16px) saturate(1.6);
+        cursor: pointer;
+        transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .chip:hover { color: var(--aitab-text-1); background: var(--aitab-quick-bg-hover); }
+      .chip.active {
+        color: var(--aitab-window-top);
+        background: var(--aitab-text-1);
+        border-color: transparent;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+      }
+      .view-toggle {
+        flex: none;
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--aitab-inset);
+      }
+      .view-btn {
+        width: 30px;
+        height: 26px;
+        border: 0;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--aitab-text-3);
+        cursor: pointer;
+        transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .view-btn .lucide { width: 16px; height: 16px; }
+      .view-btn:hover { color: var(--aitab-text-1); }
+      .view-btn.on {
+        color: var(--aitab-primary);
+        background: var(--aitab-float-bg);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      }
+
+      /* ===== 面包屑 ===== */
+      .breadcrumb { display: flex; align-items: center; gap: 5px; margin: 14px 2px 10px; font-size: 12.5px; }
+      .crumb { padding: 3px 7px; border-radius: 7px; color: var(--aitab-text-2); }
+      .crumb.current { color: var(--aitab-text-1); font-weight: 600; }
+
+      /* ===== 文件夹网格 ===== */
+      .folder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .folder-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 13px 12px;
+        text-align: left;
+        font-family: inherit;
+        color: inherit;
+        cursor: pointer;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      }
+      .folder-card:hover { transform: translateY(-2px); box-shadow: var(--aitab-shadow-glass-hover); }
+      .folder-card:active { transform: scale(0.97); }
+      .folder-tile {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .folder-tile .lucide { width: 22px; height: 22px; stroke-width: 1.9; }
+      .tint-blue { background: rgba(10, 132, 255, 0.14); color: var(--aitab-primary); }
+      .tint-green { background: rgba(48, 209, 88, 0.15); color: var(--aitab-state-success); }
+      .tint-orange { background: rgba(255, 159, 10, 0.16); color: var(--aitab-state-warning); }
+      .tint-pink { background: rgba(255, 55, 95, 0.14); color: var(--aitab-file-image); }
+      .folder-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .folder-name {
+        font-size: 13.5px;
+        font-weight: 650;
+        line-height: 1.3;
+        color: var(--aitab-text-1);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .folder-count {
+        margin-top: 2px;
+        font-size: 11px;
+        line-height: 1.3;
+        color: var(--aitab-text-3);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .folder-arrow { display: inline-flex; align-items: center; flex: none; color: var(--aitab-text-3); }
+      .folder-arrow .lucide { width: 16px; height: 16px; }
+
+      /* ===== 文件列表 ===== */
+      .section-label { margin: 14px 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: var(--aitab-text-3); }
+      #file-list { display: flex; flex-direction: column; min-width: 0; }
+      .file-rows { display: flex; flex-direction: column; gap: 8px; }
+      .file-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 13px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      }
+      .file-row:hover { transform: translateY(-1.5px); box-shadow: var(--aitab-shadow-glass-hover); }
+      .file-row:active { transform: scale(0.985); }
+      .file-tile {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      }
+      .file-tile .lucide { width: 19px; height: 19px; stroke-width: 1.9; }
+      .t-doc { background: var(--aitab-file-doc); }
+      .t-pdf { background: var(--aitab-file-pdf); }
+      .t-sheet { background: var(--aitab-file-sheet); }
+      .t-image { background: var(--aitab-file-image); }
+      .t-video { background: var(--aitab-file-video); }
+      .t-audio { background: var(--aitab-file-audio); }
+      .t-zip { background: var(--aitab-file-zip); }
+      .file-main { flex: 1; min-width: 0; }
+      .file-name {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--aitab-text-1);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .file-meta { margin: 2px 0 0; font-size: 11.5px; line-height: 1.3; color: var(--aitab-text-3); }
+      .file-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border: 0;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--aitab-text-3);
+        cursor: pointer;
+        transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+      }
+      .icon-btn .lucide { width: 16px; height: 16px; stroke-width: 1.8; }
+      .icon-btn:hover { background: var(--aitab-inset); color: var(--aitab-text-1); }
+      .icon-btn:active { transform: scale(0.88); }
+      .icon-btn.is-starred { color: var(--aitab-state-warning); }
+      .icon-btn.is-starred .lucide { fill: currentColor; stroke-width: 1.4; }
+
+      /* ===== 键盘焦点 ===== */
+      button:focus-visible {
+        outline: 2px solid var(--aitab-primary);
+        outline-offset: 2px;
+      }
+      .searchbox input:focus-visible { outline: none; }
+
+      /* ===== 减弱动效 ===== */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+        .folder-card:hover, .file-row:hover { transform: none; }
+      }
+    </style>
+</body>
+</html>
