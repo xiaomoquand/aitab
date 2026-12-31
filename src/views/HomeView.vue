@@ -260,17 +260,17 @@ const {
 
 /* ============================================================
    主页组件自定义布局
-   - 网格：5 列 × 固定行高，卡片以 列 × 行 占格
-   - 小组件尺寸始终可调（2/3/5 列 × 1/2/3 行，排除 4 列宽）
-   - 持久化到 localStorage（旧版布局会自动清理）
+   - 网格：6 列 × 固定行高，卡片以 列 × 行 占格
+   - 小组件尺寸可调（2/3/4/6 列 × 1/2/3 行；6 列为整行，排除 5 列留空）
+   - 持久化到 localStorage（v5：6 列网格；旧 5 列网格的列号口径不同，换键重置为新默认）
    ============================================================ */
-const LAYOUT_KEY = 'aitab-home-layout-v4'
-const GRID_COLS = 5
-const ALLOWED_COLS = [2, 3, 5]
+const LAYOUT_KEY = 'aitab-home-layout-v5'
+const GRID_COLS = 6
+const ALLOWED_COLS = [2, 3, 4, 6]
 const ALLOWED_ROWS = [1, 2, 3]
 const WIDGET_REG = {
-  countdown: { title: '日期倒计时', icon: 'hourglass', cols: 5, rows: 1 },
-  weather: { title: '天气', icon: 'cloud-sun', cols: 5, rows: 3 },
+  countdown: { title: '日期倒计时', icon: 'hourglass', cols: 3, rows: 1 },
+  weather: { title: '天气', icon: 'cloud-sun', cols: 3, rows: 2 },
 }
 const DEFAULT_ORDER = ['countdown', 'weather']
 
@@ -546,17 +546,17 @@ const alertHeadline = computed(() => {
 
 /* 按 iOS 天气小组件的尺寸取舍：
    - 小尺寸（2 列）：只留城市、温度、图标与状况
-   - 中尺寸（1 行）：5 列对齐 iOS 中号组件（6 小时 + 5 天），3 列只留逐小时
+   - 中尺寸（1 行）：6 列对齐 iOS 中号组件（6 小时 + 5 天），3/4 列只留逐小时
    - 大尺寸（2/3 行）：逐小时 + 更多天数的多日预报 */
 const hourItems = computed(() => {
   const list = weather.value?.hourly || []
   if (!list.length) return []
   const cols = currentCols('weather')
   const rows = currentRows('weather')
-  // 鸿蒙 2×4 卡片底部固定 6 列；2 列窄卡 4 列；大尺寸 5 列放宽到 8 列
+  // 鸿蒙 2×4 卡片底部固定 6 列；2 列窄卡 4 列；3/4 列 6 列；6 列大尺寸放宽到 8 列
   let count
   if (cols === 2) count = 4
-  else if (cols === 3) count = 6
+  else if (cols <= 4) count = 6
   else count = rows === 1 ? 6 : 8
   return list.slice(0, count).map((h, i) => ({
     time: hourLabel(h.forecastTime, i),
@@ -868,6 +868,14 @@ onUnmounted(() => {
 .bento.editing .w-weather .wx-city {
   visibility: hidden;
 }
+/* 编辑态倒计时：右上角被编辑条占据 → 顶栏日期与底栏提示让位；2 列窄卡连事件名一起隐藏，避免被压住半截 */
+.bento.editing .w-countdown :deep(.cd-date),
+.bento.editing .w-countdown :deep(.cd-foot) {
+  visibility: hidden;
+}
+.bento.editing .w-countdown[data-cols='2'] :deep(.cd-top) {
+  visibility: hidden;
+}
 
 /* ---------- 已隐藏组件回收区 ---------- */
 .hidden-tray {
@@ -938,10 +946,10 @@ onUnmounted(() => {
   box-shadow: 0 3px 8px rgba(10, 132, 255, 0.35);
 }
 
-/* ---------- Bento 网格：5 列 × 高行高 ---------- */
+/* ---------- Bento 网格：6 列 × 高行高 ---------- */
 .bento {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   grid-auto-rows: 228px;
   gap: 13px;
   align-content: start;
@@ -973,7 +981,7 @@ onUnmounted(() => {
    - 顶部：定位图标 + 城市（HarmonyHeiTi Medium）；右上角为当前天气图标
    - 中部：40px 粗体温度 + 28px 半粗度符号；右侧 12px 天气状况与「24°/16°」高低温
    - 底部：6 列等宽逐小时预报（时间 / 图标 / 温度）
-   本实现按卡片宽度等比放大（5 列约 ×1.75、3 列约 ×1.25、2 列约 ×0.85），
+   本实现按卡片宽度等比放大（6 列约 ×1.75、4 列约 ×1.1、3 列约 ×0.95、2 列约 ×0.85），
    2/3 行高的大尺寸追加平铺详情与多日预报（沿用 20% 白数据条底板）。 */
 .w-weather {
   padding: 14px;
@@ -1157,7 +1165,7 @@ onUnmounted(() => {
 .wx-details span { white-space: nowrap; }
 .wx-details .wx-sunset { display: inline-flex; align-items: center; gap: 4px; }
 .w-weather[data-cols='2'] .wx-details .wico { font-size: var(--fs-sm) !important; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-details .wico { font-size: var(--fs-2xl) !important; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-details .wico { font-size: var(--fs-2xl) !important; }
 .wx-details span:not(:last-child)::after {
   content: '·';
   margin: 0 6px;
@@ -1251,7 +1259,7 @@ onUnmounted(() => {
 }
 
 /* ============================================================
-   尺寸取舍：2/3/5 列 × 1/2/3 行（排除 4 列宽）
+   尺寸取舍：2/3/4/6 列 × 1/2/3 行（排除 5 列，避免整行留一列空位）
    ============================================================ */
 
 /* ---- 2 列：小尺寸 ---- */
@@ -1280,43 +1288,43 @@ onUnmounted(() => {
 .w-weather[data-cols='2'] .wx-day .wico {  font-size: var(--fs-xl) !important; }
 .w-weather[data-cols='2'] .wd-bar { height: 4px; }
 
-/* ---- 5 列：等比放大 2×4 卡片---- */
-.w-weather[data-cols='5'] { padding: 20px; }
-.w-weather[data-cols='5'] .wx-city { font-size: 20px; gap: 7px; }
-.w-weather[data-cols='5'] .wx-city .icon-bi:first-child {  font-size: 22px !important; }
-.w-weather[data-cols='5'] .wx-city .icon-bi:last-child {  font-size: var(--fs-xl) !important; }
-.w-weather[data-cols='5'] .wx-refresh { width: 28px; height: 28px; }
-.w-weather[data-cols='5'] .wx-refresh .icon-bi {  font-size: 15px !important; }
-.w-weather[data-cols='5'] .wx-top-r { gap: 10px; }
-.w-weather[data-cols='5'] .wx-now-ico .wico {  font-size: 30px !important; }
-.w-weather[data-cols='5'] .wx-temp { font-size: 70px; }
-.w-weather[data-cols='5'] .wx-cond,
-.w-weather[data-cols='5'] .wx-range { font-size: 20px; }
-.w-weather[data-cols='5'] .wx-hero-r { gap: 4px; padding-top: 2px; }
-.w-weather[data-cols='5'] .wx-hour { gap: 5px; }
-.w-weather[data-cols='5'] .wx-hour .wh-t { font-size: var(--fs-xl); }
-.w-weather[data-cols='5'] .wx-hour .wico {  font-size: 26px !important; }
-.w-weather[data-cols='5'] .wx-hour b { font-size: 17px; }
-.w-weather[data-cols='5'] .wx-details { font-size: 15px; }
-.w-weather[data-cols='5'] .wx-error,
-.w-weather[data-cols='5'] .wx-alert { font-size: var(--fs-xl); }
-.w-weather[data-cols='5'] .wx-day {
+/* ---- 6 列（整行）：等比放大 2×4 卡片 ---- */
+.w-weather[data-cols='6'] { padding: 20px; }
+.w-weather[data-cols='6'] .wx-city { font-size: 20px; gap: 7px; }
+.w-weather[data-cols='6'] .wx-city .icon-bi:first-child {  font-size: 22px !important; }
+.w-weather[data-cols='6'] .wx-city .icon-bi:last-child {  font-size: var(--fs-xl) !important; }
+.w-weather[data-cols='6'] .wx-refresh { width: 28px; height: 28px; }
+.w-weather[data-cols='6'] .wx-refresh .icon-bi {  font-size: 15px !important; }
+.w-weather[data-cols='6'] .wx-top-r { gap: 10px; }
+.w-weather[data-cols='6'] .wx-now-ico .wico {  font-size: 30px !important; }
+.w-weather[data-cols='6'] .wx-temp { font-size: 70px; }
+.w-weather[data-cols='6'] .wx-cond,
+.w-weather[data-cols='6'] .wx-range { font-size: 20px; }
+.w-weather[data-cols='6'] .wx-hero-r { gap: 4px; padding-top: 2px; }
+.w-weather[data-cols='6'] .wx-hour { gap: 5px; }
+.w-weather[data-cols='6'] .wx-hour .wh-t { font-size: var(--fs-xl); }
+.w-weather[data-cols='6'] .wx-hour .wico {  font-size: 26px !important; }
+.w-weather[data-cols='6'] .wx-hour b { font-size: 17px; }
+.w-weather[data-cols='6'] .wx-details { font-size: 15px; }
+.w-weather[data-cols='6'] .wx-error,
+.w-weather[data-cols='6'] .wx-alert { font-size: var(--fs-xl); }
+.w-weather[data-cols='6'] .wx-day {
   grid-template-columns: 64px 28px 46px minmax(80px, 1fr) 46px;
   column-gap: 12px;
   font-size: var(--fs-2xl);
 }
-.w-weather[data-cols='5'] .wx-day .wico {  font-size: 24px !important; }
-.w-weather[data-cols='5'] .wd-bar { height: 6px; }
+.w-weather[data-cols='6'] .wx-day .wico {  font-size: 24px !important; }
+.w-weather[data-cols='6'] .wd-bar { height: 6px; }
 
 /* ---- 1 行高：复刻鸿蒙 2×4 天气卡片构图（无详情、无多日） ---- */
 .w-weather[data-rows='1'] .wx-error,
 .w-weather[data-rows='1'] .wx-alert,
 .w-weather[data-rows='1'] .wx-details { display: none; }
 
-/* 5 列 × 1 行 = 2×4 卡片等比放大：城市/图标 → 温度/状况 → 底部 6 小时 */
-.w-weather[data-cols='5'][data-rows='1'] { padding: 20px 20px 19px; }
-.w-weather[data-cols='5'][data-rows='1'] .wx-hero { margin-top: 6px; }
-.w-weather[data-cols='5'][data-rows='1'] .wx-hourly { margin-top: auto; }
+/* 6 列 × 1 行 = 2×4 卡片等比放大：城市/图标 → 温度/状况 → 底部 6 小时 */
+.w-weather[data-cols='6'][data-rows='1'] { padding: 20px 20px 19px; }
+.w-weather[data-cols='6'][data-rows='1'] .wx-hero { margin-top: 6px; }
+.w-weather[data-cols='6'][data-rows='1'] .wx-hourly { margin-top: auto; }
 
 /* 3 列 / 2 列 × 1 行：温度区纵向居中，逐小时贴底 */
 .w-weather[data-cols='3'][data-rows='1'] { padding: 15px; }
@@ -1348,17 +1356,21 @@ onUnmounted(() => {
 .w-weather[data-rows='3'] .wx-daily { margin-top: 16px; padding-top: 12px; }
 .w-weather[data-rows='3'] .wx-hour { gap: 6px; }
 
+/* 6 列 × 2 行：多日预报收紧间距，避免最后一行贴边被裁 */
+.w-weather[data-cols='6'][data-rows='2'] .wx-hourly { margin-top: 10px; padding-top: 8px; }
+.w-weather[data-cols='6'][data-rows='2'] .wx-daily { margin-top: 8px; padding-top: 8px; }
+
 /* 各列宽 × 2/3 行高的字号 */
-.w-weather[data-cols='5'][data-rows='2'] .wx-temp { font-size: 72px; }
-.w-weather[data-cols='5'][data-rows='3'] { padding: 22px 22px 18px; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-temp { font-size: 82px; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-now-ico .wico {  font-size: 34px !important; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-hour .wh-t { font-size: 15px; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-hour .wico {  font-size: var(--fs-5xl) !important; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-hour b { font-size: var(--fs-3xl); }
-.w-weather[data-cols='5'][data-rows='3'] .wx-day { font-size: 17px; }
-.w-weather[data-cols='5'][data-rows='3'] .wx-day .wico {  font-size: 26px !important; }
-.w-weather[data-cols='5'][data-rows='3'] .wd-bar { height: 7px; }
+.w-weather[data-cols='6'][data-rows='2'] .wx-temp { font-size: 72px; }
+.w-weather[data-cols='6'][data-rows='3'] { padding: 22px 22px 18px; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-temp { font-size: 82px; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-now-ico .wico {  font-size: 34px !important; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wh-t { font-size: 15px; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wico {  font-size: var(--fs-5xl) !important; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-hour b { font-size: var(--fs-3xl); }
+.w-weather[data-cols='6'][data-rows='3'] .wx-day { font-size: 17px; }
+.w-weather[data-cols='6'][data-rows='3'] .wx-day .wico {  font-size: 26px !important; }
+.w-weather[data-cols='6'][data-rows='3'] .wd-bar { height: 7px; }
 .w-weather[data-cols='3'][data-rows='2'] .wx-temp { font-size: 52px; }
 .w-weather[data-cols='3'][data-rows='3'] { padding: 18px 15px 14px; }
 .w-weather[data-cols='3'][data-rows='3'] .wx-temp { font-size: 58px; }

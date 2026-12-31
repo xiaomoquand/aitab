@@ -1,7 +1,7 @@
 <template>
   <div
     class="cd-card"
-    :class="'mode-' + mode"
+    :class="['mode-' + mode, 'len-' + numLen]"
     :data-cols="cols"
     :data-rows="rows"
   >
@@ -62,7 +62,7 @@ import { computed } from 'vue'
 import Icon from './Icon.vue'
 
 /* 日期倒计时卡片：首页小组件与工具页预览共用同一套视觉。
-   尺寸由 cols（2 / 3 / 5 列）与 rows（1 / 2 / 3 行）驱动，样式里按属性切换变量。 */
+   尺寸由 cols（2 / 3 / 4 / 6 列，6 列 = 整行）与 rows（1 / 2 / 3 行）驱动，样式里按属性切换变量。 */
 const props = defineProps({
   event: { type: String, default: '目标日' },
   date: { type: String, default: '' }, // YYYY-MM-DD
@@ -70,9 +70,15 @@ const props = defineProps({
   weekday: { type: String, default: '' },
   mode: { type: String, default: 'future' }, // future | today | past | unset
   number: { type: [Number, String], default: null },
-  cols: { type: Number, default: 5 },
+  cols: { type: Number, default: 6 },
   rows: { type: Number, default: 1 },
   foot: { type: String, default: '' },
+})
+
+/* 数字位数：3 位数（如 100 天）在窄卡/大行高下需要降一档字号 */
+const numLen = computed(() => {
+  if (props.mode !== 'future' && props.mode !== 'past') return 0
+  return String(props.number ?? '').length
 })
 
 const dateLine = computed(
@@ -110,7 +116,7 @@ const footText = computed(() => {
 
 <style scoped>
 .cd-card {
-  /* 尺寸变量：默认按 5 列 × 1 行（首页整行小组件） */
+  /* 尺寸变量：默认按 6 列 × 1 行（首页整行小组件）；4 / 3 / 2 列在下方按属性收缩 */
   --cd-num: 90px;
   --cd-unit: 18px;
   --cd-unit-lift: -2px;
@@ -447,10 +453,12 @@ const footText = computed(() => {
 }
 
 /* ============================================================
-   尺寸适配：首页支持 2 / 3 / 5 列 × 1 / 2 / 3 行
+   尺寸适配：6 列网格下的 2 / 3 / 4 / 6 列 × 1 / 2 / 3 行
+   列宽（设计稿）：2 列 171 · 3 列 263 · 4 列 356 · 6 列 540
+   数字宽度按最多 3 位数预留（.len-3 时再降一档）
    ============================================================ */
 
-/* ---- 行高放大：2 行 ---- */
+/* ---- 行高放大：2 行（6 列整行基准） ---- */
 .cd-card[data-rows='2'] {
   --cd-num: 148px;
   --cd-unit: 26px;
@@ -471,9 +479,9 @@ const footText = computed(() => {
   padding: 16px 6px 14px;
   border-radius: 24px;
 }
-/* ---- 行高放大：3 行 ---- */
+/* ---- 行高放大：3 行（6 列整行基准） ---- */
 .cd-card[data-rows='3'] {
-  --cd-num: 208px;
+  --cd-num: 196px;
   --cd-unit: 32px;
   --cd-unit-lift: -7px;
   --cd-today: 144px;
@@ -496,16 +504,60 @@ const footText = computed(() => {
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
     0 18px 36px rgba(0, 0, 0, 0.18);
 }
+/* 3 位数：整行 3 行高时数字降一档，避免顶到日期牌 */
+.cd-card[data-rows='3'].len-3 {
+  --cd-num: 132px;
+}
 
-/* ---- 3 列宽：隐藏日期牌，日期回到顶栏 ---- */
-.cd-card[data-cols='3'] {
-  --cd-num: 76px;
+/* ---- 4 列（356）：保留日期牌的紧凑版 ---- */
+.cd-card[data-cols='4'] {
+  --cd-num: 78px;
   --cd-unit: 16px;
-  --cd-today: 54px;
-  --cd-unset: 20px;
+  --cd-today: 56px;
+  --cd-unset: 22px;
   --cd-name: var(--fs-xl);
   --cd-ico: 26px;
-  --cd-pad: 15px 16px 13px;
+  --cd-pad: 16px 18px 14px;
+  --cd-plate-w: 86px;
+  --cd-plate-d: 38px;
+}
+.cd-card[data-cols='4'][data-rows='2'] {
+  --cd-num: 126px;
+  --cd-unit: 22px;
+  --cd-unit-lift: -4px;
+  --cd-today: 88px;
+  --cd-unset: 28px;
+  --cd-pad: 18px 20px 16px;
+  --cd-plate-w: 108px;
+  --cd-plate-d: 52px;
+}
+.cd-card[data-cols='4'][data-rows='3'] {
+  --cd-num: 120px;
+  --cd-unit: 24px;
+  --cd-unit-lift: -5px;
+  --cd-today: 96px;
+  --cd-unset: 28px;
+  --cd-pad: 22px 22px 18px;
+  --cd-name: var(--fs-2xl);
+  --cd-plate-w: 100px;
+  --cd-plate-d: 56px;
+}
+.cd-card[data-cols='4'].len-3[data-rows='2'] {
+  --cd-num: 86px;
+}
+.cd-card[data-cols='4'].len-3[data-rows='3'] {
+  --cd-num: 92px;
+}
+
+/* ---- 3 列（263）：隐藏日期牌，日期回到顶栏 ---- */
+.cd-card[data-cols='3'] {
+  --cd-num: 66px;
+  --cd-unit: 15px;
+  --cd-today: 48px;
+  --cd-unset: 19px;
+  --cd-name: var(--fs-xl);
+  --cd-ico: 24px;
+  --cd-pad: 14px 14px 12px;
   --cd-plate-w: 0px;
 }
 .cd-card[data-cols='3'] .cd-plate {
@@ -513,34 +565,47 @@ const footText = computed(() => {
 }
 .cd-card[data-cols='3'] .cd-date {
   display: block;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
+}
+.cd-card[data-cols='3'] .cd-event {
+  gap: 7px;
 }
 .cd-card[data-cols='3'] .cd-foot-text {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
+}
+.cd-card[data-cols='3'] .cd-go {
+  width: 22px;
+  height: 22px;
 }
 .cd-card[data-cols='3'][data-rows='2'] {
-  --cd-num: 140px;
-  --cd-today: 96px;
-  --cd-pad: 18px 18px 16px;
+  --cd-num: 104px;
+  --cd-unit: 20px;
+  --cd-today: 64px;
+  --cd-unset: 22px;
+  --cd-pad: 16px 16px 14px;
 }
 .cd-card[data-cols='3'][data-rows='3'] {
-  --cd-num: 188px;
-  --cd-today: 122px;
-  --cd-unset: 32px;
-  --cd-pad: 22px 20px 18px;
+  --cd-num: 140px;
+  --cd-unit: 24px;
+  --cd-today: 84px;
+  --cd-unset: 24px;
+  --cd-pad: 20px 18px 16px;
+}
+.cd-card[data-cols='3'].len-3[data-rows='3'] {
+  --cd-num: 92px;
 }
 
-/* ---- 2 列宽：竖向小卡，隐藏日期，所有字号收一档 ---- */
+/* ---- 2 列（171）：竖向小卡，隐藏日期，日期改到数值下方一行 ---- */
 .cd-card[data-cols='2'] {
-  --cd-num: 64px;
-  --cd-unit: var(--fs-2xl);
-  --cd-today: 46px;
-  --cd-unset: 18px;
+  --cd-num: 54px;
+  --cd-unit: var(--fs-lg);
+  --cd-today: 40px;
+  --cd-unset: 16px;
   --cd-name: var(--fs-lg);
   --cd-cap: var(--fs-sm);
   --cd-cap-ls: 0.06em;
-  --cd-ico: 26px;
-  --cd-pad: 14px 14px 12px;
+  --cd-ico: 24px;
+  --cd-pad: 12px 12px 10px;
 }
 .cd-card[data-cols='2'] .cd-plate,
 .cd-card[data-cols='2'] .cd-date {
@@ -548,31 +613,37 @@ const footText = computed(() => {
 }
 .cd-card[data-cols='2'] .cd-sub {
   display: block;
+  margin-top: 4px;
+  font-size: var(--fs-2xs);
 }
 .cd-card[data-cols='2'] .cd-body {
-  padding: 8px 0 6px;
+  padding: 6px 0 4px;
+}
+.cd-card[data-cols='2'] .cd-event {
+  gap: 6px;
 }
 .cd-card[data-cols='2'] .cd-val {
-  gap: 5px;
+  gap: 4px;
 }
 .cd-card[data-cols='2'] .cd-foot-text {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
 }
 .cd-card[data-cols='2'] .cd-go {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 .cd-card[data-cols='2'][data-rows='2'] {
-  --cd-num: 104px;
-  --cd-today: 72px;
-  --cd-pad: 18px 16px 16px;
+  --cd-num: 62px;
+  --cd-today: 46px;
+  --cd-unset: 18px;
+  --cd-pad: 14px 13px 12px;
 }
 .cd-card[data-cols='2'][data-rows='3'] {
-  --cd-num: 126px;
-  --cd-today: 86px;
-  --cd-unset: 26px;
+  --cd-num: 70px;
+  --cd-today: 54px;
+  --cd-unset: 18px;
   --cd-name: var(--fs-xl);
-  --cd-pad: 22px 18px 18px;
+  --cd-pad: 16px 14px 14px;
 }
 
 /* ---------- 减少动态效果 ---------- */
