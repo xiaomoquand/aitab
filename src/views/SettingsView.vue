@@ -1,389 +1,375 @@
 <template>
   <div class="view settings-view">
-    <div class="rise">
-      <h2 class="page-title">设置</h2>
+    <div class="page-head">
+      <BlurText class="page-title" tag="h2" text="设置" />
       <p class="page-sub">接入大模型与个性化你的班级大屏工具箱</p>
     </div>
 
     <MotionPanes v-model="activeTab" :tabs="settingsTabs" class="settings-tabs">
-    <!-- AI 大模型服务配置 -->
-    <section ref="aiCardRef" class="set-card card rise ai-config" :class="{ flash: aiFlash }" style="animation-delay: 0.03s">
-      <div class="ai-title-row">
-        <p class="set-title" style="margin-bottom: 0"><Icon name="sparkles" :size="16" /> AI 大模型服务</p>
-        <span class="ai-state-pill" :class="{ on: isAiConfigured }">
-          {{ isAiConfigured ? '已接入在线大模型' : '当前使用本地智能' }}
-        </span>
-      </div>
-      <p class="ai-sub-desc">配置后 AI 助手将获得真实大模型问答、流式输出、图片识别与工具调用能力</p>
-
-      <!-- AI 助手自定义头像：自动裁切居中正方形并压缩为 dataURL 存本机 -->
-      <div class="avatar-setting">
-        <AiAvatar :size="54" />
-        <div class="avatar-meta">
-          <span class="field-label" style="margin-bottom: 2px">AI 助手头像</span>
-          <span class="avatar-tip">{{ settings.ai.avatar ? '已使用自定义头像，仅保存在本机浏览器' : '默认显示渐变机器人图标，可上传图片自定义' }}</span>
+      <!-- ================= AI 大模型服务 ================= -->
+      <section ref="aiCardRef" class="card set-card" :class="{ flash: aiFlash }">
+        <div class="set-head">
+          <p class="section-title"><Icon name="sparkles" :size="16" /> AI 大模型服务</p>
+          <span class="state-pill" :class="{ on: isAiConfigured }">{{ isAiConfigured ? '已接入在线大模型' : '当前使用本地智能' }}</span>
         </div>
-        <div class="avatar-actions">
-          <button type="button" class="avatar-btn" @click="avatarInput?.click()">
-            <Icon name="image" :size="13" /> {{ settings.ai.avatar ? '更换头像' : '上传头像' }}
-          </button>
-          <button v-if="settings.ai.avatar" type="button" class="avatar-btn" @click="resetAvatar">
-            <Icon name="refresh" :size="12" /> 恢复默认
-          </button>
+        <p class="set-desc">配置后 AI 助手将获得真实大模型问答、流式输出、图片识别与工具调用能力</p>
+
+        <!-- AI 助手自定义头像：自动裁切居中正方形并压缩为 dataURL 存本机 -->
+        <div class="avatar-setting">
+          <AiAvatar :size="48" />
+          <div class="avatar-meta">
+            <span class="ui-label">AI 助手头像</span>
+            <span class="ui-hint">{{ settings.ai.avatar ? '已使用自定义头像，仅保存在本机浏览器' : '默认显示渐变机器人图标，可上传图片自定义' }}</span>
+          </div>
+          <div class="avatar-actions">
+            <UiButton size="sm" @click="avatarInput?.click()">
+              <template #icon><Icon name="image" :size="13" /></template>
+              {{ settings.ai.avatar ? '更换头像' : '上传头像' }}
+            </UiButton>
+            <UiButton v-if="settings.ai.avatar" size="sm" @click="resetAvatar">
+              <template #icon><Icon name="refresh" :size="12" /></template>
+              恢复默认
+            </UiButton>
+          </div>
+          <input ref="avatarInput" class="avatar-file" type="file" accept="image/*" @change="onAvatarPicked" />
         </div>
-        <input ref="avatarInput" class="avatar-file" type="file" accept="image/*" @change="onAvatarPicked" />
-      </div>
 
-      <!-- 服务商预设 -->
-      <div class="preset-chips">
-        <button
-          v-for="p in AI_PRESETS"
-          :key="p.id"
-          class="preset-chip"
-          :class="{ active: settings.ai.preset === p.id }"
-          @click="selectPreset(p.id)"
-        >
-          {{ p.id === 'zhipu' ? '智谱 GLM' : p.id === 'siliconflow' ? '硅基流动' : p.id === 'kimi' ? 'Kimi' : p.id === 'qwen' ? '通义千问' : p.id === 'ollama' ? 'Ollama' : p.id === 'openai' ? 'OpenAI' : p.id === 'custom' ? '自定义' : 'DeepSeek' }}
-        </button>
-      </div>
-
-      <div class="field-group">
-        <label class="field-label">接口地址 Base URL</label>
-        <input v-model="settings.ai.baseUrl" class="form-input" placeholder="https://api.deepseek.com" spellcheck="false" />
-      </div>
-
-      <div class="field-group">
-        <label class="field-label">API Key</label>
-        <div class="key-wrap">
-          <input
-            v-model="settings.ai.apiKey"
-            class="form-input"
-            :type="showKey ? 'text' : 'password'"
-            :placeholder="settings.ai.preset === 'ollama' ? '本地 Ollama 无需填写，可留空' : 'sk-...（仅保存在本机浏览器）'"
-            spellcheck="false"
-          />
-          <button class="eye-btn" @click="showKey = !showKey" :title="showKey ? '隐藏密钥' : '显示密钥'">
-            <Icon :name="showKey ? 'eye-off' : 'eye'" :size="17" />
+        <!-- 服务商预设 -->
+        <div class="chips">
+          <button
+            v-for="p in AI_PRESETS"
+            :key="p.id"
+            class="chip tint"
+            :class="{ active: settings.ai.preset === p.id }"
+            @click="selectPreset(p.id)"
+          >
+            {{ p.id === 'zhipu' ? '智谱 GLM' : p.id === 'siliconflow' ? '硅基流动' : p.id === 'kimi' ? 'Kimi' : p.id === 'qwen' ? '通义千问' : p.id === 'ollama' ? 'Ollama' : p.id === 'openai' ? 'OpenAI' : p.id === 'custom' ? '自定义' : 'DeepSeek' }}
           </button>
         </div>
-      </div>
 
-      <div class="field-group">
-        <div class="model-label-row">
-          <label class="field-label">模型名称</label>
-          <button type="button" class="pull-models-btn" :disabled="fetchingModels" @click="loadModels">
-            <Icon :name="fetchingModels ? 'refresh' : 'download'" :size="13" />
-            {{ fetchingModels ? '拉取中…' : '拉取可用列表' }}
-          </button>
+        <div class="ui-field">
+          <label class="ui-label">接口地址 Base URL</label>
+          <input v-model="settings.ai.baseUrl" class="ui-input" placeholder="https://api.deepseek.com" spellcheck="false" />
         </div>
-        <div class="model-input-row">
-          <input v-model="settings.ai.model" class="form-input" list="aitab-model-datalist" placeholder="输入或选择模型 ID" spellcheck="false" />
-        </div>
-        <datalist id="aitab-model-datalist">
-          <option v-for="mid in mergedModelIds" :key="mid" :value="mid" />
-        </datalist>
 
-        <!-- 上游可用模型列表：由 /models 拉取，展示每个模型实际返回的思考档位 -->
-        <div class="remote-models" :class="{ empty: !remoteModelList.length }">
-          <template v-if="remoteModelList.length">
-            <div class="rm-head">
-              <span>上游可用模型 <b>{{ remoteModelList.length }}</b> 个 · 点击选用</span>
-              <span v-if="modelsFetchedTime" class="rm-time">更新于 {{ modelsFetchedTime }}</span>
+        <div class="ui-field">
+          <label class="ui-label">API Key</label>
+          <div class="input-trail">
+            <input
+              v-model="settings.ai.apiKey"
+              class="ui-input"
+              :type="showKey ? 'text' : 'password'"
+              :placeholder="settings.ai.preset === 'ollama' ? '本地 Ollama 无需填写，可留空' : 'sk-...（仅保存在本机浏览器）'"
+              spellcheck="false"
+            />
+            <UiIconButton size="sm" :label="showKey ? '隐藏密钥' : '显示密钥'" @click="showKey = !showKey">
+              <Icon :name="showKey ? 'eye-off' : 'eye'" :size="15" />
+            </UiIconButton>
+          </div>
+        </div>
+
+        <div class="ui-field">
+          <div class="label-row">
+            <label class="ui-label">模型名称</label>
+            <UiButton size="sm" variant="plain" :disabled="fetchingModels" :loading="fetchingModels" @click="loadModels">
+              <template #icon><Icon name="download" :size="13" /></template>
+              {{ fetchingModels ? '拉取中…' : '拉取可用列表' }}
+            </UiButton>
+          </div>
+          <input v-model="settings.ai.model" class="ui-input" list="aitab-model-datalist" placeholder="输入或选择模型 ID" spellcheck="false" />
+          <datalist id="aitab-model-datalist">
+            <option v-for="mid in mergedModelIds" :key="mid" :value="mid" />
+          </datalist>
+
+          <!-- 上游可用模型列表：由 /models 拉取，展示每个模型实际返回的思考档位 -->
+          <div class="remote-models" :class="{ empty: !remoteModelList.length }">
+            <template v-if="remoteModelList.length">
+              <div class="rm-head">
+                <span>上游可用模型 <b class="num">{{ remoteModelList.length }}</b> 个 · 点击选用</span>
+                <span v-if="modelsFetchedTime" class="rm-time num">{{ modelsFetchedTime }}</span>
+              </div>
+              <div class="rm-list">
+                <button
+                  v-for="m in remoteModelList"
+                  :key="m.id"
+                  type="button"
+                  class="rm-chip"
+                  :class="{ active: settings.ai.model === m.id }"
+                  :title="`${m.id} · ${m.tierText}`"
+                  @click="pickRemoteModel(m)"
+                >
+                  <span class="rm-name truncate">{{ m.id }}</span>
+                  <span class="rm-tier truncate" :class="{ fallback: !m.hasUpstreamTiers }">
+                    {{ m.hasUpstreamTiers ? `${m.tiers.length}档 · ${m.tierText}` : '未返回档位 · 标准四档' }}
+                  </span>
+                  <Icon v-if="settings.ai.model === m.id" name="check" :size="12" color="var(--accent-text)" />
+                </button>
+              </div>
+            </template>
+            <div v-else class="rm-empty">
+              <Icon name="globe" :size="14" />
+              <span>{{ modelsFetchedTime ? '上游未返回可用模型，请检查接口地址与密钥' : '点击上方「拉取可用列表」，从上游 /models 接口获取当前可用的模型' }}</span>
             </div>
-            <div class="rm-list">
-              <button
-                v-for="m in remoteModelList"
-                :key="m.id"
-                type="button"
-                class="rm-chip"
-                :class="{ active: settings.ai.model === m.id }"
-                :title="`${m.id} · ${m.tierText}`"
-                @click="pickRemoteModel(m)"
-              >
-                <span class="rm-name">{{ m.id }}</span>
-                <span class="rm-tier" :class="{ fallback: !m.hasUpstreamTiers }">
-                  {{ m.hasUpstreamTiers ? `${m.tiers.length}档 · ${m.tierText}` : '未返回档位 · 标准四档' }}
-                </span>
-                <Icon v-if="settings.ai.model === m.id" name="check" :size="12" color="var(--accent)" />
-              </button>
-            </div>
-          </template>
-          <div v-else class="rm-empty">
-            <Icon name="globe" :size="14" />
-            <span>{{ modelsFetchedTime ? '上游未返回可用模型，请检查接口地址与密钥' : '点击上方「拉取可用列表」，从上游 /models 接口获取当前可用的模型' }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="field-group">
-        <div class="temp-head">
-          <label class="field-label" style="margin-bottom:0">创意温度（越低越严谨）</label>
-          <span class="scale-val">{{ Number(settings.ai.temperature).toFixed(1) }}</span>
-        </div>
-        <input v-model.number="settings.ai.temperature" type="range" min="0" max="1.5" step="0.1" class="range-slider" />
-      </div>
-
-      <div class="ai-btns">
-        <button class="btn btn-primary" style="flex:1" :disabled="testing" @click="runTest">
-          <Icon name="wifi" :size="16" /> {{ testing ? '正在测试连接…' : '测试连接' }}
-        </button>
-      </div>
-
-      <div v-if="testResult" class="test-result" :class="testResult.ok ? 'ok' : 'err'">
-        <template v-if="testResult.ok">
-          <b>✓ 连接成功</b> · {{ testResult.model }} · 延迟 {{ testResult.latency }}ms
-          <p class="tr-reply">模型回复：{{ testResult.reply }}</p>
-        </template>
-        <template v-else>
-          <b>连接未成功</b>
-          <p class="tr-err-msg">{{ testResult.message }}</p>
-        </template>
-      </div>
-
-      <p class="key-hint">
-        密钥仅保存在当前电脑浏览器中，直连服务商接口（跨域受限时自动走本地转发）。<br />
-        免费体验推荐：<a href="https://open.bigmodel.cn/" target="_blank" rel="noopener">智谱开放平台</a> 的 GLM-4-Flash（文本免费）与 GLM-4V-Flash（识图免费）。
-      </p>
-    </section>
-
-    <!-- 天气接口（和风天气 QWeather） -->
-    <section ref="weatherCardRef" class="set-card card rise" :class="{ 'ai-config': true, flash: weatherFlash }" style="animation-delay: 0.05s">
-      <div class="ai-title-row">
-        <p class="set-title" style="margin-bottom: 0"><Icon name="cloud-sun" :size="16" /> 天气接口（和风天气）</p>
-        <span class="ai-state-pill" :class="{ on: settings.weather.provider === 'qweather' && isQWeatherConfigured() }">
-          {{ settings.weather.provider !== 'qweather' ? '备用源 Open-Meteo' : (isQWeatherConfigured() ? '和风接口已配置' : '待填写凭据') }}
-        </span>
-      </div>
-      <p class="ai-sub-desc">按和风官方文档接入专属 API Host + API Key 或 JWT（Ed25519）认证，使用最新 /weather/v1 与 GeoAPI 接口</p>
-
-      <div class="preset-chips">
-        <button class="preset-chip" :class="{ active: settings.weather.provider === 'qweather' }" @click="settings.weather.provider = 'qweather'">和风天气 QWeather</button>
-        <button class="preset-chip" :class="{ active: settings.weather.provider === 'openmeteo' }" @click="settings.weather.provider = 'openmeteo'">Open-Meteo（免 Key 备用）</button>
-      </div>
-
-      <template v-if="settings.weather.provider === 'qweather'">
-        <div class="preset-chips" style="margin-top: 4px; margin-bottom: 8px">
-          <button class="preset-chip" :class="{ active: settings.weather.authType === 'apikey' }" @click="settings.weather.authType = 'apikey'">API Key 认证</button>
-          <button class="preset-chip" :class="{ active: settings.weather.authType === 'jwt' }" @click="settings.weather.authType = 'jwt'">JWT 认证（文档推荐）</button>
-        </div>
-
-        <div class="field-group">
-          <div class="temp-head">
-            <label class="field-label" style="margin-bottom:6px">API Host（专属接口域名）</label>
-            <a class="qweather-link" href="https://console.qweather.com" target="_blank" rel="noopener">打开和风控制台 ↗</a>
-          </div>
-          <input v-model="settings.weather.apiHost" class="form-input" placeholder="https://xxxxxxxx.xy.qweatherapi.com" spellcheck="false" />
-          <p class="field-tip">在控制台「设置」中复制你的独立 API Host（公共旧域名 devapi.qweather.com 已逐步停服）。</p>
-        </div>
-
-        <div v-if="settings.weather.authType === 'apikey'" class="field-group">
-          <label class="field-label">API Key（以 X-QW-Api-Key 请求头发送）</label>
-          <div class="key-wrap">
-            <input v-model="settings.weather.apiKey" class="form-input" :type="showWeatherKey ? 'text' : 'password'" placeholder="粘贴控制台「项目管理」中创建的 API KEY" spellcheck="false" />
-            <button class="eye-btn" @click="showWeatherKey = !showWeatherKey" :title="showWeatherKey ? '隐藏密钥' : '显示密钥'">
-              <Icon :name="showWeatherKey ? 'eye-off' : 'eye'" :size="17" />
-            </button>
           </div>
         </div>
 
-        <template v-else>
-          <div class="field-group">
-            <label class="field-label">凭据 ID（kid） · 开发者 ID（iss） · 项目 ID（sub）</label>
-            <input v-model="settings.weather.jwt.kid" class="form-input" placeholder="kid：凭据 ID（控制台-项目管理中查看）" spellcheck="false" />
-            <input v-model="settings.weather.jwt.iss" class="form-input mt6" placeholder="iss：开发者 ID（Q 开头 10 位，控制台-设置中查看）" spellcheck="false" />
-            <input v-model="settings.weather.jwt.sub" class="form-input mt6" placeholder="sub：项目 ID（控制台-项目管理中查看）" spellcheck="false" />
+        <div class="ui-field">
+          <div class="label-row">
+            <label class="ui-label">创意温度（越低越严谨）</label>
+            <span class="scale-val num">{{ Number(settings.ai.temperature).toFixed(1) }}</span>
           </div>
-          <div class="field-group">
-            <label class="field-label">Ed25519 私钥（PKCS#8 PEM 格式）</label>
-            <textarea v-model="settings.weather.jwt.privateKey" class="form-input mono-input" rows="4" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
-            <button class="btn btn-outline btn-block mt6" style="height:34px; font-size: var(--fs-md)" :disabled="genKeyBusy" @click="genJwtKeyPair">
-              <Icon name="key" :size="14" /> {{ genKeyBusy ? '正在生成密钥对…' : '一键生成 Ed25519 密钥对（本地生成，无需 OpenSSL）' }}
-            </button>
-          </div>
-          <div v-if="generatedPublicKey" class="field-group pubkey-box">
-            <label class="field-label">请复制下方公钥，粘贴到和风控制台「添加 JWT 凭据」中</label>
-            <textarea class="form-input mono-input" rows="3" readonly :value="generatedPublicKey" @focus="$event.target.select()"></textarea>
-            <button class="btn btn-primary btn-block mt6" style="height:32px; font-size: var(--fs-md)" @click="copyPublicKey">复制公钥到剪贴板</button>
-          </div>
-        </template>
-
-        <div class="ai-btns">
-          <button class="btn btn-primary" style="flex:1" :disabled="weatherTesting" @click="runWeatherTest">
-            <Icon name="wifi" :size="16" /> {{ weatherTesting ? '正在测试和风接口…' : '测试天气接口' }}
-          </button>
+          <UiSlider v-model="settings.ai.temperature" :min="0" :max="1.5" :step="0.1" label="创意温度" />
         </div>
 
-        <div v-if="weatherTestResult" class="test-result" :class="weatherTestResult.ok ? 'ok' : 'err'">
-          <template v-if="weatherTestResult.ok">
-            <b>✓ 和风接口连接成功</b> · 延迟 {{ weatherTestResult.latency }}ms · {{ weatherTestResult.authType === 'jwt' ? 'JWT 认证' : 'API Key 认证' }}<br />
-            <span>实测 {{ weatherTestResult.fullName }}：{{ weatherTestResult.text }}，{{ weatherTestResult.temp }}°C，湿度 {{ weatherTestResult.humidity }}%</span>
+        <UiButton variant="primary" block :disabled="testing" @click="runTest">
+          <template #icon><Icon name="wifi" :size="16" /></template>
+          {{ testing ? '正在测试连接…' : '测试连接' }}
+        </UiButton>
+
+        <div v-if="testResult" class="test-result" :class="testResult.ok ? 'ok' : 'err'">
+          <template v-if="testResult.ok">
+            <b><Icon name="check-circle" :size="14" /> 连接成功</b> · {{ testResult.model }} · 延迟 <span class="num">{{ testResult.latency }}ms</span>
+            <p class="tr-reply">模型回复：{{ testResult.reply }}</p>
           </template>
           <template v-else>
-            <b>天气接口测试未通过</b>
-            <p class="tr-err-msg">{{ weatherTestResult.message }}</p>
+            <b><Icon name="warning" :size="14" /> 连接未成功</b>
+            <p class="tr-err-msg">{{ testResult.message }}</p>
           </template>
         </div>
-      </template>
-      <p v-else class="field-tip">当前使用免 Key 的 Open-Meteo 气象源；上方天气数据源会自动同步到主页天气卡片与 AI 天气问答。</p>
 
-      <p class="key-hint">凭据仅保存在本机浏览器，接口请求不混用多种认证方式；实时天气缓存 10 分钟以节省请求额度。跨域请求会自动通过本地同源服务安全转发。</p>
-    </section>
+        <p class="ui-hint key-hint">
+          密钥仅保存在当前电脑浏览器中，直连服务商接口（跨域受限时自动走本地转发）。<br />
+          免费体验推荐：<a href="https://open.bigmodel.cn/" target="_blank" rel="noopener">智谱开放平台</a> 的 GLM-4-Flash（文本免费）与 GLM-4V-Flash（识图免费）。
+        </p>
+      </section>
 
+      <!-- ================= 天气接口 ================= -->
+      <section ref="weatherCardRef" class="card set-card" :class="{ flash: weatherFlash }">
+        <div class="set-head">
+          <p class="section-title"><Icon name="cloud-sun" :size="16" /> 天气接口（和风天气）</p>
+          <span class="state-pill" :class="{ on: settings.weather.provider === 'qweather' && isQWeatherConfigured() }">
+            {{ settings.weather.provider !== 'qweather' ? '备用源 Open-Meteo' : (isQWeatherConfigured() ? '和风接口已配置' : '待填写凭据') }}
+          </span>
+        </div>
+        <p class="set-desc">按和风官方文档接入专属 API Host + API Key 或 JWT（Ed25519）认证，使用最新 /weather/v1 与 GeoAPI 接口</p>
+
+        <div class="chips">
+          <button class="chip tint" :class="{ active: settings.weather.provider === 'qweather' }" @click="settings.weather.provider = 'qweather'">和风天气 QWeather</button>
+          <button class="chip tint" :class="{ active: settings.weather.provider === 'openmeteo' }" @click="settings.weather.provider = 'openmeteo'">Open-Meteo（免 Key 备用）</button>
+        </div>
+
+        <template v-if="settings.weather.provider === 'qweather'">
+          <div class="chips">
+            <button class="chip tint" :class="{ active: settings.weather.authType === 'apikey' }" @click="settings.weather.authType = 'apikey'">API Key 认证</button>
+            <button class="chip tint" :class="{ active: settings.weather.authType === 'jwt' }" @click="settings.weather.authType = 'jwt'">JWT 认证（文档推荐）</button>
+          </div>
+
+          <div class="ui-field">
+            <div class="label-row">
+              <label class="ui-label">API Host（专属接口域名）</label>
+              <a class="qweather-link" href="https://console.qweather.com" target="_blank" rel="noopener">打开和风控制台 <Icon name="chevron-right" :size="10" /></a>
+            </div>
+            <input v-model="settings.weather.apiHost" class="ui-input" placeholder="https://xxxxxxxx.xy.qweatherapi.com" spellcheck="false" />
+            <p class="ui-hint">在控制台「设置」中复制你的独立 API Host（公共旧域名 devapi.qweather.com 已逐步停服）。</p>
+          </div>
+
+          <div v-if="settings.weather.authType === 'apikey'" class="ui-field">
+            <label class="ui-label">API Key（以 X-QW-Api-Key 请求头发送）</label>
+            <div class="input-trail">
+              <input v-model="settings.weather.apiKey" class="ui-input" :type="showWeatherKey ? 'text' : 'password'" placeholder="粘贴控制台「项目管理」中创建的 API KEY" spellcheck="false" />
+              <UiIconButton size="sm" :label="showWeatherKey ? '隐藏密钥' : '显示密钥'" @click="showWeatherKey = !showWeatherKey">
+                <Icon :name="showWeatherKey ? 'eye-off' : 'eye'" :size="15" />
+              </UiIconButton>
+            </div>
+          </div>
+
+          <template v-else>
+            <div class="ui-field">
+              <label class="ui-label">凭据 ID（kid） · 开发者 ID（iss） · 项目 ID（sub）</label>
+              <input v-model="settings.weather.jwt.kid" class="ui-input" placeholder="kid：凭据 ID（控制台-项目管理中查看）" spellcheck="false" />
+              <input v-model="settings.weather.jwt.iss" class="ui-input" placeholder="iss：开发者 ID（Q 开头 10 位，控制台-设置中查看）" spellcheck="false" />
+              <input v-model="settings.weather.jwt.sub" class="ui-input" placeholder="sub：项目 ID（控制台-项目管理中查看）" spellcheck="false" />
+            </div>
+            <div class="ui-field">
+              <label class="ui-label">Ed25519 私钥（PKCS#8 PEM 格式）</label>
+              <textarea v-model="settings.weather.jwt.privateKey" class="ui-input mono-input" rows="4" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
+              <UiButton block :disabled="genKeyBusy" :loading="genKeyBusy" @click="genJwtKeyPair">
+                <template #icon><Icon name="key" :size="14" /></template>
+                {{ genKeyBusy ? '正在生成密钥对…' : '一键生成 Ed25519 密钥对（本地生成，无需 OpenSSL）' }}
+              </UiButton>
+            </div>
+            <div v-if="generatedPublicKey" class="ui-field pubkey-box">
+              <label class="ui-label">请复制下方公钥，粘贴到和风控制台「添加 JWT 凭据」中</label>
+              <textarea class="ui-input mono-input" rows="3" readonly :value="generatedPublicKey" @focus="$event.target.select()"></textarea>
+              <UiButton variant="primary" block @click="copyPublicKey">复制公钥到剪贴板</UiButton>
+            </div>
+          </template>
+
+          <UiButton variant="primary" block :disabled="weatherTesting" @click="runWeatherTest">
+            <template #icon><Icon name="wifi" :size="16" /></template>
+            {{ weatherTesting ? '正在测试和风接口…' : '测试天气接口' }}
+          </UiButton>
+
+          <div v-if="weatherTestResult" class="test-result" :class="weatherTestResult.ok ? 'ok' : 'err'">
+            <template v-if="weatherTestResult.ok">
+              <b><Icon name="check-circle" :size="14" /> 和风接口连接成功</b> · 延迟 <span class="num">{{ weatherTestResult.latency }}ms</span> · {{ weatherTestResult.authType === 'jwt' ? 'JWT 认证' : 'API Key 认证' }}<br />
+              <span>实测 {{ weatherTestResult.fullName }}：{{ weatherTestResult.text }}，{{ weatherTestResult.temp }}°C，湿度 {{ weatherTestResult.humidity }}%</span>
+            </template>
+            <template v-else>
+              <b><Icon name="warning" :size="14" /> 天气接口测试未通过</b>
+              <p class="tr-err-msg">{{ weatherTestResult.message }}</p>
+            </template>
+          </div>
+        </template>
+        <p v-else class="ui-hint">当前使用免 Key 的 Open-Meteo 气象源；上方天气数据源会自动同步到主页天气卡片与 AI 天气问答。</p>
+
+        <p class="ui-hint key-hint">凭据仅保存在本机浏览器，接口请求不混用多种认证方式；实时天气缓存 10 分钟以节省请求额度。跨域请求会自动通过本地同源服务安全转发。</p>
+      </section>
+
+      <!-- ================= 通用设置 ================= -->
       <div class="settings-general">
-    <!-- 外观 -->
-    <section class="set-card card rise" style="animation-delay: 0.06s">
-      <p class="set-title"><Icon name="palette" :size="16" /> 外观主题</p>
-      <MotionComp
-        comp="liquid-segment"
-        :patches="themePatches"
-        :events="['segment']"
-        @ready="onThemeSegReady"
-        @segment="onThemeSegment"
-      />
-    </section>
+        <!-- 外观 -->
+        <section class="card set-card">
+          <p class="section-title"><Icon name="palette" :size="16" /> 外观主题</p>
+          <MotionComp
+            comp="liquid-segment"
+            :patches="themePatches"
+            :events="['segment']"
+            @ready="onThemeSegReady"
+            @segment="onThemeSegment"
+          />
+        </section>
 
-    <!-- 主按钮风格 -->
-    <section class="set-card card rise" style="animation-delay: 0.07s">
-      <p class="set-title"><Icon name="droplet-fill" :size="16" /> 主按钮风格</p>
-      <div class="theme-row">
-        <button
-          v-for="opt in btnStyleOptions"
-          :key="opt.id"
-          type="button"
-          class="theme-pill"
-          :class="{ active: settings.general.btnStyle === opt.id }"
-          @click="setBtnStyle(opt.id)"
-        >
-          <Icon :name="opt.icon" :size="15" />
-          <span>{{ opt.label }}</span>
-        </button>
-      </div>
-      <p class="scale-hint">液态玻璃：渐变 + 内高光（现有风格）；纯色：更贴近 iOS 原生按钮观感</p>
-    </section>
+        <!-- 主按钮风格 -->
+        <section class="card set-card">
+          <p class="section-title"><Icon name="droplet-fill" :size="16" /> 主按钮风格</p>
+          <div class="grid two">
+            <button
+              v-for="opt in btnStyleOptions"
+              :key="opt.id"
+              type="button"
+              class="choice"
+              :class="{ active: settings.general.btnStyle === opt.id }"
+              @click="setBtnStyle(opt.id)"
+            >
+              <Icon :name="opt.icon" :size="15" />
+              <span>{{ opt.label }}</span>
+              <motion.span class="choice-ind" :animate="{ opacity: settings.general.btnStyle === opt.id ? 1 : 0, scale: settings.general.btnStyle === opt.id ? 1 : 0.5 }" :transition="spring.bouncy" />
+            </button>
+          </div>
+          <p class="ui-hint">液态玻璃：渐变 + 内高光（现有风格）；纯色：更贴近 iOS 原生按钮观感</p>
+        </section>
 
-    <!-- 界面缩放 -->
-    <section class="set-card card rise" style="animation-delay: 0.08s">
-      <div class="scale-head">
-        <p class="set-title" style="margin-bottom: 0"><Icon name="monitor" :size="16" /> 界面缩放</p>
-        <span class="scale-val">{{ Math.round(uiScale * 100) }}%</span>
-      </div>
-      <MotionComp
-        comp="um-notch-slider"
-        :patches="scalePatches"
-        @ready="onScaleReady"
-      />
-      <p class="scale-hint">整体放大或缩小界面元素，窗口尺寸保持不变</p>
-    </section>
+        <!-- 界面缩放 -->
+        <section class="card set-card">
+          <div class="label-row">
+            <p class="section-title"><Icon name="monitor" :size="16" /> 界面缩放</p>
+            <span class="scale-val num">{{ Math.round(uiScale * 100) }}%</span>
+          </div>
+          <MotionComp comp="um-notch-slider" :patches="scalePatches" @ready="onScaleReady" />
+          <p class="ui-hint">整体放大或缩小界面元素，窗口尺寸保持不变</p>
+        </section>
 
-    <!-- 班级信息 -->
-    <section class="set-card card rise" style="animation-delay: 0.09s">
-      <p class="set-title"><Icon name="home" :size="16" /> 班级信息</p>
-      <div class="class-row">
-        <div style="flex:1">
-          <label class="field-label">班级名称（主页、点名、AI 同步使用）</label>
-          <input v-model="settings.className" class="form-input" maxlength="20" placeholder="如：三年二班" />
-        </div>
-        <div style="width: 110px">
-          <label class="field-label">学段</label>
-          <select v-model="settings.schoolStage" class="form-input">
-            <option value="小学">小学</option>
-            <option value="初中">初中</option>
-            <option value="高中">高中</option>
-          </select>
-        </div>
-      </div>
-    </section>
+        <!-- 班级信息 -->
+        <section class="card set-card">
+          <p class="section-title"><Icon name="home" :size="16" /> 班级信息</p>
+          <div class="grid class-grid">
+            <div class="ui-field">
+              <label class="ui-label">班级名称（主页、点名、AI 同步使用）</label>
+              <input v-model="settings.className" class="ui-input" maxlength="20" placeholder="如：三年二班" />
+            </div>
+            <div class="ui-field">
+              <label class="ui-label">学段</label>
+              <UiSelect v-model="settings.schoolStage" :options="schoolStages" label="学段" />
+            </div>
+          </div>
+        </section>
 
-    <!-- 通用 -->
-    <section class="set-card card rise" style="animation-delay: 0.1s">
-      <p class="set-title"><Icon name="gear" :size="16" /> 通用与课堂提醒</p>
-      <div v-for="row in toggles" :key="row.key" class="set-row">
-        <div class="set-icon" :style="{ background: row.bg, color: row.color }">
-          <Icon :name="row.icon" :size="17" />
-        </div>
-        <div class="set-text">
-          <b>{{ row.label }}</b>
-          <span>{{ row.desc }}</span>
-        </div>
-        <button class="switch" :class="{ on: settings.general[row.key] }" @click="toggleGeneral(row.key)" />
-      </div>
+        <!-- 通用 -->
+        <section class="card set-card">
+          <p class="section-title"><Icon name="gear" :size="16" /> 通用与课堂提醒</p>
+          <div class="ui-rows">
+            <div v-for="row in toggles" :key="row.key" class="ui-row">
+              <span class="ui-row-icon" :style="{ background: row.bg, color: row.color }"><Icon :name="row.icon" :size="16" /></span>
+              <div class="ui-row-text">
+                <b>{{ row.label }}</b>
+                <span>{{ row.desc }}</span>
+              </div>
+              <UiSwitch :model-value="settings.general[row.key]" :label="row.label" @update:model-value="toggleGeneral(row.key)" />
+            </div>
+          </div>
 
-      <div class="screen-btns">
-        <button class="btn btn-ghost" style="flex:1" @click="enterFullscreen">
-          <Icon name="expand" :size="15" /> 全屏投屏
-        </button>
-        <button class="btn btn-ghost" style="flex:1" @click="openFloatingWindow">
-          <Icon name="pin-angle" :size="15" /> 悬浮置顶小窗
-        </button>
-      </div>
-    </section>
+          <div class="grid two btn-row">
+            <UiButton @click="enterFullscreen"><template #icon><Icon name="expand" :size="15" /></template>全屏投屏</UiButton>
+            <UiButton @click="openFloatingWindow"><template #icon><Icon name="pin-angle" :size="15" /></template>悬浮置顶小窗</UiButton>
+          </div>
+        </section>
 
-    <!-- 存储与数据 -->
-    <section class="set-card card rise" style="animation-delay: 0.15s">
-      <p class="set-title"><Icon name="folder" :size="16" /> 存储与数据备份</p>
-      <div class="cache-row">
-        <div>
-          <b>本机数据占用</b>
-          <span>{{ storageText }}（含本地文件、聊天记录、名单与设置）</span>
-        </div>
-        <button class="btn btn-outline" @click="clearCache">清理缓存</button>
-      </div>
-      <div class="mini-bar"><span :style="{ width: storagePct + '%' }" /></div>
-      <p class="scale-hint">「清理缓存」仅清除天气缓存等临时数据，不会删除你上传的文件、名单或设置。</p>
-      <div class="screen-btns">
-        <button class="btn btn-outline" style="flex:1" @click="exportBackup">
-          <Icon name="download" :size="15" /> 导出备份
-        </button>
-        <button class="btn btn-outline" style="flex:1" @click="triggerImport">
-          <Icon name="upload" :size="15" /> 导入备份
-        </button>
-        <input ref="importInputRef" type="file" accept=".json,application/json" style="display:none" @change="importBackup" />
-      </div>
-    </section>
+        <!-- 存储与数据 -->
+        <section class="card set-card">
+          <p class="section-title"><Icon name="folder" :size="16" /> 存储与数据备份</p>
+          <div class="label-row">
+            <div class="ui-row-text">
+              <b>本机数据占用</b>
+              <span>{{ storageText }}（含本地文件、聊天记录、名单与设置）</span>
+            </div>
+            <UiButton size="md" @click="clearCache">清理缓存</UiButton>
+          </div>
+          <div class="mini-bar" role="progressbar" :aria-valuenow="storagePct" aria-valuemin="0" aria-valuemax="100">
+            <motion.span :animate="{ width: storagePct + '%' }" :transition="spring.smooth" />
+          </div>
+          <p class="ui-hint">「清理缓存」仅清除天气缓存等临时数据，不会删除你上传的文件、名单或设置。</p>
+          <div class="grid two btn-row">
+            <UiButton @click="exportBackup"><template #icon><Icon name="download" :size="15" /></template>导出备份</UiButton>
+            <UiButton @click="triggerImport"><template #icon><Icon name="upload" :size="15" /></template>导入备份</UiButton>
+            <input ref="importInputRef" type="file" accept=".json,application/json" style="display: none" @change="importBackup" />
+          </div>
+        </section>
 
-    <!-- 关于 -->
-    <section class="set-card card about rise" style="animation-delay: 0.2s">
-      <Icon name="logo" :size="46" />
-      <h3>班级 AI 工具箱</h3>
-      <span class="version">Version 1.1.0 · AI 与本地能力已接入</span>
-      <div class="about-btns">
-        <button class="btn btn-primary" @click="helpOpen = true">
-          <Icon name="message" :size="15" /> 使用帮助
-        </button>
-        <button class="btn btn-ghost" @click="goAiSettings">
-          <Icon name="key" :size="15" /> 配置 AI 接口
-        </button>
-      </div>
-      <p class="copyright">Designed for Classroom · 大屏常驻版</p>
-    </section>
-
+        <!-- 关于 -->
+        <section class="card set-card about">
+          <Icon name="logo" :size="44" />
+          <h3>班级 AI 工具箱</h3>
+          <span class="ui-hint">Version 1.1.0 · AI 与本地能力已接入</span>
+          <div class="grid two btn-row about-btns">
+            <UiButton variant="primary" @click="helpOpen = true"><template #icon><Icon name="message" :size="15" /></template>使用帮助</UiButton>
+            <UiButton @click="goAiSettings"><template #icon><Icon name="key" :size="15" /></template>配置 AI 接口</UiButton>
+          </div>
+          <p class="ui-hint copyright">Designed for Classroom · 大屏常驻版</p>
+        </section>
       </div>
     </MotionPanes>
 
-    <!-- 使用帮助弹窗 -->
-    <Transition name="fade">
-      <div v-if="helpOpen" class="modal-mask help-mask" @click="helpOpen = false">
-        <div class="modal help-modal" @click.stop>
-          <h3>使用帮助与 AI 指令示例</h3>
-          <p class="help-sub">无论是否填入 API Key，在「AI 助手」里用自然语言说下面的话，都能直接驱动大屏工具：</p>
-          <ul class="help-list">
-            <li><b>课堂计时</b>：「帮我倒计时 5 分钟」「正计时开始」「暂停计时」「取消计时」</li>
-            <li><b>随机点名</b>：「随机点名」「抽 3 位同学回答问题」（默认不重复抽取，可在点名工具里改名单）</li>
-            <li><b>小组激励</b>：「给第三组加 2 分」「第一组扣 1 分」</li>
-            <li><b>大屏广播</b>：「全屏广播：请大家保持安静开始自习」（或点工具箱「大字广播」）</li>
-            <li><b>主题外观</b>：「切换到深色模式」「切换为浅色模式」</li>
-            <li><b>资料整理</b>：「出 10 道异分母分数题」「写一份期末考试通知」「今天有什么课」「今天天气怎么样」</li>
-            <li><b>文件联动</b>：在「文件」页上传 Word/文本/图片，预览时点击「问 AI 总结」即可自动发送给 AI 分析</li>
-          </ul>
-          <p class="help-sub" style="margin-top:12px">提示：在「工具箱」里随机点名、计时器、白板、广播等都支持全屏展示；「悬浮置顶小窗」可在批注课件时置顶显示时钟与快捷点名（需 Chrome / Edge）。</p>
-          <button class="btn btn-primary btn-block" style="margin-top:16px" @click="helpOpen = false">我知道了</button>
-        </div>
-      </div>
-    </Transition>
+    <!-- 使用帮助 -->
+    <UiDialog :open="helpOpen" title="使用帮助与 AI 指令示例" description="无论是否填入 API Key，在「AI 助手」里用自然语言说下面的话，都能直接驱动大屏工具：" overlay-id="settings-help" @update:open="helpOpen = $event">
+      <ul class="help-list">
+        <li><b>课堂计时</b>：「帮我倒计时 5 分钟」「正计时开始」「暂停计时」「取消计时」</li>
+        <li><b>随机点名</b>：「随机点名」「抽 3 位同学回答问题」（默认不重复抽取，可在点名工具里改名单）</li>
+        <li><b>小组激励</b>：「给第三组加 2 分」「第一组扣 1 分」</li>
+        <li><b>大屏广播</b>：「全屏广播：请大家保持安静开始自习」（或点工具箱「大字广播」）</li>
+        <li><b>主题外观</b>：「切换到深色模式」「切换为浅色模式」</li>
+        <li><b>资料整理</b>：「出 10 道异分母分数题」「写一份期末考试通知」「今天有什么课」「今天天气怎么样」</li>
+        <li><b>文件联动</b>：在「文件」页上传 Word/文本/图片，预览时点击「问 AI 总结」即可自动发送给 AI 分析</li>
+      </ul>
+      <p class="ui-hint help-tip">提示：在「工具箱」里随机点名、计时器等工具都支持全屏展示；「悬浮置顶小窗」可在批注课件时置顶显示时钟与快捷点名（需 Chrome / Edge）。</p>
+      <template #actions>
+        <UiButton variant="primary" block @click="helpOpen = false">我知道了</UiButton>
+      </template>
+    </UiDialog>
   </div>
 </template>
 
 <script setup>
+import { motion } from 'motion-v'
+import { spring } from '../animation/presets.js'
+import UiButton from '../components/ui/UiButton.vue'
+import UiIconButton from '../components/ui/UiIconButton.vue'
+import UiSwitch from '../components/ui/UiSwitch.vue'
+import UiSlider from '../components/ui/UiSlider.vue'
+import UiSelect from '../components/ui/UiSelect.vue'
+import UiDialog from '../components/ui/UiDialog.vue'
+import BlurText from '../components/ui/BlurText.vue'
+const schoolStages = [{ value: '小学', label: '小学' }, { value: '初中', label: '初中' }, { value: '高中', label: '高中' }]
 import { reactive, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import Icon from '../components/Icon.vue'
 import AiAvatar from '../components/AiAvatar.vue'
@@ -942,244 +928,177 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.settings-tabs {
+  margin-top: var(--g2);
+}
+.settings-tabs :deep(.c-direction-tabs) {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+/* 卡片：内边距 16，卡片间距 12（栅格） */
 .set-card {
-  margin-top: 14px;
-  padding: 15px 16px;
-}
-.set-title {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--text-1);
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: var(--g3);
+  padding: var(--g4);
 }
-.ai-config {
-  transition: box-shadow 0.4s ease, border-color 0.3s ease;
+.set-card + .set-card,
+.settings-general {
+  margin-top: var(--g3);
 }
-.ai-config.flash {
+.settings-general .set-card + .set-card {
+  margin-top: var(--g3);
+}
+.set-card.flash {
   box-shadow: 0 0 0 3px var(--accent), var(--glass-shadow);
   border-color: var(--accent);
+  transition: box-shadow var(--dur-4) ease, border-color var(--dur-3) ease;
 }
-.ai-title-row {
+.set-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--g2);
 }
-.ai-state-pill {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(255, 159, 10, 0.14);
+.set-desc {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--text-3);
+  margin-top: calc(var(--g3) * -1 + var(--gh));
+}
+/* 状态胶囊：非交互标签，高 24 */
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--g2);
+  border-radius: var(--r-pill);
+  font-size: var(--t-caption);
+  line-height: 1;
+  font-weight: var(--fw-semibold);
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
   color: var(--orange);
   white-space: nowrap;
 }
-.ai-state-pill.on {
-  background: rgba(48, 209, 88, 0.15);
+.state-pill.on {
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  color: #1d8a3e;
+}
+[data-theme='dark'] .state-pill.on {
   color: var(--green);
 }
-.ai-sub-desc {
-  font-size: var(--fs-md);
-  color: var(--text-3);
-  margin-top: 8px;
-  line-height: 1.5;
-}
+
 .avatar-setting {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: 14px;
-  background: var(--inset);
-  border: 1px solid var(--glass-border);
+  gap: var(--g3);
+  padding: var(--g3);
+  border-radius: var(--r-xl);
+  background: var(--surface-inset);
+  border: 1px solid var(--line);
 }
 .avatar-meta {
   display: flex;
   flex-direction: column;
+  gap: var(--gh);
   min-width: 0;
-  flex: 1;
-}
-.avatar-tip {
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-  color: var(--text-3);
 }
 .avatar-actions {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  flex: none;
+  gap: var(--g1);
 }
-.avatar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 27px;
-  padding: 0 9px;
-  border-radius: 9px;
-  background: var(--float-bg);
-  border: 1px solid var(--glass-border);
-  color: var(--text-2);
-  font: 600 var(--fs-sm)/1 var(--font-sans, system-ui);
-  white-space: nowrap;
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+.avatar-file {
+  display: none;
 }
-.avatar-btn:hover {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.avatar-file { display: none; }
-.preset-chips {
+
+.chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  margin-bottom: 12px;
+  gap: var(--g1) var(--g2);
 }
-.preset-chip {
-  padding: 6px 11px;
-  border-radius: 999px;
-  background: var(--inset);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text-2);
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
-}
-.preset-chip.active {
+.chip.tint.active {
   background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
-.field-group {
-  margin-top: 10px;
-}
-.field-label {
-  display: block;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text-2);
-  margin-bottom: 6px;
-}
-.key-wrap {
-  position: relative;
-}
-.key-wrap .form-input {
-  padding-right: 40px;
-}
-.eye-btn {
-  position: absolute;
-  right: 6px;
-  top: 4px;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-3);
-}
-.eye-btn:hover { color: var(--accent); background: var(--inset); }
-.model-input-row {
-  display: flex;
-  gap: 8px;
-}
-.model-label-row {
+
+.label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: var(--g2);
+  min-height: var(--ctl-sm);
 }
-.model-label-row .field-label { margin-bottom: 0; }
-.pull-models-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font: 650 var(--fs-sm)/1 var(--font-sans, system-ui);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+
+/* 输入框尾部按钮：按钮 28×28，距右边 4，与 36 高输入框垂直居中 */
+.input-trail {
+  position: relative;
 }
-.pull-models-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+.input-trail .ui-input {
+  padding-right: 40px;
 }
-.pull-models-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
+.input-trail .ui-iconbtn {
+  position: absolute;
+  right: var(--g1);
+  top: 50%;
+  transform: translateY(-50%);
 }
-.pull-models-btn :deep(.bi) {
-  display: inline-flex;
-  align-items: center;
+.input-trail .ui-iconbtn:active {
+  transform: translateY(-50%) scale(var(--press-scale));
 }
-.pull-models-btn:disabled :deep(.bi) {
-  animation: pull-spin 0.9s linear infinite;
-}
-@keyframes pull-spin {
-  to { transform: rotate(360deg); }
-}
+
 .remote-models {
-  margin-top: 9px;
-  border-radius: 12px;
-  background: var(--inset);
-  border: 1px solid var(--border-soft, rgba(120, 120, 128, 0.14));
-  padding: 9px 10px;
+  border-radius: var(--r-xl);
+  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  padding: var(--g2);
 }
 .remote-models.empty {
-  padding: 10px 11px;
+  padding: var(--g2) var(--g3);
 }
 .rm-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font: 600 var(--fs-sm)/1.3 var(--font-sans, system-ui);
+  gap: var(--g2);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
   color: var(--text-2);
-  margin-bottom: 7px;
+  margin-bottom: var(--g1);
 }
 .rm-head b {
-  color: var(--accent);
-  font-weight: 800;
+  color: var(--accent-text);
 }
 .rm-time {
   flex: none;
-  font-weight: 500;
-  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  font-size: var(--t-caption);
   color: var(--text-3);
 }
 .rm-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  max-height: 214px;
+  gap: var(--g1);
+  max-height: 216px;
   overflow-y: auto;
-  padding-right: 2px;
 }
 .rm-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--g2);
   width: 100%;
-  padding: 7px 9px;
-  border-radius: 9px;
+  height: var(--ctl-md);
+  padding: 0 var(--g3);
+  border-radius: var(--r-md);
   border: 1px solid transparent;
-  background: var(--card-solid, rgba(255, 255, 255, 0.72));
+  background: var(--surface);
   color: var(--text-1);
   text-align: left;
-  cursor: pointer;
-  font-family: var(--font-sans, system-ui);
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition: border-color var(--dur-2) ease, background var(--dur-2) ease;
 }
 .rm-chip:hover {
   border-color: color-mix(in srgb, var(--accent) 32%, transparent);
@@ -1190,178 +1109,209 @@ onBeforeUnmount(() => {
 }
 .rm-name {
   flex: 1;
-  min-width: 0;
-  font: 600 var(--fs-md)/1.35 var(--font-sans, system-ui);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--t-subhead);
+  line-height: var(--lh-subhead);
+  font-weight: var(--fw-semibold);
 }
 .rm-tier {
   flex: none;
-  font: 500 var(--fs-2xs)/1.3 var(--font-sans, system-ui);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
   color: var(--text-3);
-  white-space: nowrap;
   max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.rm-chip.active .rm-tier { color: var(--accent); }
-.rm-tier.fallback { opacity: 0.75; }
+.rm-chip.active .rm-tier {
+  color: var(--accent-text);
+}
+.rm-tier.fallback {
+  opacity: 0.8;
+}
 .rm-empty {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  font: 500 var(--fs-sm)/1.5 var(--font-sans, system-ui);
+  align-items: flex-start;
+  gap: var(--gap-icon);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   color: var(--text-3);
 }
-.rm-empty :deep(.bi) { flex: none; color: var(--text-3); }
-.btn-sm {
-  height: 40px;
-  padding: 0 12px;
-  font-size: var(--fs-md);
-  flex: none;
+.rm-empty :deep(.bi) {
+  margin-top: 1px;
 }
-.temp-head {
-  display: flex;
-  justify-content: space-between;
+
+.scale-val {
+  display: inline-flex;
   align-items: center;
+  height: 24px;
+  padding: 0 var(--g2);
+  border-radius: var(--r-pill);
+  font-size: var(--t-footnote);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
-.range-slider {
-  width: 100%;
-  margin-top: 10px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.ai-btns {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
+
 .test-result {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: var(--fs-md);
-  line-height: 1.5;
+  padding: var(--g2) var(--g3);
+  border-radius: var(--r-xl);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+}
+.test-result b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-icon-sm);
+  font-weight: var(--fw-semibold);
 }
 .test-result.ok {
-  background: rgba(48, 209, 88, 0.13);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
   color: #1d8a3e;
 }
-[data-theme='dark'] .test-result.ok { color: #4be077; }
+[data-theme='dark'] .test-result.ok {
+  color: var(--green);
+}
 .test-result.err {
-  background: rgba(255, 59, 48, 0.12);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
   color: var(--red);
 }
-.tr-reply { margin-top: 4px; font-size: var(--fs-md); opacity: 0.9; word-break: break-word; }
-.tr-err-msg { margin-top: 4px; font-size: var(--fs-md); word-break: break-word; }
-.key-hint {
-  font-size: var(--fs-sm);
-  color: var(--text-3);
-  line-height: 1.6;
-  margin-top: 10px;
+.tr-reply,
+.tr-err-msg {
+  margin-top: var(--gh);
+  word-break: break-word;
 }
-.key-hint a { color: var(--accent); text-decoration: none; }
-.theme-row { display: flex; gap: 9px; }
-.theme-pill {
-  flex: 1;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--inset);
-  display: flex;
+.key-hint {
+  line-height: var(--lh-callout);
+}
+
+/* 二选一卡片：高 44，选中态角标弹簧缩放 */
+.grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--g2);
+}
+.choice {
+  position: relative;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  font-size: var(--fs-lg);
-  font-weight: 600;
+  gap: var(--gap-icon);
+  height: var(--ctl-xl);
+  border-radius: var(--r-xl);
+  background: var(--surface-inset);
+  font-size: var(--t-body);
+  line-height: 1;
+  font-weight: var(--fw-semibold);
   color: var(--text-2);
-  position: relative;
-  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
+  transition: transform var(--dur-2) var(--ease-apple), color var(--dur-2) ease, background var(--dur-2) ease;
 }
-.theme-pill:hover { color: var(--text-1); }
-.theme-pill.active {
+.choice:hover {
+  color: var(--text-1);
+}
+.choice:active {
+  transform: scale(var(--press-scale));
+}
+.choice.active {
   background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
-.theme-check {
+.choice-ind {
   position: absolute;
   top: -6px;
   right: -6px;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.4);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 50%, transparent);
 }
-.scale-head { display: flex; align-items: center; justify-content: space-between; }
-.scale-val {
-  font-size: var(--fs-md);
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
+.choice-ind::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 1px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg) translate(-1px, -1px);
 }
-.scale-row { display: flex; gap: 9px; margin-top: 12px; }
-.scale-pill {
-  flex: 1;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--inset);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-2);
-  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
+
+.class-grid {
+  grid-template-columns: minmax(0, 1fr) 112px;
 }
-.scale-pill:hover { color: var(--text-1); }
-.scale-pill.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+.ui-rows {
+  margin: 0 calc(var(--g4) * -1);
+  padding: 0 var(--g4);
 }
-.scale-hint { font-size: var(--fs-sm); color: var(--text-3); margin-top: 9px; line-height: 1.5; }
-.class-row { display: flex; gap: 10px; }
-.set-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
-.set-row + .set-row { border-top: 1px solid var(--line); }
-.set-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
-.set-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.set-text b { font-size: var(--fs-xl); }
-.set-text span { font-size: var(--fs-md); color: var(--text-3); }
-.screen-btns { display: flex; gap: 8px; margin-top: 12px; }
-.cache-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.cache-row b { display: block; font-size: var(--fs-xl); }
-.cache-row span { display: block; font-size: var(--fs-md); color: var(--text-3); margin-top: 2px; }
-.cache-row .btn { height: 32px; font-size: var(--fs-lg); }
-.mini-bar { height: 6px; border-radius: 999px; background: var(--inset); margin-top: 12px; overflow: hidden; }
+.btn-row {
+  margin-top: var(--gh);
+}
+
+.mini-bar {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-inset);
+  overflow: hidden;
+}
 .mini-bar span {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: linear-gradient(90deg, var(--accent), var(--teal));
-  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.about { display: flex; flex-direction: column; align-items: center; padding: 24px 16px 20px; }
-.about h3 { margin-top: 12px; font-size: var(--fs-2xl); font-weight: 700; }
-.version { font-size: var(--fs-md); color: var(--text-3); margin-top: 4px; }
-.about-btns { display: flex; gap: 9px; margin-top: 16px; }
-.copyright { margin-top: 14px; font-size: var(--fs-sm); color: var(--text-3); letter-spacing: 0.06em; }
-.help-mask { position: fixed; z-index: 100; }
-.help-modal { padding: 20px; }
-.help-modal h3 { font-size: var(--fs-2xl); font-weight: 700; }
-.help-sub { font-size: var(--fs-md); color: var(--text-2); line-height: 1.6; margin-top: 8px; }
-.help-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; padding-left: 16px; }
-.help-list li { font-size: var(--fs-md); line-height: 1.55; color: var(--text-2); list-style-type: disc; }
-.help-list b { color: var(--text-1); }
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
-.qweather-link { font-size: var(--fs-sm); color: var(--accent); text-decoration: none; }
-.field-tip { font-size: var(--fs-sm); color: var(--text-3); margin-top: 6px; line-height: 1.5; }
-.mt6 { margin-top: 6px; }
-.mono-input { font-family: var(--font-sans); font-size: var(--fs-sm); letter-spacing: 0.01em; }
-.pubkey-box { padding: 10px; border-radius: 12px; background: rgba(48, 209, 88, 0.09); border: 1px dashed rgba(48, 209, 88, 0.4); }
+
+.about {
+  align-items: center;
+  text-align: center;
+  padding: var(--g6) var(--g4) var(--g5);
+}
+.about h3 {
+  font-size: var(--t-title3);
+  line-height: var(--lh-title3);
+  font-weight: var(--fw-bold);
+}
+.about-btns {
+  width: 100%;
+  margin-top: var(--g1);
+}
+.copyright {
+  letter-spacing: 0.04em;
+}
+
+.help-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g2);
+  padding-left: var(--g4);
+}
+.help-list li {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--text-2);
+  list-style-type: disc;
+}
+.help-list b {
+  color: var(--text-1);
+}
+.help-tip {
+  margin-top: var(--g3);
+}
+
+.qweather-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--accent-text);
+}
+.mono-input {
+  font-size: var(--t-footnote);
+  letter-spacing: 0.01em;
+}
+.pubkey-box {
+  padding: var(--g3);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--green) 45%, transparent);
+}
 </style>
