@@ -43,14 +43,14 @@ defineEmits(['resize-start'])
   border-bottom: 2.5px solid currentColor;
   border-bottom-right-radius: 14px;
   opacity: 0.85;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .w-resize:hover::before {
   transform: scale(1.12);
   opacity: 1;
 }
 .w-resize:active::before {
-  transform: scale(0.95);
+  transform: scale(var(--press-scale));
 }
 .w-size-badge {
   position: absolute;

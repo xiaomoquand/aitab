@@ -451,14 +451,14 @@ function doClose() {
   min-width: 0;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  transition: transform var(--dur-3) var(--ease-apple);
 }
 .float-brand:hover {
   transform: translateY(-1px);
   box-shadow: 0 14px 32px rgba(30, 45, 75, 0.2), inset 0 1px 0 var(--glass-rim);
 }
 .float-brand:active {
-  transform: scale(0.97);
+  transform: scale(var(--press-scale));
 }
 .fb-meta {
   display: flex;
@@ -490,7 +490,7 @@ function doClose() {
   align-items: center;
   justify-content: center;
   color: var(--text-2);
-  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  transition: transform var(--dur-2) var(--ease-apple);
 }
 .float-btn:hover {
   background: var(--inset);
@@ -501,7 +501,7 @@ function doClose() {
   color: #fff;
 }
 .float-btn:active {
-  transform: scale(0.9);
+  transform: scale(var(--press-scale));
 }
 
 /* ---------- 顶栏悬浮计时灵动岛定位 ---------- */
@@ -628,7 +628,7 @@ function doClose() {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  animation: pop 0.45s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  animation: pop var(--dur-6) var(--ease-apple) both;
 }
 .ta-emoji { font-size: 64px; animation: breathe 1.2s ease-in-out infinite; }
 .timer-alert-card h2 { font-size: 30px; font-weight: 800; margin-top: 10px; color: var(--red); letter-spacing: 0.02em; }

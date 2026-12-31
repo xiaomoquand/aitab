@@ -154,7 +154,7 @@ function emitAndClose(evt, payload) {
   justify-content: center;
   color: var(--text-3);
   flex: none;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  transition: transform var(--dur-2) var(--ease-apple);
 }
 .row-icon:hover {
   background: var(--inset);
@@ -164,7 +164,7 @@ function emitAndClose(evt, payload) {
   color: var(--orange);
 }
 .row-icon:active {
-  transform: scale(0.88);
+  transform: scale(var(--press-scale));
 }
 .menu-wrap {
   position: relative;

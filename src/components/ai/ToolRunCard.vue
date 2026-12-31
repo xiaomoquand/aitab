@@ -223,10 +223,10 @@ function openTool(id) {
   font-weight: 650;
   color: var(--accent);
   background: var(--accent-soft);
-  transition: transform 0.15s ease, background 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-apple);
 }
 .tc-open-btn:hover, .tc-action-btn:hover { background: rgba(10, 132, 255, 0.18); }
-.tc-open-btn:active, .tc-action-btn:active { transform: scale(0.95); }
+.tc-open-btn:active, .tc-action-btn:active { transform: scale(var(--press-scale)); }
 .tc-control-card {
   display: flex;
   align-items: center;

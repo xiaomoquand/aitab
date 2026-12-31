@@ -199,10 +199,10 @@ useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
 <style scoped>
 .tm-root { display: flex; flex-direction: column; gap: 13px; }
 .mode-tabs { display: flex; background: var(--inset); padding: 4px; border-radius: 14px; gap: 4px; }
-.mode-tab { flex: 1; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--text-3); cursor: pointer; transition: all 0.2s ease; }
+.mode-tab { flex: 1; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--text-3); cursor: pointer; transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple); }
 .mode-tab.active { background: var(--card-solid); color: var(--text-1); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
 
-.dial-card { padding: 18px 12px 16px; display: flex; justify-content: center; transition: all 0.25s ease; }
+.dial-card { padding: 18px 12px 16px; display: flex; justify-content: center; }
 .dial-card.warn { border-color: rgba(255, 59, 48, 0.4); background: linear-gradient(155deg, rgba(255, 59, 48, 0.08), rgba(255, 59, 48, 0.03)); }
 .dial-card.done { border-color: var(--red); }
 .dial-wrap { position: relative; width: 238px; height: 238px; }

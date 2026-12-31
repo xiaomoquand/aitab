@@ -587,7 +587,7 @@ watch(
   border: 1px solid transparent;
 }
 .ap-step-btn:hover { border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent); }
-.ap-step-btn:active { transform: scale(0.93); }
+.ap-step-btn:active { transform: scale(var(--press-scale)); }
 .ap-num {
   width: 54px; height: 32px; padding: 0 4px; text-align: center;
   border-radius: 9px; border: 1px solid var(--line); background: var(--card-solid, var(--inset));

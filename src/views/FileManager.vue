@@ -990,7 +990,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   color: var(--text-3);
-  transition: all 0.2s ease;
+  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
 }
 .view-toggle button.on {
   background: var(--card-solid);

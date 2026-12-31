@@ -38,7 +38,8 @@
   --inset: rgba(118, 130, 152, 0.12);
   --text-1: #1d1d1f;
   --text-2: #5b5f66;
-  --text-3: #a1a1a8;
+  --text-3: #6e6e73; /* 辅助文字：白底 ≈4.9:1，满足 WCAG AA 正文对比度 */
+  --text-4: #a1a1a8; /* 占位符 / 装饰性文字，不承载正文信息 */
   --accent: #0a84ff;
   --accent-deep: #0066d6;
   --accent-soft: rgba(10, 132, 255, 0.12);
@@ -73,6 +74,24 @@
   --orb-3: rgba(176, 120, 255, 0.22);
   --orb-4: rgba(255, 180, 110, 0.20);
   --backdrop: rgba(245, 245, 247, 0.62);
+
+  /* Apple 动效与交互 token（apple-ui 口径）
+     - 时长阶梯 100 / 160 / 200 / 260 / 320 / 400ms，单次过渡不超过 400ms
+     - 主曲线统一 cubic-bezier(0.32, 0.72, 0, 1)
+     - 按压统一 scale(0.97)，进 160ms / 出 160ms */
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-1: 100ms;
+  --dur-2: 160ms;
+  --dur-3: 200ms;
+  --dur-4: 260ms;
+  --dur-5: 320ms;
+  --dur-6: 400ms;
+  --press-scale: 0.97;
+
+  /* 主按钮风格：glass 液态玻璃渐变（默认）/ solid 纯色，由设置页开关切换 */
+  --btn-primary-bg: linear-gradient(180deg, #3aa5ff 0%, #0a84ff 55%, #0066d6 100%);
+  --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 18px rgba(10, 132, 255, 0.32);
+
   color-scheme: light;
 }
 
@@ -92,6 +111,7 @@
   --text-1: #f5f5f7;
   --text-2: #a8adb6;
   --text-3: #8e8e96;
+  --text-4: #636369;
   --accent: #309cff;
   --accent-deep: #0a84ff;
   --accent-soft: rgba(48, 156, 255, 0.18);
@@ -114,6 +134,12 @@
   --orb-4: rgba(255, 160, 80, 0.12);
   --backdrop: rgba(20, 20, 22, 0.66);
   color-scheme: dark;
+}
+
+/* 主按钮风格：纯色版（设置 → 外观 → 主按钮风格） */
+[data-btn-style='solid'] {
+  --btn-primary-bg: var(--accent);
+  --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 6px 16px rgba(10, 132, 255, 0.28);
 }
 
 * {
@@ -158,6 +184,18 @@ textarea {
   color: inherit;
 }
 
+/* 键盘焦点环：全站统一，只在 :focus-visible 时出现（apple-ui §2 D2）
+   鼠标点击按钮不显示；键盘 Tab 或外接设备操作时必须可见 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* 已有容器级焦点反馈的输入框不重复画环 */
+.searchbox input:focus-visible,
+.form-input:focus-visible {
+  outline: none;
+}
+
 ul {
   list-style: none;
 }
@@ -173,7 +211,6 @@ ul {
     radial-gradient(1200px 700px at 75% -10%, #c9d8f5 0%, transparent 60%),
     radial-gradient(900px 600px at 10% 110%, #cfeee6 0%, transparent 55%),
     var(--desktop-bg);
-  transition: background 0.5s ease;
 }
 
 [data-theme='dark'] .desktop {
@@ -237,8 +274,7 @@ ul {
     0 0 0 0.5px rgba(0, 0, 0, 0.08),
     0 30px 80px rgba(30, 45, 75, 0.28),
     0 8px 24px rgba(30, 45, 75, 0.18);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.35s ease, background 0.4s ease;
+  transition: transform var(--dur-6) var(--ease-apple), opacity var(--dur-5) var(--ease-apple);
 }
 
 [data-theme='dark'] .app-window {
@@ -348,11 +384,11 @@ ul {
 
 /* ---------- 页面切换：同一底面，旧页面内容模糊消失 → 新页面淡入 ---------- */
 .view-swap-enter-active {
-  transition: opacity 0.36s ease, filter 0.36s ease;
+  transition: opacity var(--dur-5) var(--ease-apple), filter var(--dur-5) var(--ease-apple);
   will-change: opacity, filter;
 }
 .view-swap-leave-active {
-  transition: opacity 0.22s ease, filter 0.22s ease;
+  transition: opacity var(--dur-3) var(--ease-apple), filter var(--dur-3) var(--ease-apple);
   will-change: opacity, filter;
 }
 .view-swap-enter-from {
@@ -366,7 +402,7 @@ ul {
 
 /* 错落入场：上滑 + 淡入 */
 .rise {
-  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise var(--dur-6) var(--ease-apple) both;
 }
 @keyframes rise {
   0% { opacity: 0; transform: translateY(16px); }
@@ -382,9 +418,7 @@ ul {
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   box-shadow: var(--glass-shadow);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.3s ease;
+  transition: transform var(--dur-4) var(--ease-apple);
 }
 
 .page-title {
@@ -409,17 +443,16 @@ ul {
   border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
-  transition: transform 0.15s ease, filter 0.2s ease, background 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: transform var(--dur-2) var(--ease-apple);
   white-space: nowrap;
 }
 .btn:active {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 .btn-primary {
-  background: linear-gradient(180deg, #3aa5ff 0%, #0a84ff 55%, #0066d6 100%);
+  background: var(--btn-primary-bg);
   color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 18px rgba(10, 132, 255, 0.32);
+  box-shadow: var(--btn-primary-shadow);
 }
 .btn-primary:hover {
   filter: brightness(1.06);
@@ -459,10 +492,13 @@ ul {
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-  transition: all 0.22s ease;
+  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
 }
 .chip:hover {
   color: var(--text-1);
+}
+.chip:active {
+  transform: scale(var(--press-scale));
 }
 .chip.active {
   background: var(--text-1);
@@ -478,7 +514,6 @@ ul {
   border-radius: 999px;
   background: var(--line-strong);
   position: relative;
-  transition: background 0.25s ease;
   flex: none;
 }
 .switch::after {
@@ -491,7 +526,7 @@ ul {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform var(--dur-4) var(--ease-apple);
 }
 .switch.on {
   background: var(--green);
@@ -512,7 +547,6 @@ ul {
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 2px rgba(31, 56, 102, 0.05);
   backdrop-filter: blur(18px) saturate(1.6);
-  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 .searchbox:focus-within {
   border-color: var(--accent);
@@ -525,7 +559,7 @@ ul {
   min-width: 0;
 }
 .searchbox input::placeholder {
-  color: var(--text-3);
+  color: var(--text-4);
 }
 
 /* 滚动条 */
@@ -548,7 +582,7 @@ ul {
   z-index: 40;
   background: var(--backdrop);
   backdrop-filter: blur(10px) saturate(1.4);
-  animation: fade 0.25s ease both;
+  animation: fade var(--dur-4) var(--ease-apple) both;
 }
 @keyframes fade {
   from { opacity: 0; }
@@ -569,7 +603,7 @@ ul {
   box-shadow: -16px 0 48px rgba(20, 35, 70, 0.16);
   display: flex;
   flex-direction: column;
-  animation: slideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slideIn var(--dur-6) var(--ease-apple) both;
 }
 @keyframes slideIn {
   0% { transform: translate(100%); }
@@ -586,7 +620,7 @@ ul {
   padding: 30px;
   background: var(--backdrop);
   backdrop-filter: blur(12px) saturate(1.4);
-  animation: fade 0.25s ease both;
+  animation: fade var(--dur-4) var(--ease-apple) both;
 }
 .modal {
   width: 100%;
@@ -598,7 +632,7 @@ ul {
   -webkit-backdrop-filter: blur(36px) saturate(1.8);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-rim), var(--shadow-pop);
-  animation: pop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop var(--dur-5) var(--ease-apple) both;
 }
 @keyframes pop {
   0% { opacity: 0; transform: scale(0.92) translateY(10px); }
@@ -617,7 +651,7 @@ ul {
   -webkit-backdrop-filter: blur(34px) saturate(1.8);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-rim), var(--shadow-pop);
-  animation: pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop var(--dur-4) var(--ease-apple) both;
   overflow: hidden;
 }
 .popmenu-item {
@@ -630,7 +664,6 @@ ul {
   font-size: 13.5px;
   color: var(--text-1);
   text-align: left;
-  transition: background 0.15s ease;
 }
 .popmenu-item:hover {
   background: var(--inset);
@@ -669,12 +702,12 @@ ul {
   background: rgba(40, 40, 45, 0.86);
   backdrop-filter: blur(20px) saturate(1.6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 30px rgba(0, 0, 0, 0.25);
-  animation: toastIn 0.35s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  animation: toastIn var(--dur-4) var(--ease-apple) both;
 }
 .toast.success { background: rgba(38, 140, 82, 0.92); }
 .toast.error { background: rgba(215, 60, 55, 0.92); }
 .toast.leaving {
-  animation: toastOut 0.3s ease both;
+  animation: toastOut var(--dur-4) var(--ease-apple) both;
 }
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(-14px) scale(0.92); }
@@ -734,7 +767,7 @@ ul {
 
 /* ---------- 接入真实功能后的通用表单与 Markdown 样式 ---------- */
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
   transform: none !important;
   filter: none !important;
@@ -747,12 +780,13 @@ ul {
   padding: 0 12px;
   font-size: 13px;
   border: 1.5px solid transparent;
-  transition: border-color 0.18s ease, background 0.18s ease;
   user-select: text;
 }
-.form-input:focus {
+.form-input:focus,
+.form-input:focus-visible {
   border-color: var(--accent);
   background: var(--card-solid);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 textarea.form-input {
   height: auto;
@@ -761,7 +795,7 @@ textarea.form-input {
   line-height: 1.5;
 }
 .form-input::placeholder {
-  color: var(--text-3);
+  color: var(--text-4);
 }
 select.form-input {
   appearance: auto;

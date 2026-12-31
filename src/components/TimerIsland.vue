@@ -428,13 +428,13 @@ watch(visible, (v) => {
   font: 700 9.5px/1.2 var(--font-sans, system-ui);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.18s ease, transform 0.15s ease;
+  transition: transform var(--dur-2) var(--ease-apple);
 }
 .ti-open:hover {
   background: color-mix(in srgb, var(--ti-acc) 22%, transparent);
 }
 .ti-open:active {
-  transform: scale(0.95);
+  transform: scale(var(--press-scale));
 }
 .ti-mini:focus-visible,
 .ti-open:focus-visible,

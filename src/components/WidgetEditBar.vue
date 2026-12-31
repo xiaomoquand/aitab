@@ -62,13 +62,13 @@ defineEmits(['move', 'hide'])
   align-items: center;
   justify-content: center;
   color: #fff;
-  transition: background 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .we-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.2);
 }
 .we-btn:active:not(:disabled) {
-  transform: scale(0.88);
+  transform: scale(var(--press-scale));
 }
 .we-btn:disabled {
   opacity: 0.32;

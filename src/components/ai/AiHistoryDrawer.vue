@@ -164,7 +164,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   font-weight: 600;
   color: var(--text-3);
   background: var(--inset);
-  transition: all 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .clear-btn:hover { color: var(--red); background: rgba(255, 59, 48, 0.1); }
 .clear-btn.confirm {
@@ -193,7 +193,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   transform: translateY(-1.5px);
   box-shadow: var(--shadow-hover);
 }
-.history-item:active { transform: scale(0.98); }
+.history-item:active { transform: scale(var(--press-scale)); }
 .history-item.active {
   border-color: rgba(10, 132, 255, 0.42);
   background: linear-gradient(145deg, rgba(10, 132, 255, 0.1), rgba(10, 132, 255, 0.03)), var(--widget-top);
@@ -259,7 +259,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .hi-del:hover { background: rgba(255, 59, 48, 0.12); color: var(--red); }
 .hi-empty {

@@ -242,6 +242,25 @@
       />
     </section>
 
+    <!-- 主按钮风格 -->
+    <section class="set-card card rise" style="animation-delay: 0.07s">
+      <p class="set-title"><Icon name="droplet-fill" :size="16" /> 主按钮风格</p>
+      <div class="theme-row">
+        <button
+          v-for="opt in btnStyleOptions"
+          :key="opt.id"
+          type="button"
+          class="theme-pill"
+          :class="{ active: settings.general.btnStyle === opt.id }"
+          @click="setBtnStyle(opt.id)"
+        >
+          <Icon :name="opt.icon" :size="15" />
+          <span>{{ opt.label }}</span>
+        </button>
+      </div>
+      <p class="scale-hint">液态玻璃：渐变 + 内高光（现有风格）；纯色：更贴近 iOS 原生按钮观感</p>
+    </section>
+
     <!-- 界面缩放 -->
     <section class="set-card card rise" style="animation-delay: 0.08s">
       <div class="scale-head">
@@ -477,6 +496,18 @@ function onThemeSegment(index) {
 watch(() => props.theme, () => {
   if (themeSegRoot && typeof themeSegRoot.lsGo === 'function') themeSegRoot.lsGo(themeIndex(), false)
 })
+
+/* 主按钮风格：液态玻璃 / 纯色。写入 settings.general.btnStyle，
+   由 useSettings 同步到 <html data-btn-style>，再由 CSS 变量切换 .btn-primary 外观 */
+const btnStyleOptions = [
+  { id: 'glass', label: '液态玻璃', icon: 'droplet-fill' },
+  { id: 'solid', label: '纯色', icon: 'square-fill' },
+]
+function setBtnStyle(id) {
+  if (settings.general.btnStyle === id) return
+  settings.general.btnStyle = id
+  toast(id === 'solid' ? '主按钮已切换为纯色风格' : '主按钮已切换为液态玻璃风格')
+}
 
 /* 界面缩放：档位滑块（80% ~ 120% 五档） */
 const SCALE_VALUES = [0.8, 0.9, 1, 1.1, 1.2]
@@ -996,7 +1027,7 @@ onBeforeUnmount(() => {
   color: var(--text-2);
   font: 600 10.5px/1 var(--font-sans, system-ui);
   white-space: nowrap;
-  transition: all 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .avatar-btn:hover {
   color: var(--accent);
@@ -1017,7 +1048,7 @@ onBeforeUnmount(() => {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-2);
-  transition: all 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .preset-chip.active {
   background: var(--accent-soft);
@@ -1245,7 +1276,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--text-2);
   position: relative;
-  transition: all 0.22s ease;
+  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
 }
 .theme-pill:hover { color: var(--text-1); }
 .theme-pill.active {
@@ -1285,7 +1316,7 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-2);
-  transition: all 0.22s ease;
+  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
 }
 .scale-pill:hover { color: var(--text-1); }
 .scale-pill.active {

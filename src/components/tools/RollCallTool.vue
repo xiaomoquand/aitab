@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(140deg, rgba(10, 132, 255, 0.13), rgba(100, 210, 255, 0.17));
   border: 1.5px solid rgba(10, 132, 255, 0.22);
   display: flex; align-items: center; justify-content: center; text-align: center;
-  transition: all 0.25s ease; position: relative; overflow: hidden;
+  position: relative; overflow: hidden;
 }
 .roll-stage.rolling { border-color: rgba(10, 132, 255, 0.5); box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.1), 0 12px 30px rgba(10, 132, 255, 0.16); }
 .roll-stage.hasResult { background: linear-gradient(140deg, rgba(10, 132, 255, 0.16), rgba(48, 209, 88, 0.14)); border-color: rgba(10, 132, 255, 0.32); }
@@ -515,15 +515,15 @@ onBeforeUnmount(() => {
 .roll-num-big { font-size: 54px; font-weight: 900; color: var(--accent); line-height: 1.05; font-variant-numeric: tabular-nums; }
 .roll-num-big small, .result-num small { font-size: 20px; margin-left: 3px; font-weight: 700; }
 .roll-name-mid { font-size: 34px; font-weight: 800; color: var(--text-1); margin-top: 6px; letter-spacing: 0.04em; }
-.result-num { font-size: 66px; font-weight: 900; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; animation: popIn 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
-.result-name { font-size: 42px; font-weight: 900; color: var(--text-1); margin-top: 10px; letter-spacing: 0.05em; animation: popIn 0.45s 0.05s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.result-num { font-size: 66px; font-weight: 900; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; animation: popIn var(--dur-6) var(--ease-apple) both; }
+.result-name { font-size: 42px; font-weight: 900; color: var(--text-1); margin-top: 10px; letter-spacing: 0.05em; animation: popIn var(--dur-6) 40ms var(--ease-apple) both; }
 @keyframes popIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .roll-mini-grid, .result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
 .roll-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .roll-mini-card { background: var(--float-bg); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
 .roll-mini-card span { font-size: 11px; color: var(--accent); }
 .roll-mini-card strong { font-size: 20px; color: var(--text-1); }
-.result-card { background: var(--card-solid); border: 1px solid var(--glass-border); border-radius: 16px; padding: 12px 8px; box-shadow: var(--glass-shadow); display: flex; flex-direction: column; align-items: center; gap: 5px; animation: popIn 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.result-card { background: var(--card-solid); border: 1px solid var(--glass-border); border-radius: 16px; padding: 12px 8px; box-shadow: var(--glass-shadow); display: flex; flex-direction: column; align-items: center; gap: 5px; animation: popIn var(--dur-6) var(--ease-apple) both; }
 .result-card .rc-badge { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
 .result-card strong { font-size: 22px; font-weight: 800; color: var(--text-1); }
 .result-grid.num-only .result-card { padding: 16px 8px; }

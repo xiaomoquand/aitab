@@ -801,14 +801,14 @@ function handleClearHistory() {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
   flex: none;
 }
 .round-btn:hover {
   filter: brightness(0.96);
   transform: translateY(-1px);
 }
-.round-btn:active { transform: scale(0.92); }
+.round-btn:active { transform: scale(var(--press-scale)); }
 .history-btn { position: relative; }
 .h-count {
   position: absolute;
@@ -1206,9 +1206,9 @@ function handleClearHistory() {
   border-radius: 9px;
   font-size: 11px;
   font-weight: 650;
-  transition: transform 0.15s ease, background 0.2s ease;
+  transition: transform var(--dur-2) var(--ease-apple);
 }
-.err-btn:active { transform: scale(0.96); }
+.err-btn:active { transform: scale(var(--press-scale)); }
 .settings-btn { background: rgba(255, 59, 48, 0.15); color: #e0342b; }
 .settings-btn:hover { background: rgba(255, 59, 48, 0.22); }
 .local-btn { background: var(--accent-soft); color: var(--accent); }
@@ -1223,7 +1223,7 @@ function handleClearHistory() {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.18s ease;
+  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
 }
 .msg-actions button:hover { background: var(--inset); color: var(--text-1); }
 .msg-actions button.on { color: var(--accent); background: var(--accent-soft); }

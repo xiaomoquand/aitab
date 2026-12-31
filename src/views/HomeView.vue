@@ -791,15 +791,14 @@ onUnmounted(() => {
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(12, 40, 100, 0.16);
   text-shadow: 0 1px 2px rgba(10, 40, 100, 0.25);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: transform var(--dur-3) var(--ease-apple);
 }
 .edit-btn:hover {
   transform: translateY(-1px);
   background: rgba(255, 255, 255, 0.32);
 }
 .edit-btn:active {
-  transform: scale(0.95);
+  transform: scale(var(--press-scale));
 }
 .edit-btn.done {
   background: linear-gradient(135deg, #ffd60a, #ff9f0a);
@@ -858,7 +857,7 @@ onUnmounted(() => {
   transform: translateY(-1px);
 }
 .reset-layout:active {
-  transform: scale(0.94);
+  transform: scale(var(--press-scale));
 }
 
 /* ---------- 编辑模式 ---------- */
@@ -941,7 +940,7 @@ onUnmounted(() => {
   background: var(--glass-bg-strong);
 }
 .ht-chip:active {
-  transform: scale(0.96);
+  transform: scale(var(--press-scale));
 }
 .ht-add {
   width: 20px;

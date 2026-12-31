@@ -98,6 +98,7 @@ const DEFAULTS = {
     tts: false,
     notify: true,
     reduceMotion: false,
+    btnStyle: 'glass', // 主按钮风格：glass 液态玻璃渐变（默认）| solid 纯色
   },
   weather: {
     provider: 'qweather', // qweather | openmeteo
@@ -154,6 +155,13 @@ function applyReduceMotion() {
   document.documentElement.classList.toggle('reduce-motion', !!settings.general.reduceMotion)
 }
 watch(() => settings.general.reduceMotion, applyReduceMotion, { immediate: true })
+
+/* 主按钮风格：glass 液态玻璃渐变 / solid 纯色，写到 <html data-btn-style> 上由 CSS 变量切换 */
+function applyBtnStyle() {
+  const v = settings.general.btnStyle === 'solid' ? 'solid' : 'glass'
+  document.documentElement.setAttribute('data-btn-style', v)
+}
+watch(() => settings.general.btnStyle, applyBtnStyle, { immediate: true })
 
 const currentPreset = computed(
   () => AI_PRESETS.find((p) => p.id === settings.ai.preset) || AI_PRESETS[0],

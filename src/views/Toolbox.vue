@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
 .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 10px; }
 .tool-card { padding: 16px 15px 15px; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 12px; min-height: 138px; cursor: pointer; }
 .tool-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-.tool-card:active { transform: scale(0.97); }
+.tool-card:active { transform: scale(var(--press-scale)); }
 .tool-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .tool-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16); }
 .tool-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--inset); }
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
 }
 .tool-head { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; margin-bottom: 12px; }
 .back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent); padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); cursor: pointer; flex: none; }
-.back-btn:active { transform: scale(0.95); }
+.back-btn:active { transform: scale(var(--press-scale)); }
 .sheet-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; }
 .sheet-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16); flex: none; }
 .sheet-cat { font-size: 11px; color: var(--text-3); flex: none; }

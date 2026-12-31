@@ -82,7 +82,7 @@ const mainItems = [
   color: var(--text-1);
 }
 .nav-item:active {
-  transform: scale(0.94);
+  transform: scale(var(--press-scale));
 }
 .nav-pill {
   width: 44px;
@@ -91,7 +91,7 @@ const mainItems = [
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
 }
 .nav-item:hover .nav-pill {
   background: var(--quick-bg);
@@ -100,7 +100,6 @@ const mainItems = [
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.02em;
-  transition: font-weight 0.2s ease;
 }
 .nav-item.active {
   color: var(--accent);

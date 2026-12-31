@@ -18,7 +18,7 @@ const { toastState } = useToast()
 <style scoped>
 .toast-item-enter-active,
 .toast-item-leave-active {
-  transition: all 0.3s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: transform var(--dur-4) var(--ease-apple), opacity var(--dur-4) var(--ease-apple);
 }
 .toast-item-enter-from {
   opacity: 0;
