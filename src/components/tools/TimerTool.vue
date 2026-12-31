@@ -1,14 +1,7 @@
 <template>
   <div class="tm-root">
     <!-- 正计时 / 倒计时切换（计时状态已统一放到顶栏灵动岛） -->
-    <div class="mode-tabs">
-      <button class="mode-tab" :class="{ active: mode === 'countup' }" @click="switchMode('countup')">
-        <Icon name="timer" :size="16" /> 正计时
-      </button>
-      <button class="mode-tab" :class="{ active: mode === 'countdown' }" @click="switchMode('countdown')">
-        <Icon name="bell" :size="16" /> 倒计时
-      </button>
-    </div>
+    <UiTabs :tabs="modeTabs" label="计时模式" :model-value="mode" @update:model-value="switchMode" />
 
     <!-- 环形进度表盘 -->
     <div class="dial-card card" :class="{ warn: isWarn, done: finished }">
@@ -65,7 +58,7 @@
           @click="applyPreset(m)"
         >{{ m }} 分钟</button>
       </div>
-      <p class="sec-label" style="margin-top:14px">自定义时间</p>
+      <p class="sec-label sec-gap">自定义时间</p>
       <div class="hms-row">
         <div class="hms-item"><input v-model.number="ch" type="number" min="0" max="99" class="form-input hms-input" /><span>时</span></div>
         <div class="hms-item"><input v-model.number="cm" type="number" min="0" max="59" class="form-input hms-input" /><span>分</span></div>
@@ -130,6 +123,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import Icon from '../Icon.vue'
+import UiTabs from '../ui/UiTabs.vue'
 import { useTimer } from '../../composables/useTimer.js'
 import { playClick } from '../../services/sound.js'
 import { useFullscreenEsc } from './fullscreenEsc.js'
@@ -194,15 +188,17 @@ function applyCustom() {
 }
 
 useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
+
+const modeTabs = [
+  { value: 'countup', label: '正计时', icon: 'timer' },
+  { value: 'countdown', label: '倒计时', icon: 'bell' },
+]
 </script>
 
 <style scoped>
-.tm-root { display: flex; flex-direction: column; gap: 13px; }
-.mode-tabs { display: flex; background: var(--inset); padding: 4px; border-radius: 14px; gap: 4px; }
-.mode-tab { flex: 1; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); font-weight: 700; color: var(--text-3); cursor: pointer; transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple); }
-.mode-tab.active { background: var(--card-solid); color: var(--text-1); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
+.tm-root { display: flex; flex-direction: column; gap: var(--g3); }
 
-.dial-card { padding: 18px 12px 16px; display: flex; justify-content: center; }
+.dial-card { padding: var(--g4) var(--g3); display: flex; justify-content: center; }
 .dial-card.warn { border-color: rgba(255, 59, 48, 0.4); background: linear-gradient(155deg, rgba(255, 59, 48, 0.08), rgba(255, 59, 48, 0.03)); }
 .dial-card.done { border-color: var(--red); }
 .dial-wrap { position: relative; width: 238px; height: 238px; }
@@ -222,24 +218,25 @@ useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
 .st-run { color: var(--orange); }
 .st-done { color: var(--red); font-weight: 800; font-size: 15px; }
 
-.ctrl-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
-.main-ctrl { height: 46px; font-size: var(--fs-2xl); border-radius: 14px; }
-.ctrl-grid .btn-ghost { height: 46px; font-size: 15px; border-radius: 14px; }
+.ctrl-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--g3); }
+.main-ctrl { height: var(--ctl-xl); font-size: var(--t-body); border-radius: var(--r-xl); }
+.ctrl-grid .btn-ghost { height: var(--ctl-xl); font-size: var(--t-body); border-radius: var(--r-xl); }
 
-.preset-card { padding: 14px; }
-.sec-label { font-size: var(--fs-lg); font-weight: 700; color: var(--text-2); margin-bottom: 10px; }
+.preset-card { padding: var(--g4); }
+.sec-label { font-size: var(--t-callout); line-height: var(--lh-callout); font-weight: var(--fw-semibold); color: var(--text-2); margin-bottom: var(--g3); }
+.sec-gap { margin-top: var(--g4); }
 .sec-label span { font-weight: 400; font-size: var(--fs-sm); color: var(--text-3); margin-left: 6px; }
 .preset-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.preset-chips .chip { cursor: pointer; height: 32px; font-size: var(--fs-lg); padding: 0 13px; }
-.hms-row { display: flex; align-items: center; gap: 7px; }
+.preset-chips .chip { cursor: pointer; }
+.hms-row { display: flex; align-items: center; gap: var(--g2); }
 .hms-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
-.hms-input { text-align: center; padding: 0 4px; font-size: var(--fs-2xl); font-weight: 700; height: 42px; }
+.hms-input { text-align: center; padding: 0 var(--g1); font-size: var(--t-title3); font-weight: var(--fw-bold); height: var(--ctl-xl); }
 .hms-item span { font-size: var(--fs-md); color: var(--text-3); flex: none; }
-.set-btn { flex: none; height: 42px; padding: 0 13px; font-size: var(--fs-lg); margin-left: 2px; }
+.set-btn { flex: none; height: var(--ctl-xl); padding: 0 var(--g3); font-size: var(--t-body); margin-left: var(--gh); }
 
-.bg-tip { display: flex; align-items: flex-start; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); }
-.bg-tip .icon-bi { flex: none; margin-top: 1px; }
-.fs-entry { height: 44px; font-size: var(--fs-xl); }
+.bg-tip { display: flex; align-items: flex-start; gap: var(--g2); padding: var(--g3); border-radius: var(--r-xl); background: var(--accent-soft); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); }
+.bg-tip .icon-bi { flex: none; margin-top: var(--gh); }
+.fs-entry { height: var(--ctl-xl); font-size: var(--t-body); }
 
 /* 全屏计时 */
 .tm-fs { align-items: center; justify-content: space-between; padding: 32px 44px 40px; transition: background 0.4s ease; }

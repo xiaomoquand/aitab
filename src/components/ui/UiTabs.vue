@@ -40,8 +40,11 @@ const ind = ref({ x: 0, width: 0, opacity: 0 })
 async function measure() {
   await nextTick()
   const i = props.tabs.findIndex((t) => t.value === model.value)
-  const el = triggerEls.value[i]
-  const list = listEl.value?.$el ?? listEl.value
+  // 函数 ref 挂在组件上拿到的是组件实例，真实 DOM 在 $el
+  const raw = triggerEls.value[i]
+  const el = raw?.$el ?? raw
+  const listRaw = listEl.value
+  const list = listRaw?.$el ?? listRaw
   if (!el || !list) return
   ind.value = { x: el.offsetLeft, width: el.offsetWidth, opacity: 1 }
 }

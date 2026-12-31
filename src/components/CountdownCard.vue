@@ -126,7 +126,7 @@ const footText = computed(() => {
   --cd-cap: var(--fs-md);
   --cd-cap-ls: 0.1em;
   --cd-ico: 28px;
-  --cd-pad: 17px 22px 15px;
+  --cd-pad: 16px 20px 16px;
   --cd-plate-w: 92px;
   --cd-plate-d: 40px;
   --cd-plate-m: var(--fs-xs);
@@ -228,7 +228,7 @@ const footText = computed(() => {
 .cd-event {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--g2);
   min-width: 0;
 }
 .cd-ico {
@@ -282,7 +282,7 @@ const footText = computed(() => {
 .cd-hero {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--gh);
   min-width: 0;
 }
 .cd-cap {
@@ -382,7 +382,7 @@ const footText = computed(() => {
   align-items: center;
   justify-content: center;
   width: var(--cd-plate-w);
-  padding: 10px 6px 9px;
+  padding: 10px 6px 8px;
   border-radius: 20px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.23) 0%, rgba(255, 255, 255, 0.08) 100%);
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -406,7 +406,7 @@ const footText = computed(() => {
   line-height: 1.04;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  margin: 1px 0;
+  margin: var(--gh) 0;
 }
 .cd-plate-w {
   font-size: var(--cd-plate-wk);
@@ -568,7 +568,7 @@ const footText = computed(() => {
   font-size: var(--fs-xs);
 }
 .cd-card[data-cols='3'] .cd-event {
-  gap: 7px;
+  gap: var(--g2);
 }
 .cd-card[data-cols='3'] .cd-foot-text {
   font-size: var(--fs-xs);
@@ -636,7 +636,7 @@ const footText = computed(() => {
   --cd-num: 62px;
   --cd-today: 46px;
   --cd-unset: 18px;
-  --cd-pad: 14px 13px 12px;
+  --cd-pad: 14px 12px 12px;
 }
 .cd-card[data-cols='2'][data-rows='3'] {
   --cd-num: 70px;

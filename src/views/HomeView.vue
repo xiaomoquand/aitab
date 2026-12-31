@@ -870,14 +870,14 @@ onUnmounted(() => {
 <style scoped>
 /* ---------- 主页头部：仅保留「自定义」入口 ---------- */
 .home-view {
-  padding: 64px 20px 24px 80px;
+  padding: var(--shell-top) var(--shell-right) var(--shell-bottom) var(--shell-left);
 }
 .home-head {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--g2);
+  margin-bottom: var(--g3);
 }
 .home-actions {
   display: flex;
@@ -887,11 +887,11 @@ onUnmounted(() => {
 .edit-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: var(--fs-md);
+  gap: var(--gap-icon-sm);
+  height: var(--ctl-md);
+  padding: 0 var(--g3);
+  border-radius: var(--r-pill);
+  font-size: var(--t-footnote);
   font-weight: 700;
   color: #fff;
   background: rgba(255, 255, 255, 0.22);
@@ -921,12 +921,12 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 6px 0 11px;
-  border-radius: 999px;
-  font-size: var(--fs-sm);
-  line-height: 1.3;
+  gap: var(--g2);
+  height: var(--ctl-lg);
+  padding: 0 var(--g1) 0 var(--g3);
+  border-radius: var(--r-pill);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   color: var(--text-2);
   background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(20px);
@@ -949,11 +949,11 @@ onUnmounted(() => {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: 999px;
-  font-size: var(--fs-sm);
+  gap: var(--g1);
+  height: var(--ctl-sm);
+  padding: 0 var(--g3);
+  border-radius: var(--r-pill);
+  font-size: var(--t-footnote);
   font-weight: 700;
   color: var(--accent);
   background: var(--glass-bg);
@@ -1004,9 +1004,9 @@ onUnmounted(() => {
 
 /* ---------- 已隐藏组件回收区 ---------- */
 .hidden-tray {
-  margin-top: 14px;
-  padding: 14px 15px 15px;
-  border-radius: 22px;
+  margin-top: var(--g4);
+  padding: var(--g4);
+  border-radius: var(--r-3xl);
   background: var(--float-bg);
   backdrop-filter: blur(28px) saturate(1.8);
   -webkit-backdrop-filter: blur(28px) saturate(1.8);
@@ -1017,7 +1017,7 @@ onUnmounted(() => {
 .ht-head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--g2);
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text-1);
@@ -1040,10 +1040,10 @@ onUnmounted(() => {
 .ht-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 8px 0 13px;
-  border-radius: 999px;
+  gap: var(--g2);
+  height: var(--ctl-lg);
+  padding: 0 var(--g2) 0 var(--g3);
+  border-radius: var(--r-pill);
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-1);
@@ -1076,7 +1076,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   grid-auto-rows: 228px;
-  gap: 13px;
+  gap: var(--g3);
   align-content: start;
   flex: none;
 }
@@ -1084,7 +1084,7 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: 26px;
+  border-radius: var(--r-4xl);
   overflow: hidden;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1151,7 +1151,6 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-top: 1px;
 }
 .wx-top-r {
   display: flex;
@@ -1215,7 +1214,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--gh);
   text-align: right;
   min-width: 0;
   padding-top: 2px;
@@ -1250,8 +1249,8 @@ onUnmounted(() => {
 .wx-error {
   flex: none;
   margin: 6px 0 0;
-  padding: 4px 9px;
-  border-radius: 10px;
+  padding: var(--g1) var(--g2);
+  border-radius: var(--r-lg);
   font-size: var(--fs-sm);
   line-height: 1.4;
   color: #fff;
@@ -1262,7 +1261,7 @@ onUnmounted(() => {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--g1);
   margin: 6px 0 0;
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -1462,7 +1461,7 @@ onUnmounted(() => {
 /* ---- 2 行高：追加平铺详情 + 多日 ---- */
 .w-weather[data-rows='2'] { padding-bottom: 16px; }
 .w-weather[data-rows='2'] .wx-hero { margin-top: 8px; }
-.w-weather[data-rows='2'] .wx-details { display: flex; margin-top: 9px; }
+.w-weather[data-rows='2'] .wx-details { display: flex; margin-top: var(--g2); }
 .w-weather[data-rows='2'] .wx-hourly {
   margin-top: 12px;
   padding-top: 10px;

@@ -45,17 +45,7 @@
             <span>关闭后主页隐藏，倒计时设置仍保留</span>
           </div>
         </div>
-        <button
-          type="button"
-          class="dc-switch"
-          :class="{ on: state.showOnHome }"
-          role="switch"
-          :aria-checked="state.showOnHome ? 'true' : 'false'"
-          aria-label="在主页显示日期倒计时小组件"
-          @click="state.showOnHome = !state.showOnHome"
-        >
-          <span />
-        </button>
+        <UiSwitch v-model="state.showOnHome" label="在主页显示日期倒计时小组件" />
       </div>
     </div>
 
@@ -75,6 +65,7 @@
 <script setup>
 import Icon from '../Icon.vue'
 import CountdownCard from '../CountdownCard.vue'
+import UiSwitch from '../ui/UiSwitch.vue'
 import { navigateTo } from '../../services/toolBus.js'
 import { useDateCountdown, formatYmd } from '../../composables/useDateCountdown.js'
 import { playClick } from '../../services/sound.js'
@@ -107,46 +98,36 @@ function goHome() {
 </script>
 
 <style scoped>
-.dc-root { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.dc-root { display: flex; flex-direction: column; gap: var(--g3); padding-bottom: var(--g2); }
 
 .dc-preview {
   height: 228px;
   flex: none;
 }
 
-.dc-form { padding: 15px 15px 16px; }
-.dc-sec { font-size: var(--fs-sm); font-weight: 700; color: var(--text-3); margin-bottom: 6px; }
-.dc-sec + .form-input { margin-bottom: 12px; }
-.dc-date-input { margin-bottom: 10px; }
-.dc-quick { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.dc-form { padding: var(--g4); }
+.dc-sec { font-size: var(--t-footnote); line-height: var(--lh-footnote); font-weight: var(--fw-semibold); color: var(--text-3); margin-bottom: var(--g2); }
+.dc-sec + .form-input { margin-bottom: var(--g3); }
+.dc-date-input { margin-bottom: var(--g3); }
+.dc-quick { display: flex; flex-wrap: wrap; gap: var(--g2); margin-bottom: var(--g4); }
 .dc-quick .chip { cursor: pointer; }
 .dc-quick .chip.ghost { color: var(--text-3); }
+/* 开关行：与设置页 .ui-row 同一几何（图标 32 + 间隙 12 + 文案 + 开关） */
 .dc-widget-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 11px 12px; border-radius: 16px; background: var(--inset);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--g3);
+  min-height: 56px;
+  padding: var(--g3); border-radius: var(--r-2xl); background: var(--fill-1);
 }
-.dc-wr-meta { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.dc-wr-meta { display: flex; align-items: center; gap: var(--g3); min-width: 0; }
 .dc-wr-ico {
-  width: 30px; height: 30px; border-radius: 10px; flex: none;
+  width: 32px; height: 32px; border-radius: var(--r-md); flex: none;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent-soft);
 }
-.dc-wr-meta b { display: block; font-size: var(--fs-lg); font-weight: 700; color: var(--text-1); }
-.dc-wr-meta span { display: block; font-size: var(--fs-sm); color: var(--text-3); margin-top: 2px; line-height: 1.4; }
-.dc-switch {
-  position: relative; flex: none; width: 46px; height: 27px; border-radius: 999px;
-  background: rgba(120, 120, 128, 0.28); border: none; cursor: pointer;
-  transition: background 0.24s ease;
-}
-.dc-switch span {
-  position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%;
-  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.dc-switch.on { background: var(--accent); }
-.dc-switch.on span { transform: translateX(19px); }
+.dc-wr-meta b { display: block; font-size: var(--t-body); line-height: var(--lh-body); font-weight: var(--fw-semibold); color: var(--text-1); }
+.dc-wr-meta span { display: block; font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-3); margin-top: var(--gh); }
 
 .dc-actions { display: flex; }
-.dc-tip { display: flex; align-items: flex-start; gap: 6px; font-size: var(--fs-sm); line-height: 1.55; color: var(--text-3); padding: 0 4px; }
-.dc-tip .icon-bi { flex: none; margin-top: 1px; }
+.dc-tip { display: flex; align-items: flex-start; gap: var(--g2); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-3); padding: 0 var(--g1); }
+.dc-tip .icon-bi { flex: none; margin-top: var(--gh); }
 </style>

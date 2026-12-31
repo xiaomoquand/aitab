@@ -7,43 +7,47 @@
       :inert="activeTool ? '' : null"
       :aria-hidden="activeTool ? 'true' : undefined"
     >
-      <div class="tools-head rise">
-        <h2 class="page-title">工具箱</h2>
+      <div class="page-head">
+        <BlurText class="page-title" tag="h2" text="工具箱" />
         <p class="page-sub">精选课堂工具与实时天气服务，随点随用</p>
       </div>
 
       <!-- 组件库 #6 伸缩搜索框：聚焦展开、失焦收回成圆钮 -->
       <MotionComp
-        class="tools-search rise"
-        style="animation-delay: 0.04s"
+        class="tools-search"
         comp="search-expand"
         :patches="searchPatches"
         @ready="onSearchReady"
       />
 
-      <div class="cat-row rise" style="animation-delay: 0.08s">
+      <div class="cat-row">
         <button
           v-for="c in toolCategories"
           :key="c"
           class="chip"
           :class="{ active: activeCat === c }"
+          :aria-pressed="activeCat === c"
           @click="activeCat = c"
         >
           {{ c }}
         </button>
       </div>
 
+      <!-- 工具卡：切换分类时整组重新错落入场（Animated List 口径），悬停抬升 / 按压微缩 -->
       <div v-if="filteredTools.length" class="tool-grid">
-        <button
+        <motion.button
           v-for="(t, i) in filteredTools"
-          :key="t.id"
-          class="tool-card card rise"
-          :style="{ animationDelay: staggerDelay(i, { base: 100 }) }"
+          :key="activeCat + ':' + t.id"
+          type="button"
+          class="tool-card card"
+          :initial="{ opacity: 0, y: 8, scale: 0.98 }"
+          :animate="{ opacity: 1, y: 0, scale: 1, transition: { ...spring.snappy, delay: i * 0.03 } }"
+          :while-press="{ scale: 0.98 }"
           @click="openSheet(t)"
         >
           <div class="tool-top">
             <div class="tool-icon" :style="{ background: `linear-gradient(135deg, ${t.gradient[0]}, ${t.gradient[1]})` }">
-              <Icon :name="t.icon" :size="26" color="#fff" />
+              <Icon :name="t.icon" :size="24" color="#fff" />
             </div>
             <span v-if="t.tag" class="tool-tag" :style="{ color: t.gradient[0] }">{{ t.tag }}</span>
           </div>
@@ -51,13 +55,13 @@
             <p class="tool-name">{{ t.name }}</p>
             <span class="tool-desc">{{ t.desc }}</span>
           </div>
-        </button>
+        </motion.button>
       </div>
 
       <div v-else class="empty-box card">
         <Icon name="search" :size="34" color="var(--text-3)" />
         <p>没有找到匹配的课堂工具</p>
-        <button class="btn btn-ghost" @click="keyword = ''; activeCat = '全部'">重置筛选</button>
+        <UiButton variant="secondary" size="sm" @click="keyword = ''; activeCat = '全部'">重置筛选</UiButton>
       </div>
       <!-- 组件库 #24 扇形菜单：右下角快速切换工具与 AI -->
       <MotionComp
@@ -72,16 +76,17 @@
     <Transition name="tool-fade">
       <div v-if="activeTool" ref="toolPageEl" class="tool-page">
         <header class="tool-head">
-          <button class="back-btn" @click="closeSheet">
-            <Icon name="arrow-left" :size="16" /> 返回
-          </button>
+          <UiButton variant="secondary" size="sm" class="back-btn" @click="closeSheet">
+            <template #icon><Icon name="arrow-left" :size="15" /></template>
+            返回
+          </UiButton>
           <h2 class="sheet-title">
             <span class="sheet-icon" :style="{ background: `linear-gradient(135deg, ${activeTool.gradient[0]}, ${activeTool.gradient[1]})` }">
-              <Icon :name="activeTool.icon" :size="18" color="#fff" />
+              <Icon :name="activeTool.icon" :size="17" color="#fff" />
             </span>
             {{ activeTool.name }}
           </h2>
-          <span class="sheet-cat">{{ activeTool.category }}</span>
+          <span class="sheet-cat t-footnote">{{ activeTool.category }}</span>
         </header>
         <div class="tool-body">
           <component :is="activeToolComponent" :key="sheetKey" :payload="activePayload" />
@@ -99,7 +104,10 @@ import { navigateTo } from '../services/toolBus.js'
 import { tools, toolCategories } from '../data/tools.js'
 import { consumeToolRequest, onToolRequest } from '../composables/useToolIntent.js'
 import { registerOverlay, unregisterOverlay } from '../composables/useOverlay.js'
-import { staggerDelay } from '../utils/stagger.js'
+import { motion } from 'motion-v'
+import { spring } from '../animation/presets.js'
+import BlurText from '../components/ui/BlurText.vue'
+import UiButton from '../components/ui/UiButton.vue'
 import RollCallTool from '../components/tools/RollCallTool.vue'
 import TimerTool from '../components/tools/TimerTool.vue'
 import AutoPagerTool from '../components/tools/AutoPagerTool.vue'
@@ -224,19 +232,24 @@ onBeforeUnmount(() => {
 })</script>
 
 <style scoped>
-/* 同一底面双层：列表层与工具组件页共用 .view 可视区域与让位边距，悬浮按钮始终浮在上层 */
-.toolbox-root { padding: 0; overflow: hidden; }
-.toolbox-root .toolbox-list {
+/* 同一底面双层：列表层与工具组件页共用与其它页面一致的内容区（--shell-* 栅格），悬浮按钮始终浮在上层 */
+.toolbox-root {
+  padding: 0;
+  overflow: hidden;
+}
+.toolbox-root .toolbox-list,
+.toolbox-root .tool-page {
   position: absolute;
   inset: 0;
-  z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 68px 20px 8px 80px;
+  padding: var(--shell-top) var(--shell-right) var(--shell-bottom) var(--shell-left);
   overflow-y: auto;
   overflow-x: hidden;
-  transition: opacity 0.34s ease 0.1s, filter 0.34s ease 0.1s,
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+}
+.toolbox-root .toolbox-list {
+  z-index: 1;
+  transition: opacity 0.34s ease 0.1s, filter 0.34s ease 0.1s, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
 }
 .toolbox-root .toolbox-list.is-blurred {
   opacity: 0;
@@ -245,48 +258,150 @@ onBeforeUnmount(() => {
   pointer-events: none;
   transition: opacity 0.2s ease, filter 0.2s ease, transform 0.22s ease;
 }
-.tools-search { display: block; margin-bottom: 12px; }
-.tools-radial { position: absolute; right: 2px; bottom: 2px; z-index: 20; }
-.tools-head { margin-bottom: 14px; }
-.searchbox { flex: none; margin-bottom: 12px; }
-.search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: var(--fs-lg); color: var(--text-1); }
-.search-input::placeholder { color: var(--text-3); }
-.search-clear { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-3); background: var(--inset); }
-.cat-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; flex: none; scrollbar-width: none; }
-.cat-row::-webkit-scrollbar { display: none; }
-.cat-row .chip { flex: none; cursor: pointer; }
+.tools-search {
+  display: block;
+  margin-bottom: var(--g3);
+}
+.tools-radial {
+  position: absolute;
+  right: var(--g3);
+  bottom: var(--g3);
+  z-index: var(--z-dock-fab);
+}
+.cat-row {
+  display: flex;
+  gap: var(--g2);
+  overflow-x: auto;
+  padding: var(--gh) 0 var(--g3);
+  margin-bottom: var(--g1);
+  flex: none;
+  scrollbar-width: none;
+}
+.cat-row::-webkit-scrollbar {
+  display: none;
+}
+.cat-row .chip {
+  flex: none;
+  cursor: pointer;
+}
 
-.tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 10px; }
-.tool-card { padding: 16px 15px 15px; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 12px; min-height: 138px; cursor: pointer; }
-.tool-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-.tool-card:active { transform: scale(var(--press-scale)); }
-.tool-top { display: flex; align-items: flex-start; justify-content: space-between; }
-.tool-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16); }
-.tool-tag { font-size: var(--fs-sm); font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--inset); }
-.tool-info { display: flex; flex-direction: column; gap: 4px; }
-.tool-name { font-size: var(--fs-2xl); font-weight: 700; color: var(--text-1); }
-.tool-desc { font-size: var(--fs-md); color: var(--text-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--g3);
+  padding-bottom: var(--g3);
+}
+.tool-card {
+  padding: var(--g4);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: var(--g3);
+  min-height: 140px;
+  cursor: pointer;
+  transition: box-shadow var(--dur-3) ease;
+}
+.tool-card:hover {
+  box-shadow: var(--shadow-hover);
+}
+.tool-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.tool-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-2xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+}
+.tool-tag {
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-bold);
+  padding: var(--gh) var(--g2);
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+}
+.tool-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g1);
+}
+.tool-name {
+  font-size: var(--t-title3);
+  line-height: var(--lh-title3);
+  font-weight: var(--fw-bold);
+  color: var(--text-1);
+}
+.tool-desc {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
-.empty-box { padding: 34px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-3); font-size: var(--fs-lg); }
+.empty-box {
+  padding: var(--g7) var(--g5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--g3);
+  color: var(--text-3);
+  font-size: var(--t-body);
+}
 
 /* 工具组件页：与列表同一底面，无遮罩无独立背景，仅内容淡入 */
 .toolbox-root .tool-page {
-  position: absolute;
-  inset: 0;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  padding: 68px 20px 18px 80px;
-  overflow-y: auto;
-  overflow-x: hidden;
 }
-.tool-head { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; margin-bottom: 12px; }
-.back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-lg); font-weight: 600; color: var(--accent); padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); cursor: pointer; flex: none; }
-.back-btn:active { transform: scale(var(--press-scale)); }
-.sheet-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-2xl); font-weight: 700; }
-.sheet-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16); flex: none; }
-.sheet-cat { font-size: var(--fs-sm); color: var(--text-3); flex: none; }
-.tool-body { flex: none; padding-bottom: 6px; }
+.tool-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+  min-height: var(--bar-h);
+  margin-bottom: var(--g3);
+}
+.back-btn {
+  flex: none;
+}
+.sheet-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+  font-size: var(--t-title3);
+  line-height: var(--lh-title3);
+  font-weight: var(--fw-bold);
+  color: var(--text-1);
+}
+.sheet-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+  flex: none;
+}
+.sheet-cat {
+  color: var(--text-3);
+  flex: none;
+}
+.tool-body {
+  flex: none;
+  padding-bottom: var(--g1);
+}
 
 /* 列表模糊消失约 0.2s 后组件页淡入；返回时组件页先模糊淡出，列表随后恢复清晰 */
 .tool-fade-enter-active { transition: opacity 0.36s ease 0.16s, filter 0.36s ease 0.16s; will-change: opacity, filter; }

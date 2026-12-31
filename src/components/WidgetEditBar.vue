@@ -42,9 +42,9 @@ defineEmits(['move', 'hide'])
   z-index: 8;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px;
-  border-radius: 999px;
+  gap: var(--g2);
+  padding: var(--gh);
+  border-radius: var(--r-pill);
   background: rgba(38, 40, 48, 0.72);
   backdrop-filter: blur(16px) saturate(1.6);
   -webkit-backdrop-filter: blur(16px) saturate(1.6);
