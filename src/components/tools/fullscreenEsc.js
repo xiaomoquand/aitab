@@ -1,18 +1,20 @@
 import { watch, onBeforeUnmount } from 'vue'
+import { registerOverlay, unregisterOverlay } from '../../composables/useOverlay.js'
 
+let uid = 0
+
+/**
+ * 工具内全屏的 Escape 处理。
+ * 接入浮层栈而不是自己监听 keydown：全屏一定晚于工具页/抽屉注册，
+ * 因此天然位于栈顶，Escape 先退出全屏，不会误关底下的工具页。
+ */
 export function useFullscreenEsc(fullscreenRef, exitFn) {
-  function onKeydown(e) {
-    if (e.key === 'Escape' && fullscreenRef.value) {
-      e.preventDefault()
-      e.stopPropagation()
-      exitFn()
-    }
-  }
+  const id = `tool-fullscreen-${++uid}`
+
   watch(fullscreenRef, (val) => {
-    if (val) window.addEventListener('keydown', onKeydown, true)
-    else window.removeEventListener('keydown', onKeydown, true)
+    if (val) registerOverlay({ id, close: exitFn })
+    else unregisterOverlay(id)
   })
-  onBeforeUnmount(() => {
-    window.removeEventListener('keydown', onKeydown, true)
-  })
+
+  onBeforeUnmount(() => unregisterOverlay(id))
 }

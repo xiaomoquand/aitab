@@ -38,7 +38,7 @@
           v-for="(t, i) in filteredTools"
           :key="t.id"
           class="tool-card card rise"
-          :style="{ animationDelay: 0.1 + i * 0.04 + 's' }"
+          :style="{ animationDelay: staggerDelay(i, { base: 100 }) }"
           @click="openSheet(t)"
         >
           <div class="tool-top">
@@ -70,7 +70,7 @@
 
     <!-- 工具组件页：与列表同一底面，无遮罩；列表模糊消失后淡入 -->
     <Transition name="tool-fade">
-      <div v-if="activeTool" class="tool-page">
+      <div v-if="activeTool" ref="toolPageEl" class="tool-page">
         <header class="tool-head">
           <button class="back-btn" @click="closeSheet">
             <Icon name="arrow-left" :size="16" /> 返回
@@ -92,12 +92,14 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Icon from '../components/Icon.vue'
 import MotionComp from '../motion/MotionComp.vue'
 import { navigateTo } from '../services/toolBus.js'
 import { tools, toolCategories } from '../data/tools.js'
 import { consumeToolRequest, onToolRequest } from '../composables/useToolIntent.js'
+import { registerOverlay, unregisterOverlay } from '../composables/useOverlay.js'
+import { staggerDelay } from '../utils/stagger.js'
 import RollCallTool from '../components/tools/RollCallTool.vue'
 import TimerTool from '../components/tools/TimerTool.vue'
 import AutoPagerTool from '../components/tools/AutoPagerTool.vue'
@@ -163,7 +165,10 @@ function onRadialReady(root) {
 const activeTool = ref(null)
 const activePayload = ref(null)
 const sheetKey = ref(0)
+const toolPageEl = ref(null)
 let offToolListener = null
+
+const TOOL_OVERLAY_ID = 'toolbox-tool-page'
 
 const filteredTools = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
@@ -194,9 +199,15 @@ function openToolById(id, payload = null) {
   openSheet(t, payload)
 }
 
-function onKeydown(e) {
-  if (e.key === 'Escape' && activeTool.value) closeSheet()
-}
+/* 工具页走浮层栈：Escape 只关最上层（工具内全屏优先于工具页） */
+watch(activeTool, async (t) => {
+  if (t) {
+    await nextTick()
+    registerOverlay({ id: TOOL_OVERLAY_ID, close: closeSheet, el: toolPageEl.value })
+  } else {
+    unregisterOverlay(TOOL_OVERLAY_ID)
+  }
+})
 
 onMounted(() => {
   const req = consumeToolRequest()
@@ -205,14 +216,12 @@ onMounted(() => {
     const r = consumeToolRequest()
     if (r) openToolById(r.id, r.payload)
   })
-  window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
   if (offToolListener) offToolListener()
-  window.removeEventListener('keydown', onKeydown)
-})
-</script>
+  unregisterOverlay(TOOL_OVERLAY_ID)
+})</script>
 
 <style scoped>
 /* 同一底面双层：列表层与工具组件页共用 .view 可视区域与让位边距，悬浮按钮始终浮在上层 */

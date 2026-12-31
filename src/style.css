@@ -400,6 +400,8 @@ ul {
   padding: 68px 20px 22px 80px;
   overflow-y: auto;
   overflow-x: hidden;
+  /* 滚动到头不再把滚动传给外层窗口 */
+  overscroll-behavior: contain;
 }
 
 /* 背景柔光 · 让玻璃产生折射色彩 */
@@ -642,11 +644,17 @@ ul {
   box-shadow: -16px 0 48px rgba(20, 35, 70, 0.16);
   display: flex;
   flex-direction: column;
-  animation: slideIn var(--dur-6) var(--ease-apple) both;
+  /* fill-mode 用 backwards：入场动画结束后必须把 transform 让给拖拽的内联样式，
+     forwards 会一直占着 transform，导致拖拽关闭失效 */
+  animation: slideIn var(--dur-6) var(--ease-apple) backwards;
 }
 @keyframes slideIn {
   0% { transform: translate(100%); }
   to { transform: translate(0); }
+}
+/* 抽屉把手：横向手势交给拖拽，纵向仍允许内容滚动 */
+.drawer-head {
+  touch-action: pan-y;
 }
 
 .modal-mask {

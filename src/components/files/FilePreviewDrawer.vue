@@ -1,24 +1,39 @@
 <template>
   <div class="layer">
     <div class="overlay-mask" @click="emit('close')" />
-    <aside class="drawer" @click.stop>
-      <header class="drawer-head">
-        <button class="icon-btn" title="关闭" @click="emit('close')">
+    <aside ref="drawerEl" class="drawer" :style="dragStyle" @click.stop>
+      <header class="drawer-head" @pointerdown="drag.onPointerDown">
+        <button class="icon-btn" title="关闭" aria-label="关闭" @click="emit('close')">
           <Icon name="x" :size="18" />
         </button>
         <span class="drawer-title">文件预览</span>
         <div class="menu-anchor">
-          <button class="icon-btn" title="更多操作" @click.stop="openMenu = !openMenu">
+          <button
+            ref="menuTrigger"
+            class="icon-btn"
+            title="更多操作"
+            aria-label="更多操作"
+            @click.stop="toggleMenu()"
+          >
             <Icon name="more-h" :size="18" />
           </button>
-          <div v-if="openMenu" class="menu-backdrop" @click="openMenu = false" />
-          <div v-if="openMenu" class="popmenu menu" @click.stop>
-            <button class="popmenu-item" @click="menuAct('rename')"><Icon name="pencil" :size="16" /> 重命名</button>
-            <button class="popmenu-item" @click="menuAct('move')"><Icon name="folder" :size="16" /> 移动到…</button>
-            <button class="popmenu-item" @click="onToggleStar"><Icon name="star" :size="16" /> {{ isStarred ? '取消收藏' : '收藏' }}</button>
-            <div class="popmenu-sep" />
-            <button class="popmenu-item danger" @click="menuAct('delete')"><Icon name="trash" :size="16" /> 删除</button>
-          </div>
+          <!-- Teleport 到应用窗口：抽屉带 backdrop-filter 且在 .view 内，
+               留在原地会被 .view 的 overflow 裁掉 -->
+          <Teleport to=".app-window">
+            <div
+              v-if="menuOpen"
+              ref="menuPanel"
+              class="popmenu menu"
+              :style="menuStyle"
+              @click.stop
+            >
+              <button class="popmenu-item" @click="menuAct('rename')"><Icon name="pencil" :size="16" /> 重命名</button>
+              <button class="popmenu-item" @click="menuAct('move')"><Icon name="folder" :size="16" /> 移动到…</button>
+              <button class="popmenu-item" @click="onToggleStar"><Icon name="star" :size="16" /> {{ isStarred ? '取消收藏' : '收藏' }}</button>
+              <div class="popmenu-sep" />
+              <button class="popmenu-item danger" @click="menuAct('delete')"><Icon name="trash" :size="16" /> 删除</button>
+            </div>
+          </Teleport>
         </div>
       </header>
 
@@ -141,12 +156,15 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import Icon from '../Icon.vue'
 import { useFileStore, getTypeMeta, formatBytes } from '../../services/fileStore.js'
 import { useToast } from '../../composables/useToast.js'
 import { requestAiPrompt } from '../../composables/useToolIntent.js'
 import { navigateTo } from '../../services/toolBus.js'
+import { registerOverlay, unregisterOverlay } from '../../composables/useOverlay.js'
+import { useSheetDrag } from '../../composables/useSheetDrag.js'
+import { usePopover } from '../../composables/usePopover.js'
 
 const props = defineProps({
   file: { type: Object, required: true },
@@ -157,13 +175,46 @@ const emit = defineEmits(['close', 'toggle-star', 'rename', 'move', 'delete'])
 const { getObjectUrl, getPreviewText, isExtractableText, pathOf } = useFileStore()
 const { toast } = useToast()
 
-const openMenu = ref(false)
+const drawerEl = ref(null)
 const lightbox = ref(false)
 const textLoading = ref(false)
 const textError = ref(false)
 const previewText = ref('')
 const aiLoading = ref(false)
 let textSeq = 0
+
+const DRAWER_ID = 'file-preview-drawer'
+const LIGHTBOX_ID = 'file-preview-lightbox'
+
+/* 抽屉向右拖拽关闭 */
+const drag = useSheetDrag({ onClose: () => emit('close') })
+// 提到顶层，模板才会自动解包 computed ref（直接用 drag.style 不生效）
+const dragStyle = drag.style
+
+/* 「更多操作」浮层：fixed 定位 + 外部 pointerdown 关闭 + Escape 只关最上层 */
+const {
+  open: menuOpen,
+  style: menuStyle,
+  triggerEl: menuTrigger,
+  panelEl: menuPanel,
+  toggle: toggleMenu,
+  close: closeMenu,
+} = usePopover({ id: 'file-preview-menu', placement: 'bottom-end' })
+
+onMounted(() => {
+  registerOverlay({ id: DRAWER_ID, close: () => emit('close'), el: drawerEl.value })
+})
+
+onBeforeUnmount(() => {
+  unregisterOverlay(DRAWER_ID)
+  unregisterOverlay(LIGHTBOX_ID)
+})
+
+/* 全屏看图是独立一层：Escape 先关它，再关抽屉 */
+watch(lightbox, (on) => {
+  if (on) registerOverlay({ id: LIGHTBOX_ID, close: () => { lightbox.value = false } })
+  else unregisterOverlay(LIGHTBOX_ID)
+})
 
 const meta = computed(() => getTypeMeta(props.file))
 const url = computed(() => getObjectUrl(props.file))
@@ -190,7 +241,7 @@ watch(
     previewText.value = ''
     textError.value = false
     lightbox.value = false
-    openMenu.value = false
+    closeMenu()
     if (!props.file || kind.value !== 'text') {
       textLoading.value = false
       return
@@ -209,12 +260,12 @@ watch(
 )
 
 function menuAct(action) {
-  openMenu.value = false
+  closeMenu()
   emit(action, props.file)
 }
 
 function onToggleStar() {
-  openMenu.value = false
+  closeMenu()
   emit('toggle-star', props.file.id)
 }
 
@@ -345,23 +396,8 @@ async function shareFile() {
   toast('文件信息已复制，本地文件可下载后发送给同事')
 }
 
-function onKeydown(e) {
-  if (e.key !== 'Escape') return
-  if (lightbox.value) {
-    lightbox.value = false
-    e.stopPropagation()
-    return
-  }
-  if (openMenu.value) {
-    openMenu.value = false
-    return
-  }
-  if (document.querySelector('.file-modal-mask')) return
-  emit('close')
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+/* Escape 统一交给浮层栈：全屏看图 → 更多菜单 → 抽屉，栈顶优先。
+   抽屉与看图层已各自 registerOverlay，这里不再自带 keydown 监听。 */
 </script>
 
 <style scoped>
@@ -402,14 +438,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   position: relative;
 }
 .menu {
-  top: 40px;
-  right: 0;
-  z-index: 60;
-}
-.menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 59;
+  min-width: 168px;
 }
 .drawer-body {
   flex: 1;

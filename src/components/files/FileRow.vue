@@ -17,44 +17,53 @@
       <Icon :name="isStarred ? 'star-fill' : 'star'" :size="16" :style="isStarred ? { color: 'var(--orange)' } : {}" />
     </button>
     <div class="menu-wrap" @click.stop>
-      <button class="row-icon" title="更多操作" aria-label="更多操作" @click="menuOpen = !menuOpen">
+      <button
+        ref="menuTrigger"
+        class="row-icon"
+        title="更多操作"
+        aria-label="更多操作"
+        @click="toggleMenu()"
+      >
         <Icon name="more-h" :size="17" />
       </button>
-      <div v-if="menuOpen" class="menu-backdrop" @click="menuOpen = false" />
-      <div v-if="menuOpen" class="popmenu row-menu">
-        <button class="popmenu-item" @click="onOpen">
-          <Icon name="eye" :size="15" /> {{ item.isFolder ? '打开文件夹' : '打开预览' }}
-        </button>
-        <button class="popmenu-item" @click="onStar">
-          <Icon name="star" :size="15" /> {{ isStarred ? '取消收藏' : '收藏' }}
-        </button>
-        <template v-if="!item.isFolder">
-          <button class="popmenu-item" @click="emitAndClose('download', item)">
-            <Icon name="download" :size="15" /> 下载
+      <!-- Teleport 到应用窗口：避开 .view 的 overflow 裁剪，定位与边界都以窗口为准 -->
+      <Teleport to=".app-window">
+        <div v-if="menuOpen" ref="menuPanel" class="popmenu row-menu" :style="menuStyle">
+          <button class="popmenu-item" @click="onOpen">
+            <Icon name="eye" :size="15" /> {{ item.isFolder ? '打开文件夹' : '打开预览' }}
           </button>
-          <button class="popmenu-item" @click="emitAndClose('share', item)">
-            <Icon name="share" :size="15" /> 分享
+          <button class="popmenu-item" @click="onStar">
+            <Icon name="star" :size="15" /> {{ isStarred ? '取消收藏' : '收藏' }}
           </button>
-        </template>
-        <button class="popmenu-item" @click="emitAndClose('rename', item)">
-          <Icon name="pencil" :size="15" /> 重命名
-        </button>
-        <button class="popmenu-item" @click="emitAndClose('move', item)">
-          <Icon name="folder" :size="15" /> 移动到…
-        </button>
-        <div class="popmenu-sep" />
-        <button class="popmenu-item danger" @click="emitAndClose('delete', item)">
-          <Icon name="trash" :size="15" /> 删除
-        </button>
-      </div>
+          <template v-if="!item.isFolder">
+            <button class="popmenu-item" @click="emitAndClose('download', item)">
+              <Icon name="download" :size="15" /> 下载
+            </button>
+            <button class="popmenu-item" @click="emitAndClose('share', item)">
+              <Icon name="share" :size="15" /> 分享
+            </button>
+          </template>
+          <button class="popmenu-item" @click="emitAndClose('rename', item)">
+            <Icon name="pencil" :size="15" /> 重命名
+          </button>
+          <button class="popmenu-item" @click="emitAndClose('move', item)">
+            <Icon name="folder" :size="15" /> 移动到…
+          </button>
+          <div class="popmenu-sep" />
+          <button class="popmenu-item danger" @click="emitAndClose('delete', item)">
+            <Icon name="trash" :size="15" /> 删除
+          </button>
+        </div>
+      </Teleport>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import Icon from '../Icon.vue'
 import { useFileStore, getTypeMeta, formatBytes } from '../../services/fileStore.js'
+import { usePopover } from '../../composables/usePopover.js'
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -63,11 +72,20 @@ const props = defineProps({
 const emit = defineEmits(['preview', 'open-folder', 'star', 'rename', 'move', 'delete', 'download', 'share'])
 
 const { childrenOf } = useFileStore()
-const menuOpen = ref(false)
 const meta = computed(() => getTypeMeta(props.item))
 const isStarred = computed(() =>
   props.starred !== undefined ? props.starred : Boolean(props.item.starred)
 )
+
+/* 更多操作浮层：fixed 定位 + 捕获阶段 pointerdown 判外部点击 + Escape 走浮层栈 */
+const {
+  open: menuOpen,
+  style: menuStyle,
+  triggerEl: menuTrigger,
+  panelEl: menuPanel,
+  toggle: toggleMenu,
+  close: closeMenu,
+} = usePopover({ placement: 'bottom-end' })
 
 const count = computed(() => {
   if (!props.item.isFolder) return 0
@@ -81,7 +99,7 @@ const metaText = computed(() => {
 })
 
 function onRowClick() {
-  menuOpen.value = false
+  closeMenu()
   if (props.item.isFolder) emit('open-folder', props.item)
   else emit('preview', props.item)
 }
@@ -89,11 +107,11 @@ function onOpen() {
   onRowClick()
 }
 function onStar() {
-  menuOpen.value = false
+  closeMenu()
   emit('star', props.item.id)
 }
 function emitAndClose(evt, payload) {
-  menuOpen.value = false
+  closeMenu()
   emit(evt, payload)
 }
 </script>
@@ -179,13 +197,6 @@ function emitAndClose(evt, payload) {
   flex: none;
 }
 .row-menu {
-  right: 0;
-  top: 32px;
   min-width: 156px;
-}
-.menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 59;
 }
 </style>

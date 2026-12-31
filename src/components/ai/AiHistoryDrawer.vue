@@ -1,9 +1,9 @@
 <template>
   <div class="layer">
     <div class="overlay-mask" @click="$emit('close')" />
-    <aside class="drawer history-drawer">
-      <header class="drawer-head">
-        <button class="icon-btn" title="关闭" @click="$emit('close')">
+    <aside ref="drawerEl" class="drawer history-drawer" :style="dragStyle">
+      <header class="drawer-head" @pointerdown="drag.onPointerDown">
+        <button class="icon-btn" title="关闭" aria-label="关闭" @click="$emit('close')">
           <Icon name="x" :size="18" />
         </button>
         <div class="dh-title">
@@ -21,7 +21,7 @@
             <Icon name="trash" :size="12" />
             <span>{{ confirmingClear ? '确认清空' : '清空' }}</span>
           </button>
-          <button class="icon-btn" title="新对话" @click="$emit('new-chat')">
+          <button class="icon-btn" title="新对话" aria-label="新对话" @click="$emit('new-chat')">
             <Icon name="plus-square" :size="18" />
           </button>
         </div>
@@ -33,7 +33,7 @@
           :key="item.id"
           class="history-item card"
           :class="{ active: item.id === currentId }"
-          :style="{ animationDelay: Math.min(idx, 10) * 0.04 + 's' }"
+          :style="{ animationDelay: staggerDelay(idx) }"
           @click="$emit('select', item)"
         >
           <div class="hi-icon"><Icon name="message" :size="17" /></div>
@@ -63,9 +63,12 @@
 </template>
 
 <script setup>
-import { ref, onUnmounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import Icon from '../Icon.vue'
 import { formatConvTime } from '../../composables/useAiChat.js'
+import { registerOverlay, unregisterOverlay } from '../../composables/useOverlay.js'
+import { useSheetDrag } from '../../composables/useSheetDrag.js'
+import { staggerDelay } from '../../utils/stagger.js'
 
 defineProps({
   items: { type: Array, default: () => [] },
@@ -74,7 +77,28 @@ defineProps({
 const emit = defineEmits(['close', 'select', 'delete', 'new-chat', 'clear'])
 
 const confirmingClear = ref(false)
+const drawerEl = ref(null)
 let clearTimer = null
+
+const OVERLAY_ID = 'ai-history-drawer'
+
+/* 向右拖拽关闭（抽屉贴右侧，向左拖为关闭方向） */
+const drag = useSheetDrag({ onClose: () => emit('close') })
+// 注意：必须提到顶层，模板才会自动解包 computed ref；
+// 直接写 :style="drag.style" 传的是 ref 对象，内联 transform 不会生效
+const dragStyle = drag.style
+
+onMounted(() => {
+  registerOverlay({
+    id: OVERLAY_ID,
+    close: () => emit('close'),
+    el: drawerEl.value,
+    // 背景是 AI 页的 .view 滚动容器，打开抽屉时锁住，关闭后还原原值
+    lockScroll: drawerEl.value?.closest('.view') || null,
+  })
+})
+
+onBeforeUnmount(() => unregisterOverlay(OVERLAY_ID))
 
 function timeLabel(item) {
   if (item.updatedAt) return formatConvTime(item.updatedAt)

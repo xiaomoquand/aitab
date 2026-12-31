@@ -361,6 +361,7 @@ import {
   formatBytes,
 } from '../services/fileStore.js'
 import { useToast } from '../composables/useToast.js'
+import { registerOverlay, unregisterOverlay } from '../composables/useOverlay.js'
 
 const {
   items,
@@ -809,11 +810,21 @@ watch(items, () => {
   }
 })
 
-function onWindowKeydown(e) {
-  if (e.key !== 'Escape' || !activeModal.value) return
-  e.stopPropagation()
-  closeModal()
-}
+/* 弹窗走浮层栈：Escape 只关最上层；焦点进入弹窗，关闭后回到触发元素 */
+const MODAL_OVERLAY_ID = 'file-modal'
+watch(activeModal, async (modal) => {
+  if (modal) {
+    await nextTick()
+    registerOverlay({
+      id: MODAL_OVERLAY_ID,
+      close: closeModal,
+      el: document.querySelector('.file-modal'),
+    })
+  } else {
+    unregisterOverlay(MODAL_OVERLAY_ID)
+  }
+})
+onUnmounted(() => unregisterOverlay(MODAL_OVERLAY_ID))
 
 /* ---------- 组件库接入：展开工具条 / 悬浮按钮 ---------- */
 const toolbarPatches = [
@@ -903,12 +914,10 @@ function onFabReady(root) {
 }
 
 onMounted(async () => {
-  window.addEventListener('keydown', onWindowKeydown, true)
   await init()
 })
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', onWindowKeydown, true)
   revokeAllUrls()
 })
 </script>

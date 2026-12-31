@@ -105,7 +105,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import MotionComp from './motion/MotionComp.vue'
 import ToastStack from './components/ToastStack.vue'
 import HomeView from './views/HomeView.vue'
@@ -122,6 +122,7 @@ import { useTimer, onTimerFinish } from './composables/useTimer.js'
 import { useSettings } from './composables/useSettings.js'
 import { requestTool } from './composables/useToolIntent.js'
 import { registerAppBridge } from './services/toolBus.js'
+import { registerOverlay, unregisterOverlay } from './composables/useOverlay.js'
 
 const { toast } = useToast()
 const { settings, isAiConfigured, currentPreset } = useSettings()
@@ -297,9 +298,20 @@ const statusTitle = computed(() =>
     : '未配置 API Key，当前使用内置本地智能引擎（可直接点名、计时、控屏）。在设置中填入 Key 即可接入在线大模型。',
 )
 
-function onKeydown(e) {
-  if (e.key === 'Escape' && confirmOpen.value) confirmOpen.value = false
-}
+/* 关闭确认弹窗走浮层栈：Escape 只关最上层 */
+const CONFIRM_OVERLAY_ID = 'app-confirm-close'
+watch(confirmOpen, async (open) => {
+  if (open) {
+    await nextTick()
+    registerOverlay({
+      id: CONFIRM_OVERLAY_ID,
+      close: () => { confirmOpen.value = false },
+      el: document.querySelector('.modal.confirm'),
+    })
+  } else {
+    unregisterOverlay(CONFIRM_OVERLAY_ID)
+  }
+})
 
 /* 计时结束大屏提醒 */
 const timerAlertOpen = ref(false)
@@ -344,7 +356,6 @@ onMounted(() => {
   applyTheme()
   syncDayNight()
   window.addEventListener('resize', onResize)
-  window.addEventListener('keydown', onKeydown)
   clockT = setInterval(() => { nowTick.value = new Date() }, 1000)
   unsubTimerFinish = onTimerFinish(onTimerFinishAlert)
 })
@@ -352,7 +363,7 @@ onUnmounted(() => {
   mql.removeEventListener?.('change', applyTheme)
   mql.removeEventListener?.('change', syncDayNight)
   window.removeEventListener('resize', onResize)
-  window.removeEventListener('keydown', onKeydown)
+  unregisterOverlay(CONFIRM_OVERLAY_ID)
   clearInterval(clockT)
   clearTimeout(timerAlertTimer)
   unsubTimerFinish && unsubTimerFinish()
