@@ -41,8 +41,8 @@
       >
         <WidgetEditBar
           v-if="editMode"
-          :index="visibleIndex('countdown')"
-          :total="visibleCount"
+          :can-left="canMoveWidget('countdown', -1)"
+          :can-right="canMoveWidget('countdown', 1)"
           @move="moveWidget('countdown', $event)"
           @hide="hideWidget('countdown')"
         />
@@ -82,8 +82,8 @@
       >
         <WidgetEditBar
           v-if="editMode"
-          :index="visibleIndex('weather')"
-          :total="visibleCount"
+          :can-left="canMoveWidget('weather', -1)"
+          :can-right="canMoveWidget('weather', 1)"
           @move="moveWidget('weather', $event)"
           @hide="hideWidget('weather')"
         />
@@ -261,6 +261,8 @@ const {
 /* ============================================================
    主页组件自定义布局
    - 网格：6 列 × 固定行高，卡片以 列 × 行 占格
+   - 每张卡片有固定的列/行起点（pos），调整尺寸、隐藏、显示都只动自己，
+     其他卡片留在原位，不会自动补位或被挤走
    - 小组件尺寸可调（2/3/4/6 列 × 1/2/3 行；6 列为整行，排除 5 列留空）
    - 持久化到 localStorage（v5：6 列网格；旧 5 列网格的列号口径不同，换键重置为新默认）
    ============================================================ */
@@ -269,8 +271,8 @@ const GRID_COLS = 6
 const ALLOWED_COLS = [2, 3, 4, 6]
 const ALLOWED_ROWS = [1, 2, 3]
 const WIDGET_REG = {
-  countdown: { title: '日期倒计时', icon: 'hourglass', cols: 3, rows: 1 },
-  weather: { title: '天气', icon: 'cloud-sun', cols: 3, rows: 2 },
+  countdown: { title: '日期倒计时', icon: 'hourglass', cols: 3, rows: 1, x: 0, y: 0 },
+  weather: { title: '天气', icon: 'cloud-sun', cols: 3, rows: 2, x: 3, y: 0 },
 }
 const DEFAULT_ORDER = ['countdown', 'weather']
 
@@ -285,8 +287,36 @@ function snapAllowed(v, allowed) {
   return best
 }
 
+/* 两个矩形（x/y 为 0 起列/行起点）是否相交 */
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.cols && a.x + a.cols > b.x && a.y < b.y + b.rows && a.y + a.rows > b.y
+}
+/* placed：{ id: { x, y, cols, rows } }，判断 spot 是否与已放置卡片不冲突 */
+function spotFree(spot, ignoreId, placed) {
+  for (const id of Object.keys(placed)) {
+    if (id === ignoreId) continue
+    if (rectsOverlap(spot, placed[id])) return false
+  }
+  return true
+}
+/* 从左上往右下扫描最近的空位（只在初始化迁移 / 恢复显示时用，平时卡位固定） */
+function findFreeSpot(id, cols, rows, placed) {
+  let maxY = 12
+  for (const id2 of Object.keys(placed)) {
+    const p = placed[id2]
+    if (p.y + p.rows + rows + 1 > maxY) maxY = p.y + p.rows + rows + 1
+  }
+  for (let y = 0; y < maxY; y++) {
+    for (let x = 0; x + cols <= GRID_COLS; x++) {
+      const spot = { x, y, cols, rows }
+      if (spotFree(spot, id, placed)) return { x, y }
+    }
+  }
+  return { x: 0, y: maxY }
+}
+
 function loadLayout() {
-  const fallback = { order: [...DEFAULT_ORDER], cols: {}, rows: {}, hidden: [] }
+  const fallback = { order: [...DEFAULT_ORDER], cols: {}, rows: {}, pos: {}, hidden: [] }
   try {
     const raw = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null')
     if (!raw || !Array.isArray(raw.order)) return fallback
@@ -307,7 +337,36 @@ function loadLayout() {
       const r = Number(raw.rows?.[id])
       rows[id] = Number.isFinite(r) ? snapAllowed(Math.round(r), ALLOWED_ROWS) : reg.rows
     }
-    return { order, cols, rows, hidden }
+    // 固定卡位：优先沿用已保存的 pos；旧版无 pos（或位置越界 / 与已在位的卡重叠）时，
+    // 先试注册表默认位，仍不行就一次性找最近空位安置——之后不再自动补位
+    const pos = {}
+    const placed = {}
+    for (const id of order) {
+      const reg = WIDGET_REG[id]
+      const c = cols[id]
+      const r = rows[id]
+      const hide = hidden.includes(id)
+      let p = null
+      const saved = raw.pos && raw.pos[id]
+      if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
+        const cand = {
+          x: clamp(Math.round(Number(saved.x)), 0, GRID_COLS - c),
+          y: Math.max(0, Math.round(Number(saved.y))),
+        }
+        if (hide || spotFree({ ...cand, cols: c, rows: r }, id, placed)) p = cand
+      }
+      if (!p) {
+        const cand = { x: reg.x, y: reg.y }
+        if (cand.x + c <= GRID_COLS && (hide || spotFree({ ...cand, cols: c, rows: r }, id, placed))) {
+          p = cand
+        } else {
+          p = findFreeSpot(id, c, r, placed)
+        }
+      }
+      pos[id] = p
+      if (!hide) placed[id] = { x: p.x, y: p.y, cols: c, rows: r }
+    }
+    return { order, cols, rows, pos, hidden }
   } catch {
     return fallback
   }
@@ -324,7 +383,13 @@ function saveLayout() {
   try {
     localStorage.setItem(
       LAYOUT_KEY,
-      JSON.stringify({ order: layout.order, cols: layout.cols, rows: layout.rows, hidden: layout.hidden }),
+      JSON.stringify({
+        order: layout.order,
+        cols: layout.cols,
+        rows: layout.rows,
+        pos: layout.pos,
+        hidden: layout.hidden,
+      }),
     )
   } catch {}
 }
@@ -349,7 +414,6 @@ function exitEdit() {
 const visibleOrder = computed(() =>
   layout.order.filter((id) => !layout.hidden.includes(id) && (id !== 'countdown' || dateCountdown.showOnHome)),
 )
-const visibleCount = computed(() => visibleOrder.value.length)
 const hiddenWidgets = computed(() =>
   layout.hidden.filter((id) => WIDGET_REG[id] && (id !== 'countdown' || dateCountdown.showOnHome)),
 )
@@ -382,12 +446,28 @@ function currentCols(id) {
 function currentRows(id) {
   return layout.rows[id] || WIDGET_REG[id].rows
 }
+/* 卡片固定的列/行起点（0 起）。显式定位后，其他卡片尺寸或显隐变化不会让它补位 */
+function currentPos(id) {
+  const p = layout.pos[id]
+  if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return p
+  return { x: WIDGET_REG[id].x, y: WIDGET_REG[id].y }
+}
+/* 已显示卡片占位表：{ id: { x, y, cols, rows } } */
+function placedMap(exceptId) {
+  const placed = {}
+  for (const id of visibleOrder.value) {
+    if (id === exceptId) continue
+    const p = currentPos(id)
+    placed[id] = { x: p.x, y: p.y, cols: currentCols(id), rows: currentRows(id) }
+  }
+  return placed
+}
 function widgetStyle(id) {
   const idx = visibleIndex(id)
+  const p = currentPos(id)
   return {
-    order: idx < 0 ? 0 : idx,
-    gridColumn: `span ${currentCols(id)}`,
-    gridRow: `span ${currentRows(id)}`,
+    gridColumn: `${p.x + 1} / span ${currentCols(id)}`,
+    gridRow: `${p.y + 1} / span ${currentRows(id)}`,
     animationDelay: `${0.04 + Math.max(0, idx) * 0.05}s`,
   }
 }
@@ -408,12 +488,34 @@ function showWidget(id) {
   layout.hidden = layout.hidden.filter((x) => x !== id)
   if (id === 'countdown') dateCountdown.showOnHome = true
   if (!layout.order.includes(id)) layout.order.push(id)
+  // 原位置若已被其他卡片占用，给恢复的卡片另找空位；已有卡片一律不动
+  const cols = currentCols(id)
+  const rows = currentRows(id)
+  const p = currentPos(id)
+  const placed = placedMap(id)
+  const spot = { x: p.x, y: p.y, cols, rows }
+  if (p.x + cols > GRID_COLS || !spotFree(spot, id, placed)) {
+    layout.pos[id] = findFreeSpot(id, cols, rows, placed)
+  }
 }
-function moveWidget() {}
+/* 手动左右挪一格（编辑条按钮）：只动自己，不挪其他卡片；目标被占或越界则不动 */
+function canMoveWidget(id, dir) {
+  const cols = currentCols(id)
+  const p = currentPos(id)
+  const nx = p.x + dir
+  if (nx < 0 || nx + cols > GRID_COLS) return false
+  return spotFree({ x: nx, y: p.y, cols, rows: currentRows(id) }, id, placedMap(id))
+}
+function moveWidget(id, dir) {
+  if (!canMoveWidget(id, dir)) return
+  const p = currentPos(id)
+  layout.pos[id] = { x: p.x + dir, y: p.y }
+}
 function resetLayout() {
   layout.order = [...DEFAULT_ORDER]
   layout.cols = {}
   layout.rows = {}
+  layout.pos = {}
   layout.hidden = []
   dateCountdown.showOnHome = true
   toast('主页布局已恢复默认')
@@ -436,6 +538,7 @@ function onResizeStart(e, id) {
   const startY = e.clientY
   const startCols = currentCols(id)
   const startRows = currentRows(id)
+  const fixedPos = { ...currentPos(id) }
   resizingId.value = id
   draggingId.value = null
   dragOverId.value = null
@@ -443,10 +546,32 @@ function onResizeStart(e, id) {
   function onMove(ev) {
     const dx = (ev.clientX - startX) / scale
     const dy = (ev.clientY - startY) / scale
-    const nextCols = snapAllowed(startCols + Math.round(dx / (colW + gap)), ALLOWED_COLS)
-    const nextRows = clamp(startRows + Math.round(dy / (rowH + rowGap)), ALLOWED_ROWS[0], ALLOWED_ROWS[ALLOWED_ROWS.length - 1])
-    if (layout.cols[id] !== nextCols) layout.cols[id] = nextCols
-    if (layout.rows[id] !== nextRows) layout.rows[id] = nextRows
+    const wantCols = snapAllowed(startCols + Math.round(dx / (colW + gap)), ALLOWED_COLS)
+    const wantRows = clamp(
+      startRows + Math.round(dy / (rowH + rowGap)),
+      ALLOWED_ROWS[0],
+      ALLOWED_ROWS[ALLOWED_ROWS.length - 1],
+    )
+    // 卡片位置固定不动：尺寸只向右/下扩展，遇到网格边界或相邻卡片就停在能放下的最大档位，
+    // 不会推开、压缩或让其他卡片补位
+    const placed = placedMap(id)
+    const colsDesc = ALLOWED_COLS.filter((c) => c <= wantCols).sort((a, b) => b - a)
+    const rowsDesc = ALLOWED_ROWS.filter((r) => r <= wantRows).sort((a, b) => b - a)
+    let fit = null
+    for (const c of colsDesc) {
+      if (fixedPos.x + c > GRID_COLS) continue
+      for (const r of rowsDesc) {
+        const spot = { x: fixedPos.x, y: fixedPos.y, cols: c, rows: r }
+        if (spotFree(spot, id, placed)) {
+          fit = { cols: c, rows: r }
+          break
+        }
+      }
+      if (fit) break
+    }
+    if (!fit) fit = { cols: currentCols(id), rows: currentRows(id) }
+    if (layout.cols[id] !== fit.cols) layout.cols[id] = fit.cols
+    if (layout.rows[id] !== fit.rows) layout.rows[id] = fit.rows
   }
   function onUp() {
     resizingId.value = null

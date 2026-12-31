@@ -4,7 +4,7 @@
       class="we-btn"
       title="向左移动"
       aria-label="向左移动"
-      :disabled="index <= 0"
+      :disabled="!canLeft"
       @click.stop="$emit('move', -1)"
     >
       <Icon name="chevron-left" :size="13" :stroke="2.4" />
@@ -13,7 +13,7 @@
       class="we-btn"
       title="向右移动"
       aria-label="向右移动"
-      :disabled="index >= total - 1"
+      :disabled="!canRight"
       @click.stop="$emit('move', 1)"
     >
       <Icon name="chevron-right" :size="13" :stroke="2.4" />
@@ -28,8 +28,8 @@
 import Icon from './Icon.vue'
 
 defineProps({
-  index: { type: Number, default: 0 },
-  total: { type: Number, default: 1 },
+  canLeft: { type: Boolean, default: false },
+  canRight: { type: Boolean, default: false },
 })
 defineEmits(['move', 'hide'])
 </script>
