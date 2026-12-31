@@ -1,22 +1,24 @@
 <template>
   <div class="view ai-view">
     <!-- 顶部 -->
-    <header class="ai-head rise">
-      <div>
-        <h2 class="page-title">AI 问答助手</h2>
+    <header class="ai-head">
+      <div class="page-head">
+        <BlurText class="page-title" tag="h2" text="AI 问答助手" />
         <p class="page-sub">学习答疑 · 备课助手 · 班级事务</p>
       </div>
       <div class="head-actions">
         <span v-if="generating" class="gen-badge head-gen" title="切到其他页面也会继续在后台生成">
           <i class="gen-pulse" /> 生成中
         </span>
-        <button class="round-btn history-btn" title="历史对话" @click="historyOpen = true">
-          <Icon name="clock" :size="19" />
+        <span class="history-wrap">
+          <UiIconButton label="历史对话" @click="historyOpen = true">
+            <Icon name="clock" :size="19" />
+          </UiIconButton>
           <span v-if="conversations.length" class="h-count">{{ conversations.length > 99 ? '99+' : conversations.length }}</span>
-        </button>
-        <button class="round-btn" title="新对话" @click="handleNewChat">
+        </span>
+        <UiIconButton label="新对话" @click="handleNewChat">
           <Icon name="plus-square" :size="19" />
-        </button>
+        </UiIconButton>
       </div>
     </header>
 
@@ -45,7 +47,7 @@
       <div v-else class="msg-list">
         <template v-for="(m, i) in messages" :key="m.id || i">
           <!-- 用户消息 -->
-          <div v-if="m.role === 'user'" class="msg user-msg">
+          <motion.div v-if="m.role === 'user'" class="msg user-msg" v-bind="variants.rise">
             <div class="bubble user-bubble">
               <div v-if="m.attachments && m.attachments.length" class="u-atts">
                 <template v-for="(a, ai) in m.attachments" :key="ai">
@@ -58,10 +60,10 @@
               </div>
               <div v-if="m.text" class="user-text">{{ m.text }}</div>
             </div>
-          </div>
+          </motion.div>
 
           <!-- AI 消息 -->
-          <div v-else class="msg ai-msg">
+          <motion.div v-else class="msg ai-msg" v-bind="variants.rise">
             <AiAvatar class="msg-ai-avatar" :size="32" />
             <div class="ai-content">
               <!-- 工具执行卡片 -->
@@ -98,33 +100,34 @@
                 </div>
                 <p class="err-msg">{{ m.error }}</p>
                 <div class="err-actions">
-                  <button class="err-btn settings-btn" @click="goAiSettings">
-                    <Icon name="gear" :size="13" /> 检查 AI 接口设置
-                  </button>
-                  <button class="err-btn local-btn" :disabled="generating" @click="handleRegenerate(i, true)">
-                    <Icon name="refresh" :size="13" /> 用本地模式重试
-                  </button>
+                  <UiButton size="sm" variant="secondary" @click="goAiSettings">
+                    <template #icon><Icon name="gear" :size="13" /></template>
+                    检查 AI 接口设置
+                  </UiButton>
+                  <UiButton size="sm" variant="secondary" :disabled="generating" @click="handleRegenerate(i, true)">
+                    <template #icon><Icon name="refresh" :size="13" /></template>
+                    用本地模式重试
+                  </UiButton>
                 </div>
               </div>
 
               <!-- 操作栏 -->
               <div v-if="!m.loading" class="msg-actions">
-                <button v-if="m.text" title="复制" aria-label="复制" @click="copyMsg(m.text)"><Icon name="copy" :size="14" /></button>
-                <button
+                <UiIconButton v-if="m.text" label="复制" @click="copyMsg(m.text)"><Icon name="copy" :size="14" /></UiIconButton>
+                <UiIconButton
                   v-if="m.text"
-                  :title="speakingKey === (m.id || i) ? '停止朗读' : '语音朗读'"
-                  :aria-label="speakingKey === (m.id || i) ? '停止朗读' : '语音朗读'"
+                  :label="speakingKey === (m.id || i) ? '停止朗读' : '语音朗读'"
                   :class="{ on: speakingKey === (m.id || i) }"
                   @click="toggleSpeak(m, i)"
                 >
                   <Icon :name="speakingKey === (m.id || i) ? 'volume-off' : 'volume'" :size="14" />
-                </button>
-                <button title="有帮助" aria-label="有帮助" :class="{ on: m.liked }" @click="rate(m, 'liked')"><Icon name="thumb-up" :size="14" /></button>
-                <button title="不准确" aria-label="不准确" :class="{ on: m.disliked }" @click="rate(m, 'disliked')"><Icon name="thumb-down" :size="14" /></button>
-                <button title="重新生成" aria-label="重新生成" :disabled="generating" :class="{ dim: generating }" @click="handleRegenerate(i, false)"><Icon name="refresh" :size="14" /></button>
+                </UiIconButton>
+                <UiIconButton label="有帮助" :class="{ on: m.liked }" @click="rate(m, 'liked')"><Icon name="thumb-up" :size="14" /></UiIconButton>
+                <UiIconButton label="不准确" :class="{ on: m.disliked }" @click="rate(m, 'disliked')"><Icon name="thumb-down" :size="14" /></UiIconButton>
+                <UiIconButton label="重新生成" :disabled="generating" :class="{ dim: generating }" @click="handleRegenerate(i, false)"><Icon name="refresh" :size="14" /></UiIconButton>
               </div>
             </div>
-          </div>
+          </motion.div>
         </template>
       </div>
     </div>
@@ -156,81 +159,83 @@
         >
           <template #leading>
             <div class="gi-plus">
-              <button
-                type="button"
-                class="gi-inline-btn plus-btn"
-                :class="{ open: plusOpen }"
-                title="添加图片或文件"
-                @click="togglePlusMenu"
-              >
-                <Icon name="plus" :size="18" />
-              </button>
-              <div v-if="plusOpen" class="menu-backdrop" @click="plusOpen = false" />
-              <div v-if="plusOpen" class="popmenu plus-menu">
-                <button class="popmenu-item" @click="triggerPicker('camera')"><Icon name="camera" :size="16" /> 拍照</button>
-                <button class="popmenu-item" @click="triggerPicker('album')"><Icon name="image" :size="16" /> 相册 / 图片</button>
-                <button class="popmenu-item" @click="triggerPicker('file')"><Icon name="paperclip" :size="16" /> 文件</button>
-              </div>
+              <UiPopover :open="plusOpen" side="top" align="start" overlay-id="ai-plus" @update:open="onPlusOpen">
+                <template #trigger>
+                  <button
+                    type="button"
+                    class="gi-inline-btn plus-btn"
+                    :class="{ open: plusOpen }"
+                    title="添加图片或文件"
+                  >
+                    <Icon name="plus" :size="18" />
+                  </button>
+                </template>
+                <button class="ui-menu-item" @click="triggerPicker('camera')"><Icon name="camera" :size="16" /> 拍照</button>
+                <button class="ui-menu-item" @click="triggerPicker('album')"><Icon name="image" :size="16" /> 相册 / 图片</button>
+                <button class="ui-menu-item" @click="triggerPicker('file')"><Icon name="paperclip" :size="16" /> 文件</button>
+              </UiPopover>
             </div>
           </template>
 
           <template #trailing>
             <div class="gi-effort">
-              <button
-                type="button"
-                class="gi-effort-btn"
-                :class="{ open: effortOpen }"
-                :title="`模型：${currentModelName} · 思考档位：${effortMeta.name}`"
-                @click="toggleEffortMenu"
-              >
-                <Icon name="lightbulb" :size="12" />
-                <em :style="{ color: effortMeta.color }">{{ effortMeta.name }}</em>
-                <Icon name="chevron-down" :size="11" />
-              </button>
-              <div v-if="effortOpen" class="menu-backdrop" @click="effortOpen = false" />
-              <div v-if="effortOpen" class="popmenu effort-pop">
-                <div class="eff-cap">
-                  <span class="menu-caption" style="padding: 0">模型与思考档位（当前 {{ effortLevels.length }} 档）</span>
-                  <button class="eff-manage" @click="goAiSettings">管理模型…</button>
-                </div>
+              <UiPopover :open="effortOpen" side="top" align="end" overlay-id="ai-effort" @update:open="onEffortOpen">
+                <template #trigger>
+                  <button
+                    type="button"
+                    class="gi-effort-btn"
+                    :class="{ open: effortOpen }"
+                    :title="`模型：${currentModelName} · 思考档位：${effortMeta.name}`"
+                  >
+                    <Icon name="lightbulb" :size="12" />
+                    <em :style="{ color: effortMeta.color }">{{ effortMeta.name }}</em>
+                    <Icon name="chevron-down" :size="11" />
+                  </button>
+                </template>
+                <div class="effort-pop">
+                  <div class="eff-cap">
+                    <span class="eff-cap-title">模型与思考档位（当前 {{ effortLevels.length }} 档）</span>
+                    <UiButton size="sm" variant="plain" class="eff-manage" @click="goAiSettings">管理模型…</UiButton>
+                  </div>
 
-                <div class="eff-section">
-                  <div class="eff-label">选择模型</div>
-                  <div class="eff-models">
-                    <button
-                      v-for="m in modelOptions"
-                      :key="m.id"
-                      type="button"
-                      class="eff-model-chip"
-                      :class="{ selected: settings.ai.model === m.id }"
-                      @click="selectModelInline(m)"
-                    >
-                      <span class="eff-model-name">{{ m.name }}</span>
-                      <span v-if="m.badge" class="model-badge" :class="badgeClass(m)">{{ m.badge }}</span>
-                      <span class="eff-model-tier" :title="`上游可用思考档位：${effortTierCount(m)} 档`">{{ effortTierCount(m) }}档</span>
-                      <Icon v-if="settings.ai.model === m.id" name="check" :size="12" color="var(--accent)" />
-                    </button>
-                    <div v-if="!modelOptions.length" class="menu-empty" style="padding: 4px 2px">暂无预设模型，请到设置中配置</div>
+                  <div class="eff-section">
+                    <div class="eff-label">选择模型</div>
+                    <div class="eff-models">
+                      <button
+                        v-for="m in modelOptions"
+                        :key="m.id"
+                        type="button"
+                        class="eff-model-chip"
+                        :class="{ selected: settings.ai.model === m.id }"
+                        @click="selectModelInline(m)"
+                      >
+                        <span class="eff-model-name">{{ m.name }}</span>
+                        <span v-if="m.badge" class="model-badge" :class="badgeClass(m)">{{ m.badge }}</span>
+                        <span class="eff-model-tier" :title="`上游可用思考档位：${effortTierCount(m)} 档`">{{ effortTierCount(m) }}档</span>
+                        <Icon v-if="settings.ai.model === m.id" name="check" :size="12" color="var(--accent)" />
+                      </button>
+                      <div v-if="!modelOptions.length" class="menu-empty">暂无预设模型，请到设置中配置</div>
+                    </div>
+                  </div>
+
+                  <div class="eff-sep" />
+
+                  <div class="eff-section">
+                    <div class="eff-label eff-label-row">
+                      <span>思考档位</span>
+                      <b class="eff-value" :style="{ color: effortMeta.color }">{{ effortMeta.name }}</b>
+                    </div>
+                    <ThinkingSlider v-if="effortLevels.length > 1" v-model="settings.ai.effort" :levels="effortLevels" />
+                    <p v-else class="effort-single">该模型仅提供固定档位「{{ effortMeta.name }}」，无需调节。</p>
                   </div>
                 </div>
-
-                <div class="eff-sep" />
-
-                <div class="eff-section">
-                  <div class="eff-label eff-label-row">
-                    <span>思考档位</span>
-                    <b class="eff-value" :style="{ color: effortMeta.color }">{{ effortMeta.name }}</b>
-                  </div>
-                  <ThinkingSlider v-if="effortLevels.length > 1" v-model="settings.ai.effort" :levels="effortLevels" />
-                  <p v-else class="effort-single">该模型仅提供固定档位「{{ effortMeta.name }}」，无需调节。</p>
-                </div>
-              </div>
+              </UiPopover>
             </div>
           </template>
         </GlowInput>
 
         <button
-          class="round-btn mic-btn"
+          class="mic-btn"
           :class="{ listening }"
           :title="listening ? '停止语音输入' : '语音输入'"
           @click="toggleVoice"
@@ -269,6 +274,12 @@ function loadMammoth() {
 }
 import Icon from '../components/Icon.vue'
 import MotionComp from '../motion/MotionComp.vue'
+import { motion } from 'motion-v'
+import { variants } from '../animation/presets.js'
+import BlurText from '../components/ui/BlurText.vue'
+import UiButton from '../components/ui/UiButton.vue'
+import UiIconButton from '../components/ui/UiIconButton.vue'
+import UiPopover from '../components/ui/UiPopover.vue'
 import AiAvatar from '../components/AiAvatar.vue'
 import GlowInput from '../components/GlowInput.vue'
 import ThinkingSlider from '../components/ThinkingSlider.vue'
@@ -402,13 +413,14 @@ function badgeClass(m) {
   return ''
 }
 
-function toggleEffortMenu() {
-  effortOpen.value = !effortOpen.value
-  plusOpen.value = false
+/* 两个弹层互斥：打开一个时收起另一个（关闭动作由各自的气泡面板统一处理） */
+function onEffortOpen(v) {
+  effortOpen.value = v
+  if (v) plusOpen.value = false
 }
-function togglePlusMenu() {
-  plusOpen.value = !plusOpen.value
-  effortOpen.value = false
+function onPlusOpen(v) {
+  plusOpen.value = v
+  if (v) effortOpen.value = false
 }
 
 function selectModelInline(m) {
@@ -774,69 +786,47 @@ function handleClearHistory() {
 </script>
 
 <style scoped>
-.ai-view {
-  padding-bottom: 12px;
-  overflow-x: hidden;
-}
+/* ---------- 顶部：BlurText 页头 + 图标按钮 ---------- */
 .ai-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: var(--g3);
   flex: none;
+  margin-bottom: var(--g4);
+}
+.ai-head .page-head {
+  margin-bottom: 0;
+  min-width: 0;
 }
 .head-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-.gen-badge.head-gen {
-  margin-left: 0;
-  margin-right: 2px;
-}
-.round-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--inset);
-  color: var(--text-1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
+  gap: var(--g2);
   flex: none;
 }
-.round-btn:hover {
-  filter: brightness(0.96);
-  transform: translateY(-1px);
+.head-actions .ui-iconbtn {
+  --s: var(--ctl-lg);
+  border-radius: var(--r-xl);
+  background: var(--fill-1);
+  color: var(--text-1);
 }
-.round-btn:active { transform: scale(var(--press-scale)); }
-.history-btn { position: relative; }
-.h-count {
-  position: absolute;
-  top: -4px;
-  right: -5px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
+.head-actions .ui-iconbtn:hover {
+  background: var(--fill-2);
 }
-
 .gen-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--accent);
+  gap: var(--g1);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--accent-text);
   margin-left: auto;
+}
+.gen-badge.head-gen {
+  margin-left: 0;
+  margin-right: var(--g1);
 }
 .gen-pulse {
   width: 6px;
@@ -845,22 +835,48 @@ function handleClearHistory() {
   background: var(--accent);
   animation: blink 1.2s infinite ease-in-out;
 }
-/* 合并进流光输入框内部的 + 按钮与思考档位胶囊 */
+.history-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.h-count {
+  position: absolute;
+  top: calc(var(--g1) * -1);
+  right: calc(var(--g1) * -1);
+  min-width: var(--g4);
+  height: var(--g4);
+  padding: 0 var(--g1);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--t-caption);
+  line-height: 1;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
+  pointer-events: none;
+}
+
+/* ---------- 流光输入框内部：+ 按钮与思考档位胶囊（.ui-popper 承载菜单） ---------- */
 .gi-plus {
   position: absolute;
-  left: 9px;
+  left: var(--g2);
   top: 50%;
   transform: translateY(-50%);
   z-index: 7;
+  display: flex;
 }
 .gi-inline-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-lg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--inset);
+  background: var(--fill-1);
   color: var(--text-2);
   transition: background 0.18s ease, color 0.18s ease, transform 0.2s ease;
 }
@@ -879,18 +895,22 @@ function handleClearHistory() {
   top: 50%;
   transform: translateY(-50%);
   z-index: 7;
+  display: flex;
 }
 .gi-effort-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
+  gap: var(--g1);
+  height: var(--ctl-sm);
+  padding: 0 var(--g2);
+  border-radius: var(--r-pill);
   background: linear-gradient(135deg, rgba(77, 147, 248, 0.12), rgba(168, 85, 247, 0.16));
   border: 1px solid rgba(139, 92, 246, 0.22);
   color: #7c5cf5;
-  font: 600 var(--fs-sm)/1 var(--font-sans, system-ui);
+  font-family: var(--font-sans, system-ui);
+  font-size: var(--t-footnote);
+  line-height: 1;
+  font-weight: var(--fw-semibold);
   transition: background 0.18s ease, border-color 0.18s ease;
 }
 .gi-effort-btn:hover,
@@ -900,144 +920,139 @@ function handleClearHistory() {
 }
 .gi-effort-btn em {
   font-style: normal;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
-.gi-plus .menu-backdrop,
-.gi-effort .menu-backdrop {
-  z-index: 75;
-}
-.dock-row .gi-plus .plus-menu {
-  top: auto;
-  bottom: calc(100% + 12px);
-  left: 0;
-  min-width: 150px;
-  z-index: 80;
-}
+
+/* 模型与思考档位面板（内容在 .ui-popper 内） */
 .effort-pop {
-  top: auto;
-  bottom: calc(100% + 14px);
-  left: auto;
-  right: -6px;
-  width: 334px;
-  padding: 10px 12px 12px;
+  width: 324px;
+  padding: var(--g1) var(--g2) var(--g2);
 }
 .effort-pop .eff-cap {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 2px 8px;
+  gap: var(--g2);
+  padding-bottom: var(--g1);
+}
+.eff-cap-title {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
 }
 .eff-manage {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--accent);
-  padding: 2px 4px;
-  border-radius: 6px;
+  --_pad: var(--g2);
 }
-.eff-manage:hover { background: var(--accent-soft); }
-.eff-section { padding-top: 2px; }
+.eff-section {
+  padding-top: var(--gh);
+}
 .eff-label {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
   color: var(--text-3);
-  margin-bottom: 6px;
+  margin-bottom: var(--g2);
 }
 .eff-label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.eff-value { font-size: var(--fs-sm); font-weight: 700; }
+.eff-value {
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-bold);
+}
 .eff-models {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  max-height: 110px;
+  gap: var(--g2);
+  max-height: 112px;
   overflow-y: auto;
   overflow-x: hidden;
 }
 .eff-model-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--g1);
   max-width: 100%;
-  padding: 5px 9px;
-  border-radius: 10px;
-  background: var(--inset);
+  padding: var(--g1) var(--g2);
+  border-radius: var(--r-lg);
+  background: var(--fill-1);
   color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
   border: 1px solid transparent;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
-.eff-model-chip:hover { color: var(--text-1); }
+.eff-model-chip:hover {
+  color: var(--text-1);
+}
 .eff-model-chip.selected {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: rgba(10, 132, 255, 0.32);
 }
 .eff-model-tier {
   flex: none;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--inset);
+  padding: 0 var(--g1);
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
   color: var(--text-3);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  line-height: 1.5;
+  font-size: var(--t-caption);
+  font-weight: var(--fw-bold);
+  line-height: 1.4;
   white-space: nowrap;
 }
 .effort-single {
-  margin: 2px 0 1px;
-  font: 500 var(--fs-sm)/1.5 var(--font-sans, system-ui);
+  margin: var(--gh) 0 0;
+  font-size: var(--t-footnote);
+  line-height: 1.5;
   color: var(--text-3);
 }
 .eff-model-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 170px;
+  max-width: 168px;
 }
 .eff-model-chip .model-badge {
-  font-size: var(--fs-2xs);
-  padding: 1px 4px;
+  font-size: var(--t-caption);
+  padding: 0 var(--g1);
 }
 .eff-sep {
   height: 1px;
-  background: var(--glass-border);
-  margin: 10px 0;
-}
-.popmenu.effort-pop { z-index: 80 !important; bottom: calc(100% + 14px); top: auto; right: -6px; left: auto; }
-.menu-caption {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-3);
-  padding: 6px 11px 4px;
+  background: var(--line);
+  margin: var(--g2) 0;
 }
 .model-badge {
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--inset);
+  font-size: var(--t-caption);
+  line-height: 1.4;
+  font-weight: var(--fw-bold);
+  padding: 0 var(--g1);
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
   color: var(--text-2);
   flex: none;
 }
 .model-badge.free { background: rgba(48, 209, 88, 0.14); color: #1da447; }
 .model-badge.vision { background: rgba(191, 90, 242, 0.15); color: var(--purple); }
 .model-badge.reason { background: rgba(255, 159, 10, 0.16); color: var(--orange); }
-.menu-empty { padding: 12px 11px; font-size: var(--fs-md); color: var(--text-3); }
-.menu-backdrop { position: fixed; inset: 0; z-index: 75; }
-.popmenu.plus-menu { z-index: 80 !important; }
+.menu-empty {
+  padding: var(--g2);
+  font-size: var(--t-callout);
+  line-height: var(--lh-callout);
+  color: var(--text-3);
+}
 
-/* 对话滚动区 */
+/* ---------- 对话滚动区 ---------- */
 .chat-scroll {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  margin: 12px -6px 0;
-  padding: 0 6px;
+  margin: var(--g3) calc(var(--g1) * -1) 0;
+  padding: 0 var(--g1);
   min-height: 0;
 }
 .welcome {
@@ -1046,7 +1061,7 @@ function handleClearHistory() {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 10px 0 18px;
+  padding: var(--g2) 0 var(--g4);
 }
 
 /* 组件库接入：逐词浮现标题 / 建议气泡
@@ -1058,7 +1073,8 @@ function handleClearHistory() {
   width: 100%;
 }
 .ai-welcome-title :deep(.te-line) {
-  font-size: 22px;
+  font-size: var(--t-title1);
+  line-height: var(--lh-title1);
   min-height: 2.6em;
 }
 .ai-welcome-title :deep(.te-tabs) {
@@ -1067,7 +1083,7 @@ function handleClearHistory() {
 .ai-suggest {
   display: block;
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--g4);
 }
 .ai-suggest :deep(.c-suggest-chips) {
   width: 100%;
@@ -1092,15 +1108,24 @@ function handleClearHistory() {
 .ai-thinking :deep(.ts-ai) {
   margin-top: 0;
 }
-/* 消息 */
-.msg-list { display: flex; flex-direction: column; gap: 15px; padding: 2px 0 10px; }
-.msg { display: flex; animation: msgIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.user-msg { justify-content: flex-end; }
+
+/* ---------- 消息 ---------- */
+.msg-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g4);
+  padding: var(--gh) 0 var(--g3);
+}
+.msg {
+  display: flex;
+}
+.user-msg {
+  justify-content: flex-end;
+}
 .bubble {
-  border-radius: 18px;
-  padding: 11px 14px;
-  font-size: var(--fs-lg);
+  border-radius: var(--r-2xl);
+  padding: var(--g3) var(--g4);
+  font-size: var(--t-body);
   line-height: 1.65;
   max-width: 100%;
   box-sizing: border-box;
@@ -1111,165 +1136,208 @@ function handleClearHistory() {
   max-width: 82%;
   color: #fff;
   background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  border-bottom-right-radius: 6px;
+  border-bottom-right-radius: var(--r-sm);
   box-shadow: 0 6px 16px rgba(10, 132, 255, 0.3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--g2);
 }
-.user-text { white-space: pre-wrap; }
-.u-atts { display: flex; flex-wrap: wrap; gap: 6px; }
+.user-text {
+  white-space: pre-wrap;
+}
+.u-atts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g2);
+}
 .u-att-img {
   width: 96px;
-  height: 76px;
+  height: 80px;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.12);
 }
 .u-file-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--gap-icon);
   max-width: 100%;
-  padding: 5px 10px;
-  border-radius: 9px;
+  padding: var(--g1) var(--g2);
+  border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.2);
-  font-size: var(--fs-sm);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   color: #fff;
 }
-.u-file-chip .icon-bi { flex: none; }
-.u-file-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
-.ai-msg { gap: 9px; align-items: flex-start; }
-.msg-ai-avatar { margin-top: 2px; }
+.u-file-chip .icon-bi {
+  flex: none;
+}
+.u-file-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 192px;
+}
+.ai-msg {
+  gap: var(--g2);
+  align-items: flex-start;
+}
+.msg-ai-avatar {
+  margin-top: var(--gh);
+}
 .ai-content {
   flex: 1;
   min-width: 0;
-  max-width: calc(100% - 41px);
+  max-width: calc(100% - 40px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
-.tool-runs { width: 100%; min-width: 0; }
+.tool-runs {
+  width: 100%;
+  min-width: 0;
+}
 .ai-bubble {
   background: linear-gradient(155deg, var(--widget-top), var(--widget-bottom));
   backdrop-filter: blur(22px) saturate(1.6);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
   border: 1px solid var(--glass-border);
-  border-bottom-left-radius: 6px;
+  border-bottom-left-radius: var(--r-sm);
   box-shadow: var(--glass-shadow);
   color: var(--text-1);
   width: fit-content;
 }
-.typing-bubble { padding: 10px 16px; }
-.ai-bubble.streaming { border-color: rgba(10, 132, 255, 0.32); }
+.ai-bubble.streaming {
+  border-color: rgba(10, 132, 255, 0.32);
+}
 .ai-bubble.streaming :deep(p:last-child)::after {
   content: '▍';
   color: var(--accent);
   margin-left: 1px;
   animation: cursorBlink 1s steps(2) infinite;
 }
-@keyframes cursorBlink { 50% { opacity: 0; } }
+@keyframes cursorBlink {
+  50% {
+    opacity: 0;
+  }
+}
 .stream-status {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: var(--fs-sm);
+  gap: var(--g1);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   color: var(--text-3);
-  margin: 4px 0 0 6px;
+  margin: var(--g1) 0 0 var(--g2);
 }
 .mini-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent);
   animation: blink 1.2s infinite ease-in-out;
 }
 .error-card {
-  margin-top: 7px;
+  margin-top: var(--g2);
   width: 100%;
   background: linear-gradient(145deg, rgba(255, 59, 48, 0.11), rgba(255, 159, 10, 0.07)), var(--widget-top);
   border: 1px solid rgba(255, 59, 48, 0.26);
-  border-radius: 14px;
-  padding: 10px 12px;
+  border-radius: var(--r-2xl);
+  padding: var(--g3);
   box-sizing: border-box;
 }
-.err-head { display: flex; align-items: center; gap: 6px; }
-.err-head b { font-size: var(--fs-lg); color: var(--red); }
-.err-msg { margin: 6px 0 10px; font-size: var(--fs-md); line-height: 1.55; color: var(--text-1); word-break: break-word; }
-.err-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.err-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 9px;
-  font-size: var(--fs-sm);
-  font-weight: 650;
-  transition: transform var(--dur-2) var(--ease-apple);
-}
-.err-btn:active { transform: scale(var(--press-scale)); }
-.settings-btn { background: rgba(255, 59, 48, 0.15); color: #e0342b; }
-.settings-btn:hover { background: rgba(255, 59, 48, 0.22); }
-.local-btn { background: var(--accent-soft); color: var(--accent); }
-.local-btn:hover { background: rgba(10, 132, 255, 0.17); }
-.local-btn:disabled { opacity: 0.5; }
-.msg-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; padding-left: 3px; }
-.msg-actions button {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-md);
-  color: var(--text-3);
+.err-head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+  gap: var(--gap-icon);
+}
+.err-head b {
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--red);
+}
+.err-msg {
+  margin: var(--g2) 0 var(--g3);
+  font-size: var(--t-callout);
+  line-height: 1.55;
+  color: var(--text-1);
+  word-break: break-word;
+}
+.err-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g2);
+}
+.msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g1);
+  margin-top: var(--g1);
+  padding-left: var(--g1);
+}
+.msg-actions .ui-iconbtn {
+  position: relative;
+  color: var(--text-3);
 }
 /* 触控热区：视觉 32px + 间距 4px → 可点区域 36px（≈屏幕 44px），相邻按钮不重叠 */
-.msg-actions button::after {
+.msg-actions .ui-iconbtn::after {
   content: '';
   position: absolute;
   inset: -2px;
 }
-.msg-actions button:hover { background: var(--inset); color: var(--text-1); }
-.msg-actions button.on { color: var(--accent); background: var(--accent-soft); }
-.msg-actions button.dim { opacity: 0.45; }
+.msg-actions .ui-iconbtn:hover {
+  color: var(--text-1);
+}
+.msg-actions .ui-iconbtn.on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.msg-actions .ui-iconbtn.dim {
+  opacity: 0.45;
+}
 
-/* 输入区 dock */
+/* ---------- 输入区 dock ---------- */
 .dock {
   flex: none;
-  margin-top: 10px;
+  margin-top: var(--g3);
   position: relative;
   z-index: 24;
 }
 .attach-strip {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--g2);
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 2px 2px 8px;
+  padding: var(--gh) var(--gh) var(--g2);
 }
 .attach-chip {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 190px;
-  padding: 3px 5px 3px 4px;
-  border-radius: 12px;
+  gap: var(--g2);
+  max-width: 192px;
+  padding: var(--gh);
+  border-radius: var(--r-xl);
   background: var(--float-bg);
   backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
-.ac-thumb { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; flex: none; }
+.ac-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  object-fit: cover;
+  flex: none;
+}
 .ac-file-ico {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
   background: var(--accent-soft);
   display: flex;
   align-items: center;
@@ -1277,8 +1345,9 @@ function handleClearHistory() {
   flex: none;
 }
 .ac-name {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
   color: var(--text-1);
   max-width: 112px;
   overflow: hidden;
@@ -1289,34 +1358,51 @@ function handleClearHistory() {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--inset);
+  background: var(--fill-1);
   color: var(--text-3);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
-.ac-remove:hover { background: rgba(255, 59, 48, 0.15); color: var(--red); }
-.attach-loading { font-size: var(--fs-sm); color: var(--text-3); flex: none; padding-right: 4px; }
+.ac-remove:hover {
+  background: rgba(255, 59, 48, 0.15);
+  color: var(--red);
+}
+.attach-loading {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--text-3);
+  flex: none;
+  padding-right: var(--g1);
+}
 .dock-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--g2);
 }
-.dock-row .round-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+.mic-btn {
+  width: var(--ctl-xl);
+  height: var(--ctl-xl);
+  border-radius: var(--r-xl);
   background: var(--float-bg);
   backdrop-filter: blur(24px) saturate(1.6);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: transform var(--dur-3) var(--ease-apple), background var(--dur-3) ease;
 }
-.plus-wrap { position: relative; flex: none; z-index: 21; }
-.plus-btn { transition: transform 0.2s ease, background 0.2s ease; }
-.plus-btn.open { transform: rotate(45deg); background: var(--accent-soft); color: var(--accent); }
-.plus-menu { bottom: 52px; left: 0; min-width: 150px; }
+.mic-btn:hover {
+  transform: translateY(-1px);
+}
+.mic-btn:active {
+  transform: scale(var(--press-scale));
+}
 .mic-btn.listening {
   background: rgba(255, 59, 48, 0.16) !important;
   color: var(--red);
@@ -1328,9 +1414,9 @@ function handleClearHistory() {
 }
 .dock-tip {
   text-align: center;
-  font-size: 9.8px;
-  line-height: 1.4;
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
   color: var(--text-3);
-  margin-top: 7px;
+  margin-top: var(--g2);
 }
 </style>

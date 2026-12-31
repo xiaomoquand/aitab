@@ -1,74 +1,83 @@
 <template>
   <div class="layer">
-    <div class="overlay-mask" @click="$emit('close')" />
-    <aside ref="drawerEl" class="drawer history-drawer" :style="dragStyle">
-      <header class="drawer-head" @pointerdown="drag.onPointerDown">
-        <button class="icon-btn" title="关闭" aria-label="关闭" @click="$emit('close')">
-          <Icon name="x" :size="18" />
-        </button>
-        <div class="dh-title">
-          <span class="drawer-title">历史对话</span>
-          <span v-if="items.length" class="dh-count">{{ items.length }}</span>
-        </div>
-        <div class="dh-actions">
-          <button
-            v-if="items.length"
-            class="clear-btn"
-            :class="{ confirm: confirmingClear }"
-            :title="confirmingClear ? '再次点击确认清空全部' : '清空全部历史对话'"
-            @click="onClearClick"
-          >
-            <Icon name="trash" :size="12" />
-            <span>{{ confirmingClear ? '确认清空' : '清空' }}</span>
-          </button>
-          <button class="icon-btn" title="新对话" aria-label="新对话" @click="$emit('new-chat')">
-            <Icon name="plus-square" :size="18" />
-          </button>
-        </div>
-      </header>
+    <motion.div class="overlay-mask" v-bind="variants.overlay" @click="$emit('close')" />
+    <!-- 拖拽位移作用在包裹层上，与抽屉自身的入场动画互不覆盖 -->
+    <div ref="drawerEl" class="drag-wrap" :style="dragStyle">
+      <motion.aside class="drawer history-drawer" v-bind="variants.drawer" @click.stop>
+        <header class="drawer-head" @pointerdown="drag.onPointerDown">
+          <UiIconButton label="关闭" @click="$emit('close')">
+            <Icon name="x" :size="18" />
+          </UiIconButton>
+          <div class="dh-title">
+            <span class="drawer-title">历史对话</span>
+            <span v-if="items.length" class="dh-count">{{ items.length }}</span>
+          </div>
+          <div class="dh-actions">
+            <UiButton
+              v-if="items.length"
+              size="sm"
+              variant="plain"
+              class="clear-btn"
+              :class="{ confirm: confirmingClear }"
+              :title="confirmingClear ? '再次点击确认清空全部' : '清空全部历史对话'"
+              @click="onClearClick"
+            >
+              <template #icon><Icon name="trash" :size="13" /></template>
+              <span>{{ confirmingClear ? '确认清空' : '清空' }}</span>
+            </UiButton>
+            <UiIconButton label="新对话" @click="$emit('new-chat')">
+              <Icon name="plus-square" :size="18" />
+            </UiIconButton>
+          </div>
+        </header>
 
-      <div class="history-body">
-        <div
-          v-for="(item, idx) in items"
-          :key="item.id"
-          class="history-item card"
-          :class="{ active: item.id === currentId }"
-          :style="{ animationDelay: staggerDelay(idx) }"
-          @click="$emit('select', item)"
-        >
-          <div class="hi-icon"><Icon name="message" :size="17" /></div>
-          <div class="hi-main">
-            <div class="hi-title-row">
-              <p class="hi-title">{{ item.title }}</p>
-              <span v-if="item.id === currentId" class="cur-tag">当前</span>
+        <div class="history-body">
+          <motion.div
+            v-for="(item, idx) in items"
+            :key="item.id"
+            class="history-item"
+            :class="{ active: item.id === currentId }"
+            v-bind="rise(idx)"
+            :while-press="{ scale: 0.98 }"
+            @click="$emit('select', item)"
+          >
+            <div class="hi-icon"><Icon name="message" :size="17" /></div>
+            <div class="hi-main">
+              <div class="hi-title-row">
+                <p class="hi-title">{{ item.title }}</p>
+                <span v-if="item.id === currentId" class="cur-tag">当前</span>
+              </div>
+              <span class="hi-preview">{{ item.preview || '暂无内容' }}</span>
             </div>
-            <span class="hi-preview">{{ item.preview || '暂无内容' }}</span>
-          </div>
-          <div class="hi-right">
-            <span class="hi-time">{{ timeLabel(item) }}</span>
-            <button class="hi-del" title="删除该对话" aria-label="删除该对话" @click.stop="$emit('delete', item.id)">
-              <Icon name="trash" :size="14" />
-            </button>
+            <div class="hi-right">
+              <span class="hi-time">{{ timeLabel(item) }}</span>
+              <UiIconButton class="hi-del" size="sm" label="删除该对话" @click.stop="$emit('delete', item.id)">
+                <Icon name="trash" :size="14" />
+              </UiIconButton>
+            </div>
+          </motion.div>
+          <div v-if="!items.length" class="hi-empty">
+            <div class="hi-empty-icon"><Icon name="clock" :size="32" color="var(--accent)" /></div>
+            <p>暂无历史对话，去提问吧～</p>
+            <span class="hi-empty-sub">完成的问答会自动保存在本机</span>
+            <UiButton variant="primary" class="hi-start-btn" @click="$emit('new-chat')">去提问</UiButton>
           </div>
         </div>
-        <div v-if="!items.length" class="hi-empty">
-          <div class="hi-empty-icon"><Icon name="clock" :size="32" color="var(--accent)" /></div>
-          <p>暂无历史对话，去提问吧～</p>
-          <span class="hi-empty-sub">完成的问答会自动保存在本机</span>
-          <button class="btn btn-primary hi-start-btn" @click="$emit('new-chat')">去提问</button>
-        </div>
-      </div>
-    </aside>
+      </motion.aside>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
+import { motion } from 'motion-v'
 import Icon from '../Icon.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
+import { spring, variants } from '../../animation/presets.js'
 import { formatConvTime } from '../../composables/useAiChat.js'
 import { registerOverlay, unregisterOverlay } from '../../composables/useOverlay.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
-import { staggerDelay } from '../../utils/stagger.js'
 
 defineProps({
   items: { type: Array, default: () => [] },
@@ -76,13 +85,20 @@ defineProps({
 })
 const emit = defineEmits(['close', 'select', 'delete', 'new-chat', 'clear'])
 
+function rise(i = 0) {
+  return {
+    initial: { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0, transition: { ...spring.snappy, delay: i * 0.03 } },
+  }
+}
+
 const confirmingClear = ref(false)
 const drawerEl = ref(null)
 let clearTimer = null
 
 const OVERLAY_ID = 'ai-history-drawer'
 
-/* 向右拖拽关闭（抽屉贴右侧，向左拖为关闭方向） */
+/* 向左拖拽关闭（抽屉贴右侧） */
 const drag = useSheetDrag({ onClose: () => emit('close') })
 // 注意：必须提到顶层，模板才会自动解包 computed ref；
 // 直接写 :style="drag.style" 传的是 ref 对象，内联 transform 不会生效
@@ -121,111 +137,102 @@ onUnmounted(() => clearTimeout(clearTimer))
 </script>
 
 <style scoped>
+/* 与文件预览抽屉同一层：从内容区顶边开始，不遮顶栏品牌胶囊与窗口按钮 */
 .layer {
   position: absolute;
-  inset: 0;
+  top: var(--shell-top);
+  left: var(--shell-left);
+  right: 0;
+  bottom: 0;
   z-index: 45;
 }
+.drag-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 84%;
+  z-index: var(--z-drawer);
+}
+.history-drawer {
+  width: 100%;
+}
 .drawer-head {
-  height: 58px;
+  height: var(--bar-h);
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--bar-h) 1fr auto;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
+  gap: var(--g2);
+  padding: 0 var(--g2);
   border-bottom: 1px solid var(--line);
-  gap: 8px;
+  touch-action: pan-y;
 }
 .dh-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex: 1;
+  justify-content: center;
+  justify-self: center;
+  gap: var(--g2);
   min-width: 0;
-  margin-left: 6px;
 }
 .drawer-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  white-space: nowrap;
 }
 .dh-count {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--accent);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-bold);
+  color: var(--accent-text);
   background: var(--accent-soft);
-  padding: 1px 7px;
-  border-radius: 999px;
+  padding: 0 var(--g2);
+  border-radius: var(--r-pill);
+  font-variant-numeric: tabular-nums;
 }
 .dh-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
-  flex: none;
+  gap: var(--g1);
+  justify-self: end;
 }
-.icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-2);
-  transition: background 0.18s ease, color 0.18s ease;
-  flex: none;
-}
-.icon-btn:hover {
-  background: var(--inset);
-  color: var(--accent);
-}
-.clear-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 9px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-3);
-  background: var(--inset);
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
-}
-.clear-btn:hover { color: var(--red); background: rgba(255, 59, 48, 0.1); }
 .clear-btn.confirm {
-  background: rgba(255, 59, 48, 0.16);
   color: var(--red);
+  background: rgba(255, 59, 48, 0.12);
 }
 .history-body {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 14px;
+  padding: var(--g4);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: var(--g2);
 }
 .history-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--g3);
+  padding: var(--g3);
+  border-radius: var(--r-2xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
   cursor: pointer;
-  animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-  border: 1px solid transparent;
+  transition: background var(--dur-2) ease, border-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
 }
 .history-item:hover {
-  transform: translateY(-1.5px);
   box-shadow: var(--shadow-hover);
 }
-.history-item:active { transform: scale(var(--press-scale)); }
 .history-item.active {
   border-color: rgba(10, 132, 255, 0.42);
   background: linear-gradient(145deg, rgba(10, 132, 255, 0.1), rgba(10, 132, 255, 0.03)), var(--widget-top);
 }
 .hi-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
   background: var(--accent-soft);
   color: var(--accent);
   display: flex;
@@ -238,29 +245,33 @@ onUnmounted(() => clearTimeout(clearTimer))
   color: #fff;
 }
 .hi-main { flex: 1; min-width: 0; }
-.hi-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hi-title-row { display: flex; align-items: center; gap: var(--g2); min-width: 0; }
 .hi-title {
-  font-size: var(--fs-lg);
-  font-weight: 650;
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
 .cur-tag {
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  color: var(--accent);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-bold);
+  color: var(--accent-text);
   background: var(--accent-soft);
-  padding: 1px 6px;
-  border-radius: 999px;
+  padding: 0 var(--g2);
+  border-radius: var(--r-pill);
   flex: none;
 }
 .hi-preview {
   display: block;
-  font-size: var(--fs-sm);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   color: var(--text-3);
-  margin-top: 4px;
+  margin-top: var(--gh);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -271,49 +282,47 @@ onUnmounted(() => clearTimeout(clearTimer))
   align-items: flex-end;
   justify-content: space-between;
   align-self: stretch;
-  gap: 6px;
+  gap: var(--g1);
   flex: none;
 }
-.hi-time { font-size: var(--fs-sm); color: var(--text-3); }
-.hi-del {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--r-md);
+.hi-time {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   color: var(--text-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+  white-space: nowrap;
 }
-/* 触控热区：视觉 26px → 可点区域 36px（≈屏幕 44px） */
-.hi-del::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
+.hi-del {
+  margin: calc(var(--g1) * -1) calc(var(--g1) * -1) calc(var(--g1) * -1) 0;
+  color: var(--text-3);
 }
-.hi-del:hover { background: rgba(255, 59, 48, 0.12); color: var(--red); }
+.hi-del:hover {
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--red);
+}
 .hi-empty {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: var(--g2);
   color: var(--text-2);
-  font-size: var(--fs-lg);
-  padding-bottom: 30px;
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  padding-bottom: var(--g8);
+  text-align: center;
 }
+.hi-empty p { margin: 0; }
 .hi-empty-icon {
   width: 64px;
   height: 64px;
-  border-radius: 20px;
+  border-radius: var(--r-3xl);
   background: var(--accent-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
+  margin-bottom: var(--g1);
 }
-.hi-empty-sub { font-size: var(--fs-sm); color: var(--text-3); }
-.hi-start-btn { margin-top: 8px; height: 34px; font-size: var(--fs-lg); }
+.hi-empty-sub { font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-3); }
+.hi-start-btn { margin-top: var(--g2); }
 </style>

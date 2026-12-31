@@ -479,6 +479,8 @@ select.form-input {
   background: var(--surface-inset);
 }
 .ui-tabs-trigger {
+  position: relative;
+  z-index: 1;
   flex: 1 1 0;
   min-width: 0;
   display: inline-flex;
@@ -505,6 +507,8 @@ select.form-input {
 }
 .ui-tabs-ind {
   position: absolute;
+  z-index: 0;
+  pointer-events: none;
   top: var(--gh);
   left: 0;
   height: calc(100% - var(--gh) * 2);

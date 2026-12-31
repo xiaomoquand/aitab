@@ -1081,7 +1081,7 @@ onUnmounted(() => {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
 }
 .grid-star {
-  margin: calc(var(--g2) * -1) calc(--g2) * -1) 0 0;
+  margin: calc(var(--g2) * -1) calc(var(--g2) * -1) 0 0;
 }
 .grid-star.active {
   color: var(--orange);
