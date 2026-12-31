@@ -51,11 +51,11 @@ const items = computed(() => Object.values(MOTION_LIBRARY).sort((a, b) => a.inde
   align-items: baseline;
   gap: 8px;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 .mg-title b {
-  font-size: 13px;
+  font-size: var(--fs-lg);
   color: var(--text-1);
 }
 .mg-stage {

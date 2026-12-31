@@ -109,18 +109,19 @@
 
               <!-- 操作栏 -->
               <div v-if="!m.loading" class="msg-actions">
-                <button v-if="m.text" title="复制" @click="copyMsg(m.text)"><Icon name="copy" :size="14" /></button>
+                <button v-if="m.text" title="复制" aria-label="复制" @click="copyMsg(m.text)"><Icon name="copy" :size="14" /></button>
                 <button
                   v-if="m.text"
                   :title="speakingKey === (m.id || i) ? '停止朗读' : '语音朗读'"
+                  :aria-label="speakingKey === (m.id || i) ? '停止朗读' : '语音朗读'"
                   :class="{ on: speakingKey === (m.id || i) }"
                   @click="toggleSpeak(m, i)"
                 >
                   <Icon :name="speakingKey === (m.id || i) ? 'volume-off' : 'volume'" :size="14" />
                 </button>
-                <button title="有帮助" :class="{ on: m.liked }" @click="rate(m, 'liked')"><Icon name="thumb-up" :size="14" /></button>
-                <button title="不准确" :class="{ on: m.disliked }" @click="rate(m, 'disliked')"><Icon name="thumb-down" :size="14" /></button>
-                <button title="重新生成" :disabled="generating" :class="{ dim: generating }" @click="handleRegenerate(i, false)"><Icon name="refresh" :size="14" /></button>
+                <button title="有帮助" aria-label="有帮助" :class="{ on: m.liked }" @click="rate(m, 'liked')"><Icon name="thumb-up" :size="14" /></button>
+                <button title="不准确" aria-label="不准确" :class="{ on: m.disliked }" @click="rate(m, 'disliked')"><Icon name="thumb-down" :size="14" /></button>
+                <button title="重新生成" aria-label="重新生成" :disabled="generating" :class="{ dim: generating }" @click="handleRegenerate(i, false)"><Icon name="refresh" :size="14" /></button>
               </div>
             </div>
           </div>
@@ -820,7 +821,7 @@ function handleClearHistory() {
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -832,7 +833,7 @@ function handleClearHistory() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--accent);
   margin-left: auto;
@@ -889,7 +890,7 @@ function handleClearHistory() {
   background: linear-gradient(135deg, rgba(77, 147, 248, 0.12), rgba(168, 85, 247, 0.16));
   border: 1px solid rgba(139, 92, 246, 0.22);
   color: #7c5cf5;
-  font: 600 10.5px/1 var(--font-sans, system-ui);
+  font: 600 var(--fs-sm)/1 var(--font-sans, system-ui);
   transition: background 0.18s ease, border-color 0.18s ease;
 }
 .gi-effort-btn:hover,
@@ -928,7 +929,7 @@ function handleClearHistory() {
   padding: 0 2px 8px;
 }
 .eff-manage {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--accent);
   padding: 2px 4px;
@@ -937,7 +938,7 @@ function handleClearHistory() {
 .eff-manage:hover { background: var(--accent-soft); }
 .eff-section { padding-top: 2px; }
 .eff-label {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-3);
   margin-bottom: 6px;
@@ -947,7 +948,7 @@ function handleClearHistory() {
   align-items: center;
   justify-content: space-between;
 }
-.eff-value { font-size: 11px; font-weight: 700; }
+.eff-value { font-size: var(--fs-sm); font-weight: 700; }
 .eff-models {
   display: flex;
   flex-wrap: wrap;
@@ -965,7 +966,7 @@ function handleClearHistory() {
   border-radius: 10px;
   background: var(--inset);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   border: 1px solid transparent;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
@@ -982,14 +983,14 @@ function handleClearHistory() {
   border-radius: 999px;
   background: var(--inset);
   color: var(--text-3);
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
 }
 .effort-single {
   margin: 2px 0 1px;
-  font: 500 11px/1.5 var(--font-sans, system-ui);
+  font: 500 var(--fs-sm)/1.5 var(--font-sans, system-ui);
   color: var(--text-3);
 }
 .eff-model-name {
@@ -999,7 +1000,7 @@ function handleClearHistory() {
   max-width: 170px;
 }
 .eff-model-chip .model-badge {
-  font-size: 8.5px;
+  font-size: var(--fs-2xs);
   padding: 1px 4px;
 }
 .eff-sep {
@@ -1009,13 +1010,13 @@ function handleClearHistory() {
 }
 .popmenu.effort-pop { z-index: 80 !important; bottom: calc(100% + 14px); top: auto; right: -6px; left: auto; }
 .menu-caption {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-3);
   padding: 6px 11px 4px;
 }
 .model-badge {
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 999px;
@@ -1026,7 +1027,7 @@ function handleClearHistory() {
 .model-badge.free { background: rgba(48, 209, 88, 0.14); color: #1da447; }
 .model-badge.vision { background: rgba(191, 90, 242, 0.15); color: var(--purple); }
 .model-badge.reason { background: rgba(255, 159, 10, 0.16); color: var(--orange); }
-.menu-empty { padding: 12px 11px; font-size: 11.5px; color: var(--text-3); }
+.menu-empty { padding: 12px 11px; font-size: var(--fs-md); color: var(--text-3); }
 .menu-backdrop { position: fixed; inset: 0; z-index: 75; }
 .popmenu.plus-menu { z-index: 80 !important; }
 
@@ -1099,7 +1100,7 @@ function handleClearHistory() {
 .bubble {
   border-radius: 18px;
   padding: 11px 14px;
-  font-size: 13px;
+  font-size: var(--fs-lg);
   line-height: 1.65;
   max-width: 100%;
   box-sizing: border-box;
@@ -1134,7 +1135,7 @@ function handleClearHistory() {
   padding: 5px 10px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.2);
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: #fff;
 }
 .u-file-chip .icon-bi { flex: none; }
@@ -1173,7 +1174,7 @@ function handleClearHistory() {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   margin: 4px 0 0 6px;
 }
@@ -1194,8 +1195,8 @@ function handleClearHistory() {
   box-sizing: border-box;
 }
 .err-head { display: flex; align-items: center; gap: 6px; }
-.err-head b { font-size: 12.5px; color: var(--red); }
-.err-msg { margin: 6px 0 10px; font-size: 12px; line-height: 1.55; color: var(--text-1); word-break: break-word; }
+.err-head b { font-size: var(--fs-lg); color: var(--red); }
+.err-msg { margin: 6px 0 10px; font-size: var(--fs-md); line-height: 1.55; color: var(--text-1); word-break: break-word; }
 .err-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .err-btn {
   display: inline-flex;
@@ -1204,7 +1205,7 @@ function handleClearHistory() {
   height: 30px;
   padding: 0 10px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 650;
   transition: transform var(--dur-2) var(--ease-apple);
 }
@@ -1214,16 +1215,23 @@ function handleClearHistory() {
 .local-btn { background: var(--accent-soft); color: var(--accent); }
 .local-btn:hover { background: rgba(10, 132, 255, 0.17); }
 .local-btn:disabled { opacity: 0.5; }
-.msg-actions { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; padding-left: 3px; }
+.msg-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; padding-left: 3px; }
 .msg-actions button {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
   color: var(--text-3);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+}
+/* 触控热区：视觉 32px + 间距 4px → 可点区域 36px（≈屏幕 44px），相邻按钮不重叠 */
+.msg-actions button::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 .msg-actions button:hover { background: var(--inset); color: var(--text-1); }
 .msg-actions button.on { color: var(--accent); background: var(--accent-soft); }
@@ -1269,7 +1277,7 @@ function handleClearHistory() {
   flex: none;
 }
 .ac-name {
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-1);
   max-width: 112px;
@@ -1289,7 +1297,7 @@ function handleClearHistory() {
   flex: none;
 }
 .ac-remove:hover { background: rgba(255, 59, 48, 0.15); color: var(--red); }
-.attach-loading { font-size: 11px; color: var(--text-3); flex: none; padding-right: 4px; }
+.attach-loading { font-size: var(--fs-sm); color: var(--text-3); flex: none; padding-right: 4px; }
 .dock-row {
   display: flex;
   align-items: center;

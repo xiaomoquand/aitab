@@ -97,7 +97,7 @@ const mainItems = [
   background: var(--quick-bg);
 }
 .nav-label {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   letter-spacing: 0.02em;
 }

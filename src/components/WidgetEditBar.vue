@@ -3,6 +3,7 @@
     <button
       class="we-btn"
       title="向左移动"
+      aria-label="向左移动"
       :disabled="index <= 0"
       @click.stop="$emit('move', -1)"
     >
@@ -11,12 +12,13 @@
     <button
       class="we-btn"
       title="向右移动"
+      aria-label="向右移动"
       :disabled="index >= total - 1"
       @click.stop="$emit('move', 1)"
     >
       <Icon name="chevron-right" :size="13" :stroke="2.4" />
     </button>
-    <button class="we-btn danger" title="隐藏组件" @click.stop="$emit('hide')">
+    <button class="we-btn danger" title="隐藏组件" aria-label="隐藏组件" @click.stop="$emit('hide')">
       <Icon name="minus" :size="13" :stroke="2.8" />
     </button>
   </div>
@@ -40,7 +42,7 @@ defineEmits(['move', 'hide'])
   z-index: 8;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
   padding: 3px;
   border-radius: 999px;
   background: rgba(38, 40, 48, 0.72);
@@ -55,14 +57,21 @@ defineEmits(['move', 'hide'])
   to { opacity: 1; transform: scale(1); }
 }
 .we-btn {
-  width: 24px;
-  height: 24px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+}
+/* 触控热区：视觉 28px + 间距 8px → 可点区域 36px（≈屏幕 44px），相邻按钮不重叠 */
+.we-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 .we-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.2);

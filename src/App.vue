@@ -476,13 +476,14 @@ function doClose() {
 }
 .float-actions {
   padding: 0 5px 0 8px;
-  gap: 1px;
+  gap: 6px;
   flex: none;
 }
 .float-theme {
   margin-right: 3px;
 }
 .float-btn {
+  position: relative;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -491,6 +492,12 @@ function doClose() {
   justify-content: center;
   color: var(--text-2);
   transition: transform var(--dur-2) var(--ease-apple);
+}
+/* 触控热区：视觉 30px，用伪元素补到 36px（≈屏幕 44px），不改布局 */
+.float-btn::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
 }
 .float-btn:hover {
   background: var(--inset);

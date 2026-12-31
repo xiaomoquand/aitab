@@ -743,7 +743,7 @@ onBeforeUnmount(() => {
   padding: 8px 4px 0;
 }
 .ts-scale-item {
-  font: 500 10.5px/1.2 var(--font-sans, system-ui);
+  font: 500 var(--fs-sm)/1.2 var(--font-sans, system-ui);
   color: var(--text-3, #76756f);
   background: none;
   border: none;
@@ -761,7 +761,7 @@ onBeforeUnmount(() => {
 }
 .ts-desc {
   margin-top: 7px;
-  font: 500 10.5px/1.45 var(--font-sans, system-ui);
+  font: 500 var(--fs-sm)/1.45 var(--font-sans, system-ui);
   color: var(--text-3, #76756f);
 }
 @media (prefers-reduced-motion: reduce) {

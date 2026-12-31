@@ -361,7 +361,7 @@ defineExpose({ focus, resize })
   top: 0;
   height: 21px;
   line-height: 21px;
-  font: 500 13.5px/21px var(--font-sans, system-ui);
+  font: 500 var(--fs-xl)/21px var(--font-sans, system-ui);
   background: linear-gradient(100deg, var(--text-1, #141413) 0 32%, var(--accent, #0a84ff) 50%, var(--text-1, #141413) 68% 100%) 0 0 / 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -386,7 +386,7 @@ defineExpose({ focus, resize })
   resize: none;
   background: transparent;
   color: var(--text-1);
-  font: 500 13.5px/21px var(--font-sans, system-ui);
+  font: 500 var(--fs-xl)/21px var(--font-sans, system-ui);
   overflow-y: auto;
   user-select: text;
   caret-color: var(--accent);

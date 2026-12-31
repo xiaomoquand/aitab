@@ -445,7 +445,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   right: 10px;
   bottom: 10px;
   height: 30px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   padding: 0 11px;
 }
 .preview-tile {
@@ -472,7 +472,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   gap: 8px;
 }
 .fallback-tip {
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   color: var(--text-2);
   text-align: center;
 }
@@ -489,7 +489,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   height: 76px;
 }
 .audio-name {
-  font-size: 13px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   max-width: 100%;
   overflow: hidden;
@@ -504,7 +504,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .text-hint {
   padding: 26px 14px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-lg);
   color: var(--text-3);
 }
 .text-pre {
@@ -516,20 +516,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   white-space: pre-wrap;
   word-break: break-word;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   line-height: 1.7;
   color: var(--text-1);
 }
 .preview-name {
   margin-top: 16px;
-  font-size: 16px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   text-align: center;
   word-break: break-all;
 }
 .preview-type {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--text-3);
   background: var(--inset);
   padding: 3px 11px;
@@ -546,7 +546,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  font-size: 13px;
+  font-size: var(--fs-lg);
 }
 .info-row + .info-row {
   border-top: 1px solid var(--line);
@@ -560,7 +560,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   text-align: right;
 }
 .location-v {
-  font-size: 12px;
+  font-size: var(--fs-md);
   word-break: break-all;
 }
 .preview-actions {
@@ -583,7 +583,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .action-row .btn {
   flex: 1;
   padding: 0 8px;
-  font-size: 13px;
+  font-size: var(--fs-lg);
   text-decoration: none;
 }
 .img-lightbox {
@@ -621,6 +621,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   right: 0;
   text-align: center;
   color: rgba(255, 255, 255, 0.75);
-  font-size: 13px;
+  font-size: var(--fs-lg);
 }
 </style>

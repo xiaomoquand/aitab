@@ -11,12 +11,13 @@
       class="row-icon star-btn"
       :class="{ active: isStarred }"
       :title="isStarred ? '取消收藏' : '收藏'"
+      :aria-label="isStarred ? '取消收藏' : '收藏'"
       @click.stop="onStar"
     >
       <Icon :name="isStarred ? 'star-fill' : 'star'" :size="16" :style="isStarred ? { color: 'var(--orange)' } : {}" />
     </button>
     <div class="menu-wrap" @click.stop>
-      <button class="row-icon" title="更多操作" @click="menuOpen = !menuOpen">
+      <button class="row-icon" title="更多操作" aria-label="更多操作" @click="menuOpen = !menuOpen">
         <Icon name="more-h" :size="17" />
       </button>
       <div v-if="menuOpen" class="menu-backdrop" @click="menuOpen = false" />
@@ -130,14 +131,14 @@ function emitAndClose(evt, payload) {
   min-width: 0;
 }
 .row-name {
-  font-size: 13px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .row-meta {
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   margin-top: 3px;
   display: block;
@@ -146,15 +147,22 @@ function emitAndClose(evt, payload) {
   text-overflow: ellipsis;
 }
 .row-icon {
+  position: relative;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--r-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-3);
   flex: none;
   transition: transform var(--dur-2) var(--ease-apple);
+}
+/* 触控热区：视觉 28px → 可点区域 36px（≈屏幕 44px）；行间距 10px，不会与相邻按钮重叠 */
+.row-icon::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 .row-icon:hover {
   background: var(--inset);

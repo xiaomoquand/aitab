@@ -46,7 +46,7 @@
           </div>
           <div class="hi-right">
             <span class="hi-time">{{ timeLabel(item) }}</span>
-            <button class="hi-del" title="删除该对话" @click.stop="$emit('delete', item.id)">
+            <button class="hi-del" title="删除该对话" aria-label="删除该对话" @click.stop="$emit('delete', item.id)">
               <Icon name="trash" :size="14" />
             </button>
           </div>
@@ -125,7 +125,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   font-weight: 700;
 }
 .dh-count {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--accent);
   background: var(--accent-soft);
@@ -160,7 +160,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   height: 28px;
   padding: 0 9px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-3);
   background: var(--inset);
@@ -216,7 +216,7 @@ onUnmounted(() => clearTimeout(clearTimer))
 .hi-main { flex: 1; min-width: 0; }
 .hi-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .hi-title {
-  font-size: 13px;
+  font-size: var(--fs-lg);
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -224,7 +224,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   min-width: 0;
 }
 .cur-tag {
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   color: var(--accent);
   background: var(--accent-soft);
@@ -234,7 +234,7 @@ onUnmounted(() => clearTimeout(clearTimer))
 }
 .hi-preview {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   margin-top: 4px;
   white-space: nowrap;
@@ -250,16 +250,23 @@ onUnmounted(() => clearTimeout(clearTimer))
   gap: 6px;
   flex: none;
 }
-.hi-time { font-size: 10.5px; color: var(--text-3); }
+.hi-time { font-size: var(--fs-sm); color: var(--text-3); }
 .hi-del {
+  position: relative;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--text-3);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+}
+/* 触控热区：视觉 26px → 可点区域 36px（≈屏幕 44px） */
+.hi-del::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
 }
 .hi-del:hover { background: rgba(255, 59, 48, 0.12); color: var(--red); }
 .hi-empty {
@@ -270,7 +277,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   justify-content: center;
   gap: 9px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--fs-lg);
   padding-bottom: 30px;
 }
 .hi-empty-icon {
@@ -283,6 +290,6 @@ onUnmounted(() => clearTimeout(clearTimer))
   justify-content: center;
   margin-bottom: 4px;
 }
-.hi-empty-sub { font-size: 11px; color: var(--text-3); }
-.hi-start-btn { margin-top: 8px; height: 34px; font-size: 12.5px; }
+.hi-empty-sub { font-size: var(--fs-sm); color: var(--text-3); }
+.hi-start-btn { margin-top: 8px; height: 34px; font-size: var(--fs-lg); }
 </style>

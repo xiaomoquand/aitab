@@ -199,7 +199,7 @@ useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
 <style scoped>
 .tm-root { display: flex; flex-direction: column; gap: 13px; }
 .mode-tabs { display: flex; background: var(--inset); padding: 4px; border-radius: 14px; gap: 4px; }
-.mode-tab { flex: 1; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--text-3); cursor: pointer; transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple); }
+.mode-tab { flex: 1; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); font-weight: 700; color: var(--text-3); cursor: pointer; transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple); }
 .mode-tab.active { background: var(--card-solid); color: var(--text-1); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
 
 .dial-card { padding: 18px 12px 16px; display: flex; justify-content: center; }
@@ -218,28 +218,28 @@ useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
 .warn .time-text, .done .time-text { color: var(--red); animation: breatheRed 1s ease-in-out infinite; }
 .done .time-text { animation: none; }
 @keyframes breatheRed { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.05); } }
-.dial-state { margin-top: 8px; font-size: 12.5px; color: var(--text-3); font-weight: 600; }
+.dial-state { margin-top: 8px; font-size: var(--fs-lg); color: var(--text-3); font-weight: 600; }
 .st-run { color: var(--orange); }
 .st-done { color: var(--red); font-weight: 800; font-size: 15px; }
 
 .ctrl-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
-.main-ctrl { height: 46px; font-size: 16px; border-radius: 14px; }
+.main-ctrl { height: 46px; font-size: var(--fs-2xl); border-radius: 14px; }
 .ctrl-grid .btn-ghost { height: 46px; font-size: 15px; border-radius: 14px; }
 
 .preset-card { padding: 14px; }
-.sec-label { font-size: 12.5px; font-weight: 700; color: var(--text-2); margin-bottom: 10px; }
-.sec-label span { font-weight: 400; font-size: 11px; color: var(--text-3); margin-left: 6px; }
+.sec-label { font-size: var(--fs-lg); font-weight: 700; color: var(--text-2); margin-bottom: 10px; }
+.sec-label span { font-weight: 400; font-size: var(--fs-sm); color: var(--text-3); margin-left: 6px; }
 .preset-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.preset-chips .chip { cursor: pointer; height: 32px; font-size: 12.5px; padding: 0 13px; }
+.preset-chips .chip { cursor: pointer; height: 32px; font-size: var(--fs-lg); padding: 0 13px; }
 .hms-row { display: flex; align-items: center; gap: 7px; }
 .hms-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
-.hms-input { text-align: center; padding: 0 4px; font-size: 16px; font-weight: 700; height: 42px; }
-.hms-item span { font-size: 12px; color: var(--text-3); flex: none; }
-.set-btn { flex: none; height: 42px; padding: 0 13px; font-size: 12.5px; margin-left: 2px; }
+.hms-input { text-align: center; padding: 0 4px; font-size: var(--fs-2xl); font-weight: 700; height: 42px; }
+.hms-item span { font-size: var(--fs-md); color: var(--text-3); flex: none; }
+.set-btn { flex: none; height: 42px; padding: 0 13px; font-size: var(--fs-lg); margin-left: 2px; }
 
-.bg-tip { display: flex; align-items: flex-start; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
+.bg-tip { display: flex; align-items: flex-start; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); }
 .bg-tip .icon-bi { flex: none; margin-top: 1px; }
-.fs-entry { height: 44px; font-size: 14px; }
+.fs-entry { height: 44px; font-size: var(--fs-xl); }
 
 /* 全屏计时 */
 .tm-fs { align-items: center; justify-content: space-between; padding: 32px 44px 40px; transition: background 0.4s ease; }
@@ -247,7 +247,7 @@ useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
 .tm-fs.done { background: radial-gradient(1000px 700px at 50% 20%, #7a1014 0%, #24080a 70%); }
 .tm-fs-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
 .tm-fs-pill { font-size: 22px; font-weight: 600; padding: 10px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
-.tm-fs-exit { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 18px; font-weight: 600; cursor: pointer; }
+.tm-fs-exit { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: var(--fs-3xl); font-weight: 600; cursor: pointer; }
 .tm-fs-mid { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
 .tm-fs-ring-box { position: relative; width: min(76vh, 82vw, 640px); aspect-ratio: 1 / 1; }
 .tm-fs-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -264,7 +264,7 @@ useFullscreenEsc(fullscreen, () => { fullscreen.value = false })
 .tm-fs-chip { padding: 10px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 20px; font-weight: 600; cursor: pointer; border: 1.5px solid transparent; }
 .tm-fs-chip.active { border-color: #64d2ff; background: rgba(100, 210, 255, 0.22); color: #64d2ff; }
 .tm-fs-btns { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; width: 100%; }
-.tm-fs-btn { height: 82px; border-radius: 24px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
+.tm-fs-btn { height: 82px; border-radius: 24px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: var(--fs-5xl); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
 .tm-fs-btn.primary { background: linear-gradient(180deg, #3aa5ff, #0a84ff); box-shadow: 0 16px 40px rgba(10, 132, 255, 0.4); }
 .tm-fs-btn:disabled { opacity: 0.4; }
 </style>

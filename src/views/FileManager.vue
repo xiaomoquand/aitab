@@ -87,10 +87,10 @@
           </button>
         </div>
         <div class="view-toggle">
-          <button :class="{ on: viewMode === 'list' }" title="列表视图" @click="setViewMode('list')">
+          <button :class="{ on: viewMode === 'list' }" title="列表视图" aria-label="列表视图" @click="setViewMode('list')">
             <Icon name="list" :size="16" />
           </button>
-          <button :class="{ on: viewMode === 'grid' }" title="网格视图" @click="setViewMode('grid')">
+          <button :class="{ on: viewMode === 'grid' }" title="网格视图" aria-label="网格视图" @click="setViewMode('grid')">
             <Icon name="grid" :size="16" />
           </button>
         </div>
@@ -945,12 +945,12 @@ onUnmounted(() => {
 }
 .action-bar .btn {
   height: 36px;
-  font-size: 13px;
+  font-size: var(--fs-lg);
   padding: 0 15px;
 }
 .drop-tip {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 .toolbar {
@@ -973,24 +973,32 @@ onUnmounted(() => {
 .chips .chip {
   height: 29px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--fs-md);
 }
 .view-toggle {
   flex: none;
   display: flex;
+  gap: 2px;
   background: var(--inset);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 3px;
 }
 .view-toggle button {
-  width: 30px;
-  height: 25px;
-  border-radius: 8px;
+  position: relative;
+  width: 34px;
+  height: 30px;
+  border-radius: var(--r-md);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-3);
   transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
+}
+/* 触控热区：视觉 34×30 → 可点区域 36×36（≈屏幕 44px） */
+.view-toggle button::after {
+  content: '';
+  position: absolute;
+  inset: -1px -1px -3px -1px;
 }
 .view-toggle button.on {
   background: var(--card-solid);
@@ -1003,7 +1011,7 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 4px;
   margin: 12px 2px 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
 }
 .crumb {
   color: var(--text-2);
@@ -1057,14 +1065,14 @@ onUnmounted(() => {
   min-width: 0;
 }
 .folder-name {
-  font-size: 13px;
+  font-size: var(--fs-lg);
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .folder-count {
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   margin-top: 3px;
   display: block;
@@ -1097,7 +1105,7 @@ onUnmounted(() => {
   z-index: 59;
 }
 .section-label {
-  font-size: 12px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-3);
   margin: 14px 4px 8px;
@@ -1150,7 +1158,7 @@ onUnmounted(() => {
   color: var(--orange);
 }
 .file-name {
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.35;
   display: -webkit-box;
@@ -1161,7 +1169,7 @@ onUnmounted(() => {
   min-height: 34px;
 }
 .file-meta {
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .search-meta {
@@ -1170,7 +1178,7 @@ onUnmounted(() => {
   gap: 10px;
   margin-top: 16px;
   margin-bottom: 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   color: var(--text-2);
 }
 .search-meta b {
@@ -1180,7 +1188,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--accent);
   padding: 6px 12px;
@@ -1197,11 +1205,11 @@ onUnmounted(() => {
   padding: 44px 0 30px;
 }
 .empty p {
-  font-size: 14px;
+  font-size: var(--fs-xl);
   font-weight: 600;
 }
 .empty span {
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 .empty-reset {
@@ -1209,7 +1217,7 @@ onUnmounted(() => {
 }
 .empty-reset .btn {
   height: 32px;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
 }
 
 /* 拖拽提示层 */
@@ -1248,13 +1256,13 @@ onUnmounted(() => {
   box-shadow: 0 10px 24px rgba(10, 132, 255, 0.32);
 }
 .drag-title {
-  font-size: 15.5px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--text-1);
   text-align: center;
 }
 .drag-sub {
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 
@@ -1268,12 +1276,12 @@ onUnmounted(() => {
   padding: 22px 20px 18px;
 }
 .modal-title {
-  font-size: 16px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   margin-bottom: 6px;
 }
 .modal-desc {
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   color: var(--text-2);
   margin-bottom: 14px;
   line-height: 1.55;
@@ -1286,7 +1294,7 @@ onUnmounted(() => {
 }
 .form-error {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--red);
 }
 .modal-btns {
@@ -1314,7 +1322,7 @@ onUnmounted(() => {
   width: 100%;
   padding: 9px 10px;
   border-radius: 9px;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   text-align: left;
   color: var(--text-1);
 }
@@ -1337,7 +1345,7 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .move-tag {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   background: var(--card);
   padding: 1px 7px;
@@ -1346,7 +1354,7 @@ onUnmounted(() => {
 .move-empty {
   padding: 16px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-md);
   color: var(--text-3);
 }
 .delete-modal {
@@ -1367,7 +1375,7 @@ onUnmounted(() => {
   box-shadow: 0 8px 20px rgba(229, 50, 45, 0.3);
 }
 .delete-name {
-  font-size: 13.5px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   margin-bottom: 6px;
   word-break: break-all;

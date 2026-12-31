@@ -59,7 +59,7 @@ defineEmits(['resize-start'])
   z-index: 7;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: #fff;
   background: rgba(38, 40, 48, 0.78);

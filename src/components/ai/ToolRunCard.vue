@@ -171,14 +171,14 @@ function openTool(id) {
 .roll-icon { background: linear-gradient(135deg, #bf5af2, #8e4de8); }
 .sched-icon { background: linear-gradient(135deg, var(--teal), #2fb8a8); }
 .tc-title {
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text-1);
   flex: 1;
   min-width: 0;
 }
 .tc-state {
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -195,7 +195,7 @@ function openTool(id) {
   gap: 4px;
 }
 .tc-clock {
-  font-size: 28px;
+  font-size: var(--fs-5xl);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -206,7 +206,7 @@ function openTool(id) {
 .tc-meta {
   display: flex;
   gap: 10px;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   color: var(--text-3);
   flex-wrap: wrap;
 }
@@ -219,7 +219,7 @@ function openTool(id) {
   height: 29px;
   padding: 0 11px;
   border-radius: 9px;
-  font-size: 11.5px;
+  font-size: var(--fs-md);
   font-weight: 650;
   color: var(--accent);
   background: var(--accent-soft);
@@ -235,12 +235,12 @@ function openTool(id) {
 .tc-ctrl-text {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--text-1);
 }
 .link-btn {
-  font-size: 11.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--accent);
   padding: 4px 8px;
@@ -250,7 +250,7 @@ function openTool(id) {
 }
 .link-btn:hover { background: rgba(10, 132, 255, 0.18); }
 .refill-tag {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--purple);
   background: rgba(191, 90, 242, 0.14);
   padding: 2px 7px;
@@ -279,14 +279,14 @@ function openTool(id) {
   border-radius: 999px;
   background: linear-gradient(135deg, var(--accent), var(--accent-deep));
   color: #fff;
-  font-size: 10.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .stu-name {
-  font-size: 12.5px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text-1);
 }
@@ -299,7 +299,7 @@ function openTool(id) {
   flex-wrap: wrap;
 }
 .tc-footer .tc-action-btn { margin-top: 0; }
-.tc-tip { font-size: 10.5px; color: var(--text-3); }
+.tc-tip { font-size: var(--fs-sm); color: var(--text-3); }
 .weather-card {
   display: flex;
   align-items: center;
@@ -309,12 +309,12 @@ function openTool(id) {
 .w-icon { flex: none; display: flex; align-items: center; justify-content: center; }
 .w-main { flex: 1; min-width: 0; }
 .w-top { display: flex; align-items: center; gap: 8px; }
-.w-top b { font-size: 13px; color: var(--text-1); }
-.w-top span { font-size: 11.5px; color: var(--text-2); }
+.w-top b { font-size: var(--fs-lg); color: var(--text-1); }
+.w-top span { font-size: var(--fs-md); color: var(--text-2); }
 .w-temp-row { display: flex; align-items: baseline; gap: 10px; margin-top: 3px; flex-wrap: wrap; }
 .w-temp-row strong { font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1.1; }
-.w-hl { font-size: 11px; color: var(--text-3); }
-.sched-count { font-size: 10.5px; color: var(--text-3); }
+.w-hl { font-size: var(--fs-sm); color: var(--text-3); }
+.sched-count { font-size: var(--fs-sm); color: var(--text-3); }
 .course-chips {
   display: flex;
   flex-wrap: wrap;
@@ -322,7 +322,7 @@ function openTool(id) {
   margin-top: 10px;
 }
 .course-chip {
-  font-size: 11.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   padding: 4px 9px;
   border-radius: 8px;
@@ -334,13 +334,13 @@ function openTool(id) {
   color: #fff;
   box-shadow: 0 4px 10px rgba(10, 132, 255, 0.25);
 }
-.empty-courses { margin-top: 8px; font-size: 12px; color: var(--text-3); }
+.empty-courses { margin-top: 8px; font-size: var(--fs-md); color: var(--text-3); }
 .tr-summary {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-2);
   background: rgba(48, 209, 88, 0.06);

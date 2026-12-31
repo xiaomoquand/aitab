@@ -234,7 +234,7 @@ watch(visible, (v) => {
   flex: 1;
   min-width: 0;
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--fs-md);
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -303,14 +303,14 @@ watch(visible, (v) => {
   gap: 2px;
 }
 .ti-title {
-  font: 700 12.5px/1.2 var(--font-sans, system-ui);
+  font: 700 var(--fs-lg)/1.2 var(--font-sans, system-ui);
   color: var(--color-text, #141413);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ti-sub {
-  font: 500 10px/1.25 var(--font-sans, system-ui);
+  font: 500 var(--fs-xs)/1.25 var(--font-sans, system-ui);
   color: var(--color-muted, #76756f);
   white-space: nowrap;
   overflow: hidden;
@@ -323,7 +323,7 @@ watch(visible, (v) => {
   border-radius: 999px;
   background: color-mix(in srgb, var(--ti-acc) 14%, transparent);
   color: var(--ti-acc);
-  font: 700 9.5px/1.2 var(--font-sans, system-ui);
+  font: 700 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
   white-space: nowrap;
 }
 .ti-state.paused {
@@ -388,12 +388,12 @@ watch(visible, (v) => {
 }
 .ti-ring-val {
   position: relative;
-  font: 700 10px/1 var(--font-sans, system-ui);
+  font: 700 var(--fs-xs)/1 var(--font-sans, system-ui);
   color: var(--ti-acc);
   font-variant-numeric: tabular-nums;
 }
 .ti-ring-cap {
-  font: 500 8.5px/1 var(--font-sans, system-ui);
+  font: 500 var(--fs-2xs)/1 var(--font-sans, system-ui);
   color: var(--color-muted, #76756f);
   transform: scale(0.95);
 }
@@ -408,7 +408,7 @@ watch(visible, (v) => {
 .ti-status {
   flex: 1;
   min-width: 0;
-  font: 500 9.5px/1.2 var(--font-sans, system-ui);
+  font: 500 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
   color: var(--color-muted, #76756f);
   white-space: nowrap;
   overflow: hidden;
@@ -425,7 +425,7 @@ watch(visible, (v) => {
   border: none;
   background: color-mix(in srgb, var(--ti-acc) 13%, transparent);
   color: var(--ti-acc);
-  font: 700 9.5px/1.2 var(--font-sans, system-ui);
+  font: 700 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
   cursor: pointer;
   white-space: nowrap;
   transition: transform var(--dur-2) var(--ease-apple);
@@ -435,6 +435,15 @@ watch(visible, (v) => {
 }
 .ti-open:active {
   transform: scale(var(--press-scale));
+}
+/* 触控热区：视觉 22px → 可点区域 36px（≈屏幕 44px） */
+.ti-fold {
+  position: relative;
+}
+.ti-fold::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
 }
 .ti-mini:focus-visible,
 .ti-open:focus-visible,

@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
 .tools-radial { position: absolute; right: 2px; bottom: 2px; z-index: 20; }
 .tools-head { margin-bottom: 14px; }
 .searchbox { flex: none; margin-bottom: 12px; }
-.search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 13px; color: var(--text-1); }
+.search-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: var(--fs-lg); color: var(--text-1); }
 .search-input::placeholder { color: var(--text-3); }
 .search-clear { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-3); background: var(--inset); }
 .cat-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; flex: none; scrollbar-width: none; }
@@ -253,12 +253,12 @@ onBeforeUnmount(() => {
 .tool-card:active { transform: scale(var(--press-scale)); }
 .tool-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .tool-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16); }
-.tool-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--inset); }
+.tool-tag { font-size: var(--fs-sm); font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--inset); }
 .tool-info { display: flex; flex-direction: column; gap: 4px; }
-.tool-name { font-size: 15.5px; font-weight: 700; color: var(--text-1); }
-.tool-desc { font-size: 11.5px; color: var(--text-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tool-name { font-size: var(--fs-2xl); font-weight: 700; color: var(--text-1); }
+.tool-desc { font-size: var(--fs-md); color: var(--text-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-.empty-box { padding: 34px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-3); font-size: 13px; }
+.empty-box { padding: 34px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-3); font-size: var(--fs-lg); }
 
 /* 工具组件页：与列表同一底面，无遮罩无独立背景，仅内容淡入 */
 .toolbox-root .tool-page {
@@ -272,11 +272,11 @@ onBeforeUnmount(() => {
   overflow-x: hidden;
 }
 .tool-head { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; margin-bottom: 12px; }
-.back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent); padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); cursor: pointer; flex: none; }
+.back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-lg); font-weight: 600; color: var(--accent); padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); cursor: pointer; flex: none; }
 .back-btn:active { transform: scale(var(--press-scale)); }
-.sheet-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; }
+.sheet-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-2xl); font-weight: 700; }
 .sheet-icon { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16); flex: none; }
-.sheet-cat { font-size: 11px; color: var(--text-3); flex: none; }
+.sheet-cat { font-size: var(--fs-sm); color: var(--text-3); flex: none; }
 .tool-body { flex: none; padding-bottom: 6px; }
 
 /* 列表模糊消失约 0.2s 后组件页淡入；返回时组件页先模糊淡出，列表随后恢复清晰 */
