@@ -263,21 +263,21 @@ watch(visible, (v) => {
   50% { opacity: 0.45; }
 }
 
-/* ── 展开态 ── */
+/* ── 展开态 ──
+   内容框固定为面板尺寸（256×138）并水平居中：展开时外壳从胶囊尺寸用与收起相同的曲线平滑长大，
+   overflow 裁切让内容随之显露；内容自身不重排、不缩放、不淡入、不延迟 */
 .ti-full {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 256px;
+  height: 138px;
   padding: 12px 15px 11px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 7px;
-  opacity: 0;
-  animation: ti-in 0.26s ease 0.1s forwards;
-}
-@keyframes ti-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: none; }
 }
 .ti-head {
   display: flex;
@@ -454,11 +454,9 @@ watch(visible, (v) => {
 
 @media (prefers-reduced-motion: reduce) {
   .ti-shell,
-  .ti-full,
   .island-pop-enter-active,
   .island-pop-leave-active {
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
   }
   .timer-island.is-finished .ti-time {
     animation: none;
