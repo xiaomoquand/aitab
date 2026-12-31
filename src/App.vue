@@ -1,113 +1,128 @@
 <template>
-  <div class="desktop">
-    <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 语音控屏、真实文件预览与课堂大屏工具</span>
+  <MotionConfig reduced-motion="user">
+    <TooltipProvider :delay-duration="400" :skip-delay-duration="200">
+      <div class="desktop">
+        <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 语音控屏、真实文件预览与课堂大屏工具</span>
 
-    <button v-if="closed" class="relaunch" @click="closed = false; minimized = false">
-      <Icon name="logo" :size="26" /> 重新打开工具箱
-    </button>
+        <button v-if="closed" class="relaunch" @click="reopen">
+          <Icon name="logo" :size="20" /> 重新打开工具箱
+        </button>
 
-    <!-- 最小化后的桌面悬浮胶囊（实时显示时钟与计时器） -->
-    <Transition name="fade">
-      <div v-if="minimized && !closed" class="dock-capsule" @click="minimized = false" title="点击恢复班级 AI 工具箱">
-        <Icon name="logo" :size="30" />
-        <div class="dc-info">
-          <b>{{ miniClock }}</b>
-          <span>{{ miniSubText }}</span>
-        </div>
-        <button class="dc-restore" @click.stop="minimized = false">展开</button>
-      </div>
-    </Transition>
+        <!-- 最小化后的桌面悬浮胶囊（实时显示时钟与计时器） -->
+        <AnimatePresence>
+          <motion.div
+            v-if="minimized && !closed"
+            class="dock-capsule"
+            v-bind="variants.listItem"
+            title="点击恢复班级 AI 工具箱"
+            @click="minimized = false"
+          >
+            <Icon name="logo" :size="28" />
+            <div class="dc-info">
+              <b class="num">{{ miniClock }}</b>
+              <span>{{ miniSubText }}</span>
+            </div>
+            <button class="ui-btn primary sm" @click.stop="minimized = false">展开</button>
+          </motion.div>
+        </AnimatePresence>
 
-    <!-- 640 × 853 设计稿画布：随视口大小整体等比缩放 -->
-    <div class="window-stage" :style="{ '--fit': fitScale, '--ui-scale': uiScale }">
-      <div class="app-window" :class="{ 'is-closed': closed || minimized, 'is-home': homeBackdrop }">
-        <!-- 一体页面：悬浮按钮之下的完整页面内容；切换时仅内容模糊淡出/淡入，底面保持不动 -->
-        <main class="content">
-          <Transition name="view-swap" mode="out-in" @after-leave="onViewLeft">
-            <component
-              :is="viewComponent"
-              :key="activeView"
-              :theme="theme"
-              :ui-scale="uiScale"
-              @set-theme="setTheme"
-              @set-scale="setScale"
-              @navigate="navigate"
-            />
-          </Transition>
-        </main>
+        <!-- 640 × 853 设计稿画布：随视口大小整体等比缩放 -->
+        <div class="window-stage" :style="{ '--fit': fitScale, '--ui-scale': uiScale }">
+          <div class="app-window" :class="{ 'is-closed': closed || minimized, 'is-home': homeBackdrop }">
+            <!-- 一体页面：切换时仅内容模糊淡出 / 聚焦淡入，底面保持不动 -->
+            <main class="content">
+              <AnimatePresence mode="wait">
+                <motion.div :key="activeView" class="view-swap" v-bind="viewVariants">
+                  <component
+                    :is="viewComponent"
+                    :theme="theme"
+                    :ui-scale="uiScale"
+                    @set-theme="setTheme"
+                    @set-scale="setScale"
+                    @navigate="navigate"
+                  />
+                </motion.div>
+              </AnimatePresence>
+            </main>
 
-        <!-- 顶部悬浮胶囊：品牌文字 + 主题/最小化/关闭 -->
-        <div class="float-top">
-          <button class="float-brand" @click="navigate('home')" :title="statusTitle">
-            <span class="fb-meta">
-              <b>班级 AI 工具箱</b>
-            </span>
-          </button>
+            <!-- 顶部悬浮栏：左 16 / 上 16 / 高 44，与侧栏、内容区共用栅格 -->
+            <div class="shell-bar">
+              <button class="shell-pill shell-brand" @click="navigate('home')" :title="statusTitle">班级 AI 工具箱</button>
+              <div class="shell-pill shell-actions">
+                <!-- 组件库 #5 日夜开关：作为悬浮的深浅色快捷切换 -->
+                <MotionComp class="shell-theme" comp="day-night" :scale="0.42" @ready="onDayNightReady" />
+                <UiTooltip><template #trigger>
+                  <button class="ui-iconbtn" @click="minimized = true" aria-label="最小化到桌面胶囊">
+                    <Icon name="minus" :size="16" />
+                  </button>
+                </template>最小化到桌面胶囊</UiTooltip>
+                <UiTooltip><template #trigger>
+                  <button class="ui-iconbtn close" @click="confirmOpen = true" aria-label="关闭">
+                    <Icon name="x" :size="16" />
+                  </button>
+                </template>关闭</UiTooltip>
+              </div>
+            </div>
 
-          <div class="float-actions">
-            <!-- 组件库 #5 日夜开关：作为悬浮的深浅色快捷切换 -->
-            <MotionComp class="float-theme" comp="day-night" :scale="0.42" @ready="onDayNightReady" />
-            <button class="float-btn" @click="minimized = true" aria-label="最小化到桌面胶囊" title="最小化到桌面胶囊">
-              <Icon name="minus" :size="16" :stroke="2.2" />
-            </button>
-            <button class="float-btn close" @click="confirmOpen = true" aria-label="关闭" title="关闭">
-              <Icon name="x" :size="16" :stroke="2.2" />
-            </button>
+            <!-- 顶栏居中悬浮计时灵动岛：倒计时 / 正计时激活时显示 -->
+            <TimerIsland class="shell-timer" @open="openTimerTool" />
+
+            <!-- 左侧悬浮液态导航：组件库 #13 液态底栏（ios-pill-tabbar）竖向侧边排布 -->
+            <nav class="shell-dock" aria-label="主导航">
+              <MotionComp comp="ios-pill-tabbar" :script-replace="dockScriptReplace" @ready="onDockReady" />
+            </nav>
           </div>
+
+          <!-- reka-ui 浮层统一落点：位于 .window-stage 之内，定位按缩放系数换算 -->
+          <div class="popper-layer" aria-live="polite" />
         </div>
 
-        <!-- 顶栏居中悬浮计时灵动岛：倒计时/正计时激活时显示 -->
-        <TimerIsland class="float-timer" @open="openTimerTool" />
-
-        <!-- 左侧悬浮液态导航：组件库 #13 液态底栏（ios-pill-tabbar）竖向侧边排布 -->
-        <nav class="float-dock" aria-label="主导航">
-          <MotionComp
-            comp="ios-pill-tabbar"
-            :script-replace="dockScriptReplace"
-            @ready="onDockReady"
-          />
-        </nav>
-
-        <ToastStack />
+        <!-- Toast（vue-sonner） -->
+        <Toaster
+          position="top-center"
+          :offset="toastOffset"
+          :duration="2200"
+          :theme="resolvedTheme"
+          :gap="8"
+          closeButton
+          :toast-options="toastOptions"
+        />
 
         <!-- 计时结束大屏提醒 -->
-        <Transition name="fade">
-          <div v-if="timerAlertOpen" class="timer-alert-mask" @click.self="dismissTimerAlert">
-            <div class="timer-alert-card">
-              <div class="ta-emoji">⏰</div>
-              <h2>时间到！</h2>
-              <p>{{ timerAlertText }}</p>
-              <div class="ta-btns">
-                <button class="btn btn-ghost" @click="extendTimer(60)">再加 1 分钟</button>
-                <button class="btn btn-primary" @click="dismissTimerAlert">好的，知道了</button>
-              </div>
-            </div>
-          </div>
-        </Transition>
+        <UiDialog :open="timerAlertOpen" alert overlay-id="app-timer-alert" :close-on-backdrop="true" @update:open="onTimerAlertUpdate">
+          <template #title>
+            <span class="ta-badge" :class="{ urgent: true }"><Icon name="timer" :size="26" /></span>
+            <span class="ta-title">时间到！</span>
+          </template>
+          <p class="ta-desc">{{ timerAlertText }}</p>
+          <template #actions>
+            <button class="ui-btn plain" @click="extendTimer(60)">再加 1 分钟</button>
+            <button class="ui-btn plain" @click="dismissTimerAlert">好的，知道了</button>
+          </template>
+        </UiDialog>
 
         <!-- 关闭确认 -->
-        <Transition name="fade">
-          <div v-if="confirmOpen" class="modal-mask confirm-mask" @click="confirmOpen = false">
-            <div class="modal confirm" @click.stop>
-              <div class="confirm-icon"><Icon name="warning" :size="26" color="#fff" /></div>
-              <h3>关闭班级 AI 工具箱？</h3>
-              <p>关闭后可在桌面重新打开。名单、课程表、聊天记录与资料均已自动保存在本机。</p>
-              <div class="confirm-btns">
-                <button class="btn btn-ghost" @click="confirmOpen = false">取消</button>
-                <button class="btn btn-primary" @click="doClose">确认关闭</button>
-              </div>
-            </div>
-          </div>
-        </Transition>
+        <UiDialog :open="confirmOpen" alert overlay-id="app-confirm-close" title="关闭班级 AI 工具箱？" @update:open="confirmOpen = $event">
+          <p class="ta-desc">关闭后可在桌面重新打开。名单、课程表、聊天记录与资料均已自动保存在本机。</p>
+          <template #actions>
+            <button class="ui-btn plain" @click="confirmOpen = false">取消</button>
+            <button class="ui-btn plain danger" @click="doClose">确认关闭</button>
+          </template>
+        </UiDialog>
       </div>
-    </div>
-  </div>
+    </TooltipProvider>
+  </MotionConfig>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { motion, AnimatePresence, MotionConfig } from 'motion-v'
+import { TooltipProvider } from 'reka-ui'
+import { Toaster } from 'vue-sonner'
+import 'vue-sonner/style.css'
 import MotionComp from './motion/MotionComp.vue'
-import ToastStack from './components/ToastStack.vue'
+import UiDialog from './components/ui/UiDialog.vue'
+import UiTooltip from './components/ui/UiTooltip.vue'
 import HomeView from './views/HomeView.vue'
 import FileManager from './views/FileManager.vue'
 import AiAssistant from './views/AiAssistant.vue'
@@ -122,10 +137,17 @@ import { useTimer, onTimerFinish } from './composables/useTimer.js'
 import { useSettings } from './composables/useSettings.js'
 import { requestTool } from './composables/useToolIntent.js'
 import { registerAppBridge } from './services/toolBus.js'
-import { registerOverlay, unregisterOverlay } from './composables/useOverlay.js'
+import { variants, spring, tween } from './animation/presets.js'
 
 const { toast } = useToast()
-const { settings, isAiConfigured, currentPreset } = useSettings()
+const { settings, isAiConfigured } = useSettings()
+
+/* 页面切换：旧内容模糊淡出 → 新内容聚焦淡入（同一路径，反向缓动） */
+const viewVariants = {
+  initial: { opacity: 0, filter: 'blur(12px)', scale: 0.99 },
+  animate: { opacity: 1, filter: 'blur(0px)', scale: 1, transition: { ...tween.focus, duration: 0.3 } },
+  exit: { opacity: 0, filter: 'blur(10px)', scale: 0.99, transition: tween.in },
+}
 
 /* 开发核对入口：?motion=1 打开动效组件库页面 */
 const initialView = (() => {
@@ -184,6 +206,15 @@ const fitScale = ref(calcFit())
 function onResize() {
   fitScale.value = calcFit()
 }
+/* Toast 贴着应用窗口顶部（视口像素 = 窗口顶 + 72 设计稿 px × 缩放） */
+const toastOffset = computed(() => Math.round(((window.innerHeight || DESIGN_H) - DESIGN_H * fitScale.value * uiScale.value) / 2 + 72 * fitScale.value * uiScale.value))
+const toastOptions = computed(() => ({
+  style: {
+    fontFamily: 'var(--font-sans)',
+    fontSize: `${13 * fitScale.value * uiScale.value}px`,
+    borderRadius: `${999 * fitScale.value * uiScale.value}px`,
+  },
+}))
 
 const viewMap = {
   motion: MotionGallery,
@@ -209,7 +240,7 @@ const DOCK_TABS = [
   ['工具', '<i class="bi bi-grid-fill" aria-hidden="true"></i>'],
   ['设置', '<i class="bi bi-gear-fill" aria-hidden="true"></i>'],
 ]
-const DOCK_W = '51'
+const DOCK_W = '48'
 const _dockLines = MOTION_LIBRARY['ios-pill-tabbar'].js.split('\n')
 const _dockWLine = _dockLines.find((l) => l.includes('const W = ')) || ''
 const _dockTLine = _dockLines.find((l) => l.trim().startsWith('const T = ')) || ''
@@ -245,11 +276,13 @@ function onDockReady(root) {
 watch(activeView, () => {
   if (dockRoot?.ptGo) dockRoot.ptGo(dockIndex.value, true)
   if (activeView.value === 'home') homeBackdrop.value = true
+  else {
+    // 等旧页面退场（约 160ms）后再收回天空底面
+    setTimeout(() => {
+      if (activeView.value !== 'home') homeBackdrop.value = false
+    }, 170)
+  }
 })
-
-function onViewLeft() {
-  if (activeView.value !== 'home') homeBackdrop.value = false
-}
 
 function navigate(target) {
   if (!viewMap[target] || target === activeView.value) return
@@ -259,6 +292,11 @@ function navigate(target) {
 function openTimerTool() {
   requestTool('timer')
   navigate('tools')
+}
+
+function reopen() {
+  closed.value = false
+  minimized.value = false
 }
 
 const mql = window.matchMedia('(prefers-color-scheme: dark)')
@@ -276,11 +314,9 @@ watch(theme, applyTheme)
 
 /* 悬浮日夜开关：勾选态跟随当前主题 */
 let dnInput = null
-function resolvedTheme() {
-  return theme.value === 'auto' ? (mql.matches ? 'dark' : 'light') : theme.value
-}
+const resolvedTheme = computed(() => (theme.value === 'auto' ? (mql.matches ? 'dark' : 'light') : theme.value))
 function syncDayNight() {
-  if (dnInput) dnInput.checked = resolvedTheme() === 'dark'
+  if (dnInput) dnInput.checked = resolvedTheme.value === 'dark'
 }
 function onDayNightReady(root) {
   dnInput = root.querySelector('input')
@@ -298,21 +334,6 @@ const statusTitle = computed(() =>
     : '未配置 API Key，当前使用内置本地智能引擎（可直接点名、计时、控屏）。在设置中填入 Key 即可接入在线大模型。',
 )
 
-/* 关闭确认弹窗走浮层栈：Escape 只关最上层 */
-const CONFIRM_OVERLAY_ID = 'app-confirm-close'
-watch(confirmOpen, async (open) => {
-  if (open) {
-    await nextTick()
-    registerOverlay({
-      id: CONFIRM_OVERLAY_ID,
-      close: () => { confirmOpen.value = false },
-      el: document.querySelector('.modal.confirm'),
-    })
-  } else {
-    unregisterOverlay(CONFIRM_OVERLAY_ID)
-  }
-})
-
 /* 计时结束大屏提醒 */
 const timerAlertOpen = ref(false)
 const timerAlertText = ref('倒计时已结束，可以开始下一个课堂环节啦！')
@@ -323,14 +344,17 @@ function onTimerFinishAlert() {
   clearTimeout(timerAlertTimer)
   timerAlertTimer = setTimeout(() => { timerAlertOpen.value = false }, 60000)
 }
+function onTimerAlertUpdate(v) {
+  timerAlertOpen.value = v
+  if (!v) clearTimeout(timerAlertTimer)
+}
 function dismissTimerAlert() {
-  timerAlertOpen.value = false
-  clearTimeout(timerAlertTimer)
+  onTimerAlertUpdate(false)
 }
 function extendTimer(sec) {
   const t = useTimer()
   t.startCountdown(sec)
-  timerAlertOpen.value = false
+  onTimerAlertUpdate(false)
   toast('已追加 ' + Math.round(sec / 60) + ' 分钟倒计时', 'success')
 }
 
@@ -360,10 +384,8 @@ onMounted(() => {
   unsubTimerFinish = onTimerFinish(onTimerFinishAlert)
 })
 onUnmounted(() => {
-  mql.removeEventListener?.('change', applyTheme)
   mql.removeEventListener?.('change', syncDayNight)
   window.removeEventListener('resize', onResize)
-  unregisterOverlay(CONFIRM_OVERLAY_ID)
   clearInterval(clockT)
   clearTimeout(timerAlertTimer)
   unsubTimerFinish && unsubTimerFinish()
@@ -378,279 +400,65 @@ function doClose() {
 </script>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-.confirm-mask {
-  z-index: 80;
-}
-.confirm {
-  width: 82%;
-  padding: 26px 22px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.confirm-icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--orange), var(--red));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 24px rgba(255, 100, 60, 0.35);
-  margin-bottom: 14px;
-}
-.confirm h3 {
-  font-size: 16.5px;
-  font-weight: 700;
-}
-.confirm p {
-  font-size: 12.5px;
-  color: var(--text-2);
-  margin-top: 7px;
-  line-height: 1.6;
-}
-.confirm-btns {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  margin-top: 20px;
-}
-.confirm-btns .btn {
-  flex: 1;
-}
-
-/* ---------- 悬浮顶部胶囊 ---------- */
-.float-top {
+.view-swap {
   position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
-  z-index: 30;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  pointer-events: none;
+  inset: 0;
+  transform-origin: center;
 }
-.float-top > * {
-  pointer-events: auto;
-}
-.float-brand,
-.float-actions {
-  height: 44px;
+.shell-theme {
+  height: 100%;
   display: flex;
   align-items: center;
-  border-radius: 999px;
-  background: var(--float-bg);
-  backdrop-filter: blur(26px) saturate(1.8);
-  -webkit-backdrop-filter: blur(26px) saturate(1.8);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 10px 28px rgba(30, 45, 75, 0.16), inset 0 1px 0 var(--glass-rim);
-  transition: background 0.3s ease, box-shadow 0.25s ease;
 }
-.float-brand {
-  padding: 0 16px;
-  min-width: 0;
-  text-align: left;
-  cursor: pointer;
-  transition: transform var(--dur-3) var(--ease-apple);
-}
-.float-brand:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 32px rgba(30, 45, 75, 0.2), inset 0 1px 0 var(--glass-rim);
-}
-.float-brand:active {
-  transform: scale(var(--press-scale));
-}
-.fb-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.fb-meta b {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  color: var(--text-1);
-  white-space: nowrap;
-}
-.float-actions {
-  padding: 0 5px 0 8px;
-  gap: 6px;
-  flex: none;
-}
-.float-theme {
-  margin-right: 3px;
-}
-.float-btn {
-  position: relative;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-2);
-  transition: transform var(--dur-2) var(--ease-apple);
-}
-/* 触控热区：视觉 30px，用伪元素补到 36px（≈屏幕 44px），不改布局 */
-.float-btn::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-}
-.float-btn:hover {
-  background: var(--inset);
-  color: var(--text-1);
-}
-.float-btn.close:hover {
+.ui-iconbtn.close:hover {
   background: var(--red);
   color: #fff;
 }
-.float-btn:active {
-  transform: scale(var(--press-scale));
-}
 
-/* ---------- 顶栏悬浮计时灵动岛定位 ---------- */
-.float-timer {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 32;
+/* Apple Alert 内部：图标徽章 + 标题 + 说明 */
+.ta-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #ff9f0a, #ff3b30);
+  box-shadow: 0 8px 20px rgba(255, 100, 60, 0.35);
+  margin-bottom: var(--g3);
+  animation: breathe 1.6s ease-in-out infinite;
 }
-
-/* ---------- 左侧悬浮液态导航：组件库 #13 ios-pill-tabbar（竖向） ----------
-   保留液态胶囊本体：隐藏演示用的信息流背景与搜索圆钮，把 5 个页签纵向排在左侧 */
-.float-dock {
-  position: absolute;
-  left: 10px;
-  top: 86px;
-  z-index: 30;
-  width: 62px;
-  height: 261px;
-}
-.float-dock :deep(.c-ios-pill-tabbar) {
-  width: 62px;
-  height: 261px;
-  border-radius: 31px;
-  overflow: visible;
-  background: transparent;
-  box-shadow: none;
-  isolation: auto;
-}
-.float-dock :deep(.pt-feed),
-.float-dock :deep(.pt-search) {
-  display: none;
-}
-.float-dock :deep(.pt-dock) {
-  position: static;
+.ta-title {
   display: block;
+  font-size: var(--t-title2);
+  line-height: var(--lh-title2);
+  font-weight: var(--fw-bold);
+  color: var(--red);
 }
-.float-dock :deep(.pt-bar) {
-  width: 62px;
-  height: 261px;
-  border-radius: 31px;
+.ta-desc {
+  margin: var(--gh) var(--g5) 0;
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--text-2);
 }
-.float-dock :deep(.pt-row) {
-  flex-direction: column;
-  width: 50px;
-  height: 255px;
-  top: 3px;
-  left: 6px;
-  gap: 0;
+:deep(.ui-dialog-card.alert .ui-dialog-actions) {
+  margin-top: var(--g4);
+  margin-bottom: calc(var(--g4) * -1);
+  border-top: 1px solid var(--line);
 }
-.float-dock :deep(.pt-tab) {
-  flex: none;
-  width: 50px;
-  height: 51px;
-  font-size: 10px;
+:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn) {
+  height: var(--ctl-xl);
+  border-radius: 0;
+  color: var(--accent-text);
+  font-weight: var(--fw-semibold);
 }
-.float-dock :deep(.pt-tab .bi) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  font-size: 21px;
-  line-height: 1;
+:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn + .ui-btn) {
+  box-shadow: -1px 0 0 var(--line);
 }
-.float-dock :deep(.pt-lens) {
-  top: 0;
-  left: 0;
-  width: 50px;
-  height: 51px;
-  border-radius: 25.5px;
+:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn:hover) {
+  background: var(--fill-1);
 }
-
-.dock-capsule {
-  position: fixed;
-  right: 28px;
-  bottom: 26px;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px 12px 12px;
-  border-radius: 22px;
-  background: var(--float-bg);
-  backdrop-filter: blur(28px) saturate(1.8);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-pop);
-  cursor: pointer;
-  transition: transform 0.2s ease;
+:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn.danger) {
+  color: var(--red);
 }
-.dock-capsule:hover { transform: translateY(-3px); }
-.dc-info { display: flex; flex-direction: column; gap: 2px; }
-.dc-info b { font-size: 18px; font-variant-numeric: tabular-nums; }
-.dc-info span { font-size: 11.5px; color: var(--text-2); }
-.dc-restore {
-  margin-left: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-}
-.timer-alert-mask {
-  position: absolute;
-  inset: 0;
-  z-index: 95;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(10px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 26px;
-}
-.timer-alert-card {
-  width: 100%;
-  padding: 30px 24px 24px;
-  border-radius: 28px;
-  background: linear-gradient(160deg, var(--card-solid), var(--window-tint-1));
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-pop);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  animation: pop var(--dur-6) var(--ease-apple) both;
-}
-.ta-emoji { font-size: 64px; animation: breathe 1.2s ease-in-out infinite; }
-.timer-alert-card h2 { font-size: 30px; font-weight: 800; margin-top: 10px; color: var(--red); letter-spacing: 0.02em; }
-.timer-alert-card p { font-size: 13.5px; color: var(--text-2); margin-top: 8px; }
-.ta-btns { display: flex; gap: 10px; width: 100%; margin-top: 24px; }
-.ta-btns .btn { flex: 1; }
 </style>

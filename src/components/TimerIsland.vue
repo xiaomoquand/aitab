@@ -164,8 +164,8 @@ watch(visible, (v) => {
 <style scoped>
 .timer-island {
   --ti-acc: #0a84ff;
-  width: 146px;
-  height: 40px;
+  width: 148px;
+  height: var(--bar-h);
   position: relative;
   pointer-events: none;
 }
@@ -187,8 +187,8 @@ watch(visible, (v) => {
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 146px;
-  height: 40px;
+  width: 148px;
+  height: var(--bar-h);
   box-sizing: border-box;
   border-radius: 999px;
   background: var(--float-bg, rgba(255, 255, 255, 0.78));
@@ -212,7 +212,7 @@ watch(visible, (v) => {
 /* ── 紧凑态 ── */
 .ti-mini {
   width: 100%;
-  height: 40px;
+  height: var(--bar-h);
   display: flex;
   align-items: center;
   gap: 6px;
