@@ -436,29 +436,6 @@ function doClose() {
   color: var(--red);
 }
 .ta-desc {
-  margin: var(--gh) var(--g5) 0;
-  font-size: var(--t-footnote);
-  line-height: var(--lh-footnote);
-  color: var(--text-2);
-}
-:deep(.ui-dialog-card.alert .ui-dialog-actions) {
-  margin-top: var(--g4);
-  margin-bottom: calc(var(--g4) * -1);
-  border-top: 1px solid var(--line);
-}
-:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn) {
-  height: var(--ctl-xl);
-  border-radius: 0;
-  color: var(--accent-text);
-  font-weight: var(--fw-semibold);
-}
-:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn + .ui-btn) {
-  box-shadow: -1px 0 0 var(--line);
-}
-:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn:hover) {
-  background: var(--fill-1);
-}
-:deep(.ui-dialog-card.alert .ui-dialog-actions .ui-btn.danger) {
-  color: var(--red);
+  margin: 0;
 }
 </style>

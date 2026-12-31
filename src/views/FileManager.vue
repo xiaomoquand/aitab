@@ -1,19 +1,18 @@
 <template>
   <div
     ref="viewEl"
-    class="view"
+    class="view files-view"
     @dragenter="onDragEnter"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
     @drop="onDrop"
   >
-    <!-- 顶部标题 + 搜索 -->
-    <div class="head rise" style="animation-delay: 0.02s">
+    <!-- 页头 + 展开工具条（组件库 #21：点放大镜原地展开搜索，另有上传 / 新建 / 收藏快捷钮） -->
+    <div class="head">
       <div class="head-text">
-        <h2 class="page-title">文件管理</h2>
+        <BlurText class="page-title" tag="h2" text="文件管理" />
         <p class="page-sub">本地资料库，文件持久保存在本机</p>
       </div>
-      <!-- 组件库 #21 展开工具条：点放大镜原地展开搜索，另有上传 / 新建 / 收藏快捷钮 -->
       <MotionComp
         class="files-toolbar"
         comp="toolbar-dynamic"
@@ -22,17 +21,8 @@
       />
     </div>
 
-    <!-- 新建操作行 -->
-    <div class="action-bar rise" style="animation-delay: 0.08s">
-      <button class="btn btn-ghost new-folder-btn" @click="openCreateFolder">
-        <Icon name="folder-plus" :size="16" /> 新建文件夹
-      </button>
-      <span class="drop-tip">支持拖拽上传</span>
-      <input ref="fileInput" type="file" multiple style="display: none" @change="onFileChange" />
-    </div>
-
     <!-- 初始化加载态 -->
-    <div v-if="!ready" class="empty rise files-loading">
+    <div v-if="!ready" class="empty files-loading">
       <!-- 组件库 #19 流光骨架屏 + #1 液体进度条 -->
       <MotionComp comp="skeleton-shine" :scale="1.1" />
       <MotionComp comp="liquid-progress" :scale="0.9" />
@@ -42,134 +32,20 @@
 
     <!-- 搜索结果模式 -->
     <template v-else-if="isSearching">
-      <div class="search-meta rise">
-        <button class="back-btn" @click="keyword = ''">
-          <Icon name="arrow-left" :size="15" /> 返回
-        </button>
-        <span>找到 <b>{{ searchResults.length }}</b> 个与「{{ keyword.trim() }}」相关的项目</span>
-      </div>
-      <div v-if="searchResults.length" class="rise">
-        <FileRow
-          v-for="item in searchResults"
-          :key="item.id"
-          :item="item"
-          :starred="item.starred"
-          @preview="openPreview"
-          @open-folder="openSearchFolder"
-          @star="onToggleStar"
-          @rename="openRename"
-          @move="openMove"
-          @delete="openDelete"
-          @download="downloadItem"
-          @share="shareItem"
-        />
-      </div>
-      <div v-else class="empty">
-        <Icon name="search" :size="40" color="var(--text-3)" />
-        <p>没有找到相关文件或文件夹</p>
-        <span>换个关键词试试吧</span>
-      </div>
-    </template>
-
-    <!-- 常规浏览模式 -->
-    <template v-else>
-      <!-- 分类 chips + 视图切换 -->
-      <div class="toolbar rise" style="animation-delay: 0.1s">
-        <div class="chips">
-          <button
-            v-for="c in categories"
-            :key="c.id"
-            class="chip"
-            :class="{ active: category === c.id }"
-            @click="category = c.id"
-          >
-            {{ c.label }}
-          </button>
-        </div>
-        <div class="view-toggle">
-          <button :class="{ on: viewMode === 'list' }" title="列表视图" aria-label="列表视图" @click="setViewMode('list')">
-            <Icon name="list" :size="16" />
-          </button>
-          <button :class="{ on: viewMode === 'grid' }" title="网格视图" aria-label="网格视图" @click="setViewMode('grid')">
-            <Icon name="grid" :size="16" />
-          </button>
-        </div>
-      </div>
-
-      <!-- 面包屑 -->
-      <div class="breadcrumb rise" style="animation-delay: 0.12s">
-        <template v-for="(crumb, i) in crumbs" :key="crumb.id">
-          <button class="crumb" :class="{ current: i === crumbs.length - 1 }" @click="jumpTo(crumb)">
-            {{ crumb.name }}
-          </button>
-          <Icon v-if="i < crumbs.length - 1" name="chevron-right" :size="13" color="var(--text-3)" />
-        </template>
-      </div>
-
-      <!-- 文件夹卡片 -->
-      <div v-if="visibleFolders.length" class="folder-grid rise" style="animation-delay: 0.14s">
-        <div
-          v-for="(folder, i) in visibleFolders"
-          :key="folder.id"
-          class="folder-card card"
-          :class="{ 'menu-open': folderMenuId === folder.id }"
-          role="button"
-          tabindex="0"
-          @click="enterFolder(folder)"
-          @keyup.enter="enterFolder(folder)"
-        >
-          <div
-            class="folder-tile"
-            :style="{ background: folderColor(i) + '22', color: folderColor(i) }"
-          >
-            <Icon name="folder" :size="26" />
-          </div>
-          <div class="folder-info">
-            <p class="folder-name" :title="folder.name">{{ folder.name }}</p>
-            <span class="folder-count">{{ folder.count }} 个项目</span>
-          </div>
-          <div class="folder-menu-wrap" @click.stop>
-            <button
-              class="folder-more"
-              title="文件夹操作"
-              @click="folderMenuId = folderMenuId === folder.id ? '' : folder.id"
-            >
-              <Icon name="more-h" :size="16" />
-            </button>
-            <div v-if="folderMenuId === folder.id" class="menu-backdrop" @click="folderMenuId = ''" />
-            <div v-if="folderMenuId === folder.id" class="popmenu folder-popmenu">
-              <button class="popmenu-item" @click="folderAction(folder, 'open')">
-                <Icon name="eye" :size="15" /> 打开
-              </button>
-              <button class="popmenu-item" @click="folderAction(folder, 'star')">
-                <Icon name="star" :size="15" /> {{ folder.starred ? '取消收藏' : '收藏' }}
-              </button>
-              <button class="popmenu-item" @click="folderAction(folder, 'rename')">
-                <Icon name="pencil" :size="15" /> 重命名
-              </button>
-              <button class="popmenu-item" @click="folderAction(folder, 'move')">
-                <Icon name="folder" :size="15" /> 移动到…
-              </button>
-              <div class="popmenu-sep" />
-              <button class="popmenu-item danger" @click="folderAction(folder, 'delete')">
-                <Icon name="trash" :size="15" /> 删除
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 文件区域 -->
-      <div v-if="visibleFiles.length" class="rise" style="animation-delay: 0.18s">
-        <p class="section-label">文件（{{ visibleFiles.length }}）</p>
-        <div v-if="viewMode === 'list'">
+      <motion.div class="search-meta" v-bind="rise(0)">
+        <UiButton variant="plain" size="sm" class="back-btn" @click="keyword = ''">
+          <template #icon><Icon name="arrow-left" :size="14" /></template>
+          返回
+        </UiButton>
+        <span>找到 <b class="num">{{ searchResults.length }}</b> 个与「{{ keyword.trim() }}」相关的项目</span>
+      </motion.div>
+      <div v-if="searchResults.length" class="ui-list">
+        <motion.div v-for="(item, i) in searchResults" :key="item.id" v-bind="rise(i + 1)">
           <FileRow
-            v-for="file in visibleFiles"
-            :key="file.id"
-            :item="file"
-            :starred="file.starred"
+            :item="item"
+            :starred="item.starred"
             @preview="openPreview"
-            @open-folder="enterFolder"
+            @open-folder="openSearchFolder"
             @star="onToggleStar"
             @rename="openRename"
             @move="openMove"
@@ -177,64 +53,170 @@
             @download="downloadItem"
             @share="shareItem"
           />
+        </motion.div>
+      </div>
+      <motion.div v-else class="empty" v-bind="rise(1)">
+        <Icon name="search" :size="40" color="var(--text-3)" />
+        <p>没有找到相关文件或文件夹</p>
+        <span>换个关键词试试吧</span>
+      </motion.div>
+    </template>
+
+    <!-- 常规浏览模式 -->
+    <template v-else>
+      <!-- 分类页签（弹簧指示条）+ 视图切换 -->
+      <motion.div class="toolbar" v-bind="rise(0)">
+        <UiTabs
+          class="cat-tabs"
+          :tabs="categories"
+          label="文件分类"
+          :model-value="category"
+          @update:model-value="category = $event"
+        />
+        <div class="seg" role="group" aria-label="视图切换">
+          <motion.span class="seg-ind" aria-hidden="true" :animate="{ x: viewMode === 'list' ? '0%' : '100%' }" :transition="spring.bouncy" />
+          <button class="seg-btn" :class="{ on: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" title="列表视图" aria-label="列表视图" @click="setViewMode('list')">
+            <Icon name="list" :size="16" />
+          </button>
+          <button class="seg-btn" :class="{ on: viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" title="网格视图" aria-label="网格视图" @click="setViewMode('grid')">
+            <Icon name="grid" :size="16" />
+          </button>
+        </div>
+      </motion.div>
+
+      <!-- 面包屑 -->
+      <motion.nav class="breadcrumb" aria-label="当前位置" v-bind="rise(1)">
+        <template v-for="(crumb, i) in crumbs" :key="crumb.id">
+          <button class="crumb" :class="{ current: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined" @click="jumpTo(crumb)">
+            {{ crumb.name }}
+          </button>
+          <Icon v-if="i < crumbs.length - 1" class="crumb-sep" name="chevron-right" :size="12" color="var(--text-3)" />
+        </template>
+      </motion.nav>
+
+      <!-- 文件夹卡片 -->
+      <div v-if="visibleFolders.length" class="folder-grid">
+        <motion.div
+          v-for="(folder, i) in visibleFolders"
+          :key="folder.id"
+          class="folder-card card"
+          role="button"
+          tabindex="0"
+          v-bind="rise(i + 2)"
+          :while-press="{ scale: 0.98 }"
+          @click="enterFolder(folder)"
+          @keyup.enter="enterFolder(folder)"
+        >
+          <div class="folder-tile" :style="{ background: folderColor(i) + '22', color: folderColor(i) }">
+            <Icon name="folder" :size="24" />
+          </div>
+          <div class="folder-info">
+            <p class="folder-name t-body">{{ folder.name }}</p>
+            <span class="folder-count t-footnote num">{{ folder.count }} 个项目</span>
+          </div>
+          <UiMenu :open="folderMenuId === folder.id" overlay-id="folder-menu" @update:open="folderMenuId = $event ? folder.id : ''">
+            <template #trigger>
+              <UiIconButton size="sm" label="文件夹操作" @click.stop>
+                <Icon name="more-h" :size="16" />
+              </UiIconButton>
+            </template>
+            <DropdownMenuItem class="ui-menu-item" @select="folderAction(folder, 'open')">
+              <Icon name="eye" :size="15" /> 打开
+            </DropdownMenuItem>
+            <DropdownMenuItem class="ui-menu-item" @select="folderAction(folder, 'star')">
+              <Icon name="star" :size="15" /> {{ folder.starred ? '取消收藏' : '收藏' }}
+            </DropdownMenuItem>
+            <DropdownMenuItem class="ui-menu-item" @select="folderAction(folder, 'rename')">
+              <Icon name="pencil" :size="15" /> 重命名
+            </DropdownMenuItem>
+            <DropdownMenuItem class="ui-menu-item" @select="folderAction(folder, 'move')">
+              <Icon name="folder" :size="15" /> 移动到…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator class="ui-menu-sep" />
+            <DropdownMenuItem class="ui-menu-item danger" @select="folderAction(folder, 'delete')">
+              <Icon name="trash" :size="15" /> 删除
+            </DropdownMenuItem>
+          </UiMenu>
+        </motion.div>
+      </div>
+
+      <!-- 文件区域 -->
+      <div v-if="visibleFiles.length" class="files-section">
+        <motion.p class="section-label" v-bind="rise(3)">
+          文件 <span class="num">({{ visibleFiles.length }})</span>
+        </motion.p>
+        <div v-if="viewMode === 'list'" class="ui-list">
+          <motion.div v-for="(file, i) in visibleFiles" :key="file.id" v-bind="rise(i + 4)">
+            <FileRow
+              :item="file"
+              :starred="file.starred"
+              @preview="openPreview"
+              @open-folder="enterFolder"
+              @star="onToggleStar"
+              @rename="openRename"
+              @move="openMove"
+              @delete="openDelete"
+              @download="downloadItem"
+              @share="shareItem"
+            />
+          </motion.div>
         </div>
         <div v-else class="file-grid">
-          <div
-            v-for="file in visibleFiles"
+          <motion.div
+            v-for="(file, i) in visibleFiles"
             :key="file.id"
             class="file-card card"
             role="button"
             tabindex="0"
+            v-bind="rise(i + 4)"
+            :while-press="{ scale: 0.98 }"
             @click="openPreview(file)"
             @keyup.enter="openPreview(file)"
           >
             <div class="file-card-top">
               <div class="file-tile" :style="{ background: getTypeMeta(file).color }">
-                <Icon :name="getTypeMeta(file).icon" :size="26" color="#fff" />
+                <Icon :name="getTypeMeta(file).icon" :size="24" color="#fff" />
               </div>
-              <button
+              <UiIconButton
+                size="sm"
                 class="grid-star"
                 :class="{ active: file.starred }"
-                title="收藏切换"
+                :label="file.starred ? '取消收藏' : '收藏'"
                 @click.stop="onToggleStar(file.id)"
               >
-                <Icon
-                  :name="file.starred ? 'star-fill' : 'star'"
-                  :size="17"
-                  :style="file.starred ? { color: 'var(--orange)' } : {}"
-                />
-              </button>
+                <Icon :name="file.starred ? 'star-fill' : 'star'" :size="16" />
+              </UiIconButton>
             </div>
-            <p class="file-name" :title="file.name">{{ file.name }}</p>
-            <span class="file-meta">{{ formatBytes(file.sizeBytes) }} · {{ file.date }}</span>
-          </div>
+            <p class="file-name t-body" :title="file.name">{{ file.name }}</p>
+            <span class="file-meta t-footnote num">{{ formatBytes(file.sizeBytes) }} · {{ file.date }}</span>
+          </motion.div>
         </div>
       </div>
 
       <!-- 空状态 -->
-      <div v-if="!visibleFolders.length && !visibleFiles.length" class="empty rise">
+      <motion.div v-if="!visibleFolders.length && !visibleFiles.length" class="empty" v-bind="rise(2)">
         <!-- 组件库 #9 磁吸点阵：空状态下的可交互背景 -->
         <MotionComp class="files-magnet" comp="um-magnet-grid" :scale="1.15" />
         <Icon :name="category === 'starred' ? 'star' : 'folder'" :size="40" color="var(--text-3)" />
         <p>{{ emptyTitle }}</p>
         <span>可点击「新建文件夹」，或直接拖拽文件到本页上传</span>
-        <div v-if="category !== 'all'" class="empty-reset">
-          <button class="btn btn-outline" @click="category = 'all'">查看全部</button>
-        </div>
-      </div>
+        <UiButton v-if="category !== 'all'" variant="plain" size="sm" @click="category = 'all'">查看全部</UiButton>
+      </motion.div>
     </template>
 
     <!-- 组件库 #15 悬浮按钮：右下角快捷新建 / 上传 -->
     <MotionComp class="files-fab" comp="app-fab" :patches="fabPatches" @ready="onFabReady" />
 
     <!-- 拖拽上传提示层 -->
-    <div v-if="dragActive" class="drag-overlay">
-      <div class="drag-box">
-        <div class="drag-icon"><Icon name="upload" :size="36" color="#fff" /></div>
-        <p class="drag-title">松开鼠标，上传文件到当前文件夹</p>
-        <span class="drag-sub">{{ currentFolderName }}（保存在本机 IndexedDB）</span>
-      </div>
-    </div>
+    <AnimatePresence>
+      <motion.div v-if="dragActive" class="drag-overlay" v-bind="variants.overlay">
+        <motion.div class="drag-box" v-bind="variants.dialog">
+          <div class="drag-icon"><Icon name="upload" :size="32" color="#fff" /></div>
+          <p class="drag-title t-title2">松开鼠标，上传文件到当前文件夹</p>
+          <span class="drag-sub t-footnote">{{ currentFolderName }}（保存在本机 IndexedDB）</span>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
 
     <!-- 预览抽屉（传 computed 最新对象，重命名/移动后自动同步） -->
     <FilePreviewDrawer
@@ -248,104 +230,87 @@
       @delete="openDelete"
     />
 
-    <!-- 新建文件夹弹窗 -->
-    <div v-if="activeModal === 'create'" class="modal-mask file-modal-mask" @click="closeModal">
-      <div class="modal file-modal" @click.stop>
-        <h3 class="modal-title">新建文件夹</h3>
-        <p class="modal-desc">位置：{{ currentPathText }}</p>
+    <!-- 新建文件夹 -->
+    <UiDialog :open="activeModal === 'create'" title="新建文件夹" :description="'位置：' + currentPathText" @update:open="onDialogOpen">
+      <div class="ui-field">
         <input
           ref="modalInput"
           v-model="inputValue"
-          class="form-input"
+          class="ui-input"
           placeholder="请输入文件夹名称"
+          aria-label="文件夹名称"
           maxlength="80"
           @keyup.enter="submitCreate"
         />
-        <p v-if="formError" class="form-error">{{ formError }}</p>
-        <div class="modal-btns">
-          <button class="btn btn-ghost" @click="closeModal">取消</button>
-          <button class="btn btn-primary" :disabled="!inputValue.trim() || submitting" @click="submitCreate">
-            创建
-          </button>
-        </div>
+        <p v-if="formError" class="form-error t-footnote" role="alert">{{ formError }}</p>
       </div>
-    </div>
+      <template #actions>
+        <UiButton variant="plain" @click="closeModal">取消</UiButton>
+        <UiButton variant="primary" :disabled="!inputValue.trim()" :loading="submitting" @click="submitCreate">创建</UiButton>
+      </template>
+    </UiDialog>
 
-    <!-- 重命名弹窗 -->
-    <div v-if="activeModal === 'rename'" class="modal-mask file-modal-mask" @click="closeModal">
-      <div class="modal file-modal" @click.stop>
-        <h3 class="modal-title">重命名</h3>
-        <p class="modal-desc">{{ renameTarget ? (renameTarget.isFolder ? '输入新的文件夹名称' : '不填扩展名将自动保留原扩展名（.' + extOf(renameTarget.name) + '）') : '' }}</p>
+    <!-- 重命名 -->
+    <UiDialog :open="activeModal === 'rename'" title="重命名" :description="renameDesc" @update:open="onDialogOpen">
+      <div class="ui-field">
         <input
           ref="modalInput"
           v-model="inputValue"
-          class="form-input"
+          class="ui-input"
           placeholder="请输入新名称"
+          aria-label="新名称"
           maxlength="120"
           @keyup.enter="submitRename"
         />
-        <p v-if="formError" class="form-error">{{ formError }}</p>
-        <div class="modal-btns">
-          <button class="btn btn-ghost" @click="closeModal">取消</button>
-          <button class="btn btn-primary" :disabled="!inputValue.trim() || submitting" @click="submitRename">
-            保存
-          </button>
-        </div>
+        <p v-if="formError" class="form-error t-footnote" role="alert">{{ formError }}</p>
       </div>
-    </div>
+      <template #actions>
+        <UiButton variant="plain" @click="closeModal">取消</UiButton>
+        <UiButton variant="primary" :disabled="!inputValue.trim()" :loading="submitting" @click="submitRename">保存</UiButton>
+      </template>
+    </UiDialog>
 
-    <!-- 移动到弹窗 -->
-    <div v-if="activeModal === 'move'" class="modal-mask file-modal-mask" @click="closeModal">
-      <div class="modal file-modal" @click.stop>
-        <h3 class="modal-title">移动到…</h3>
-        <p class="modal-desc move-name" :title="moveTarget && moveTarget.name">
-          选择「{{ moveTarget ? moveTarget.name : '' }}」的目标位置
-        </p>
-        <div class="move-list">
-          <button
-            v-for="opt in moveOptions"
-            :key="opt.id"
-            class="move-opt"
-            :class="{ on: moveTargetId === opt.id, disabled: moveTarget && opt.id === moveTarget.parentId }"
-            @click="moveTargetId = opt.id"
-          >
-            <Icon name="folder" :size="17" :color="opt.id === 'root' ? 'var(--accent)' : '#ff9f0a'" />
-            <span class="move-path" :title="opt.label">{{ opt.label }}</span>
-            <span v-if="moveTarget && opt.id === moveTarget.parentId" class="move-tag">当前</span>
-            <Icon v-else-if="moveTargetId === opt.id" name="check" :size="15" color="var(--accent)" />
-          </button>
-          <div v-if="!moveOptions.length" class="move-empty">没有可选的目标文件夹</div>
-        </div>
-        <div class="modal-btns">
-          <button class="btn btn-ghost" @click="closeModal">取消</button>
-          <button
-            class="btn btn-primary"
-            :disabled="!moveTargetId || (moveTarget && moveTargetId === moveTarget.parentId) || submitting"
-            @click="submitMove"
-          >
-            移动到此
-          </button>
-        </div>
+    <!-- 移动到 -->
+    <UiDialog :open="activeModal === 'move'" title="移动到…" :description="moveDesc" @update:open="onDialogOpen">
+      <div class="move-list" role="listbox" aria-label="目标位置">
+        <button
+          v-for="opt in moveOptions"
+          :key="opt.id"
+          class="move-opt"
+          :class="{ on: moveTargetId === opt.id, disabled: moveTarget && opt.id === moveTarget.parentId }"
+          role="option"
+          :aria-selected="moveTargetId === opt.id"
+          @click="moveTargetId = opt.id"
+        >
+          <Icon name="folder" :size="16" :color="opt.id === 'root' ? 'var(--accent)' : '#ff9f0a'" />
+          <span class="move-path truncate" :title="opt.label">{{ opt.label }}</span>
+          <span v-if="moveTarget && opt.id === moveTarget.parentId" class="move-tag t-footnote">当前</span>
+          <Icon v-else-if="moveTargetId === opt.id" name="check" :size="15" color="var(--accent)" />
+        </button>
+        <div v-if="!moveOptions.length" class="move-empty t-footnote">没有可选的目标文件夹</div>
       </div>
-    </div>
+      <p v-if="formError" class="form-error t-footnote" role="alert">{{ formError }}</p>
+      <template #actions>
+        <UiButton variant="plain" @click="closeModal">取消</UiButton>
+        <UiButton
+          variant="primary"
+          :disabled="!moveTargetId || (moveTarget && moveTargetId === moveTarget.parentId)"
+          :loading="submitting"
+          @click="submitMove"
+        >
+          移动到此
+        </UiButton>
+      </template>
+    </UiDialog>
 
-    <!-- 删除确认弹窗 -->
-    <div v-if="activeModal === 'delete'" class="modal-mask file-modal-mask" @click="closeModal">
-      <div class="modal file-modal delete-modal" @click.stop>
-        <div class="delete-icon"><Icon name="trash" :size="24" color="#fff" /></div>
-        <h3 class="modal-title">确认删除</h3>
-        <p class="delete-name">「{{ deleteTarget ? deleteTarget.name : '' }}」</p>
-        <p class="modal-desc">
-          {{ deleteDescText }}
-        </p>
-        <div class="modal-btns">
-          <button class="btn btn-ghost" @click="closeModal">取消</button>
-          <button class="btn btn-primary danger-btn" :disabled="submitting" @click="submitDelete">
-            确认删除
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- 删除确认（Apple Alert） -->
+    <UiDialog :open="activeModal === 'delete'" alert overlay-id="file-modal" title="确认删除" @update:open="onDialogOpen">
+      <p><b class="delete-name">「{{ deleteTarget ? deleteTarget.name : '' }}」</b> {{ deleteDescText }}</p>
+      <template #actions>
+        <UiButton variant="plain" @click="closeModal">取消</UiButton>
+        <UiButton variant="plain" class="danger" :loading="submitting" @click="submitDelete">删除</UiButton>
+      </template>
+    </UiDialog>
   </div>
 </template>
 
@@ -355,13 +320,21 @@ import Icon from '../components/Icon.vue'
 import MotionComp from '../motion/MotionComp.vue'
 import FileRow from '../components/files/FileRow.vue'
 import FilePreviewDrawer from '../components/files/FilePreviewDrawer.vue'
+import { motion, AnimatePresence } from 'motion-v'
+import { DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui'
+import { spring, variants } from '../animation/presets.js'
+import BlurText from '../components/ui/BlurText.vue'
+import UiButton from '../components/ui/UiButton.vue'
+import UiIconButton from '../components/ui/UiIconButton.vue'
+import UiDialog from '../components/ui/UiDialog.vue'
+import UiMenu from '../components/ui/UiMenu.vue'
+import UiTabs from '../components/ui/UiTabs.vue'
 import {
   useFileStore,
   getTypeMeta,
   formatBytes,
 } from '../services/fileStore.js'
 import { useToast } from '../composables/useToast.js'
-import { registerOverlay, unregisterOverlay } from '../composables/useOverlay.js'
 
 const {
   items,
@@ -383,14 +356,22 @@ const {
 
 const { toast } = useToast()
 
+/* 页面内容错落入场：逐块上浮，按出现顺序给 30ms 间隔 */
+function rise(i = 0) {
+  return {
+    initial: { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0, transition: { ...spring.snappy, delay: i * 0.03 } },
+  }
+}
+
 const categories = [
-  { id: 'all', label: '全部' },
-  { id: 'doc', label: '文档' },
-  { id: 'image', label: '图片' },
-  { id: 'video', label: '视频' },
-  { id: 'audio', label: '音频' },
-  { id: 'zip', label: '压缩包' },
-  { id: 'starred', label: '收藏' },
+  { value: 'all', label: '全部' },
+  { value: 'doc', label: '文档' },
+  { value: 'image', label: '图片' },
+  { value: 'video', label: '视频' },
+  { value: 'audio', label: '音频' },
+  { value: 'zip', label: '压缩包' },
+  { value: 'starred', label: '收藏' },
 ]
 const DOC_TYPES = ['doc', 'pdf', 'sheet', 'text', 'ppt']
 const FOLDER_COLORS = ['#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2']
@@ -498,6 +479,13 @@ const moveOptions = computed(() => {
   return opts.concat(mapped)
 })
 
+const renameDesc = computed(() => {
+  const t = renameTarget.value
+  if (!t) return ''
+  return t.isFolder ? '输入新的文件夹名称' : '不填扩展名将自动保留原扩展名（.' + extOf(t.name) + '）'
+})
+const moveDesc = computed(() => (moveTarget.value ? '选择「' + moveTarget.value.name + '」的目标位置' : ''))
+
 const deleteDescText = computed(() => {
   if (!deleteTarget.value) return ''
   if (deleteTarget.value.isFolder) {
@@ -603,7 +591,9 @@ async function shareItem(file) {
 
 /* ---------------- 弹窗统一控制 ---------------- */
 async function focusModalInput() {
+  // 弹窗内容经 Portal + AnimatePresence 挂载，比普通 nextTick 晚一帧
   await nextTick()
+  await new Promise((r) => requestAnimationFrame(r))
   if (modalInput.value) {
     modalInput.value.focus()
     modalInput.value.select()
@@ -810,21 +800,10 @@ watch(items, () => {
   }
 })
 
-/* 弹窗走浮层栈：Escape 只关最上层；焦点进入弹窗，关闭后回到触发元素 */
-const MODAL_OVERLAY_ID = 'file-modal'
-watch(activeModal, async (modal) => {
-  if (modal) {
-    await nextTick()
-    registerOverlay({
-      id: MODAL_OVERLAY_ID,
-      close: closeModal,
-      el: document.querySelector('.file-modal'),
-    })
-  } else {
-    unregisterOverlay(MODAL_OVERLAY_ID)
-  }
-})
-onUnmounted(() => unregisterOverlay(MODAL_OVERLAY_ID))
+/* 弹窗走 UiDialog：Escape（只关最上层）与焦点圈定由 reka-ui + 浮层栈处理 */
+function onDialogOpen(v) {
+  if (!v) closeModal()
+}
 
 /* ---------- 组件库接入：展开工具条 / 悬浮按钮 ---------- */
 const toolbarPatches = [
@@ -923,11 +902,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* ---------- 页头：标题块 + 展开工具条底边共线 ---------- */
 .head {
+  flex: none;
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--g3);
+  margin-bottom: var(--g4);
 }
 .head-text {
   min-width: 0;
@@ -935,135 +917,112 @@ onUnmounted(() => {
 .page-sub {
   white-space: nowrap;
 }
-.clear-btn {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--line-strong);
-  color: var(--card-solid);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.files-toolbar {
   flex: none;
 }
-.action-bar {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 12px;
-}
-.action-bar .btn {
-  height: 36px;
-  font-size: var(--fs-lg);
-  padding: 0 15px;
-}
-.drop-tip {
-  margin-left: auto;
-  font-size: var(--fs-md);
-  color: var(--text-3);
-}
+
+/* ---------- 分类页签 + 视图切换（同一行，高度都是控件 lg 档） ---------- */
 .toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--g2);
+  flex: none;
 }
-.chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
+.cat-tabs {
+  flex: 1 1 0;
+  min-width: 0;
 }
-.chips::-webkit-scrollbar {
-  display: none;
+.cat-tabs :deep(.ui-tabs-trigger) {
+  padding: 0 var(--g1);
 }
-.chips .chip {
-  height: 29px;
-  padding: 0 12px;
-  font-size: var(--fs-md);
-}
-.view-toggle {
+/* 分段控件：36 = 2 + 32 + 2；指示条按自身宽度平移到第二档 */
+.seg {
+  position: relative;
   flex: none;
   display: flex;
-  gap: 2px;
-  background: var(--inset);
-  border-radius: var(--r-lg);
-  padding: 3px;
+  gap: 0;
+  height: var(--ctl-lg);
+  padding: var(--gh);
+  border-radius: var(--r-xl);
+  background: var(--surface-inset);
 }
-.view-toggle button {
+.seg-ind {
+  position: absolute;
+  top: var(--gh);
+  left: var(--gh);
+  width: calc(50% - var(--gh));
+  height: calc(100% - var(--gh) * 2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(20, 30, 50, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.seg-btn {
   position: relative;
-  width: 34px;
-  height: 30px;
-  border-radius: var(--r-md);
+  width: var(--ctl-lg);
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: var(--r-lg);
   color: var(--text-3);
-  transition: transform var(--dur-3) var(--ease-apple), opacity var(--dur-3) var(--ease-apple);
+  outline: none;
+  transition: color var(--dur-2) ease;
 }
-/* 触控热区：视觉 34×30 → 可点区域 36×36（≈屏幕 44px） */
-.view-toggle button::after {
-  content: '';
-  position: absolute;
-  inset: -1px -1px -3px -1px;
+.seg-btn.on {
+  color: var(--text-1);
 }
-.view-toggle button.on {
-  background: var(--card-solid);
-  color: var(--accent);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-}
+
+/* ---------- 面包屑 ---------- */
 .breadcrumb {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  margin: 12px 2px 10px;
-  font-size: var(--fs-lg);
+  gap: var(--g1);
+  margin: var(--g3) 0 var(--g2);
+  font-size: var(--t-callout);
+  line-height: var(--lh-callout);
 }
 .crumb {
   color: var(--text-2);
-  padding: 3px 7px;
-  border-radius: 7px;
-  transition: background 0.18s ease;
+  padding: var(--gh) var(--g2);
+  border-radius: var(--r-sm);
+  transition: background var(--dur-2) ease;
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .crumb:hover {
-  background: var(--inset);
+  background: var(--fill-1);
 }
 .crumb.current {
   color: var(--text-1);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
 }
+.crumb-sep {
+  flex: none;
+}
+
+/* ---------- 文件夹卡片：40 图标 + 上下 12 = 64 高 ---------- */
 .folder-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--g3);
 }
 .folder-card {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 10px 12px 12px;
+  gap: var(--g3);
+  padding: var(--g3);
   cursor: pointer;
   text-align: left;
-}
-.folder-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-hover);
-}
-.folder-card.menu-open {
-  z-index: 70;
+  outline: none;
+  transition: box-shadow var(--dur-3) ease;
 }
 .folder-tile {
   width: 40px;
   height: 40px;
-  border-radius: 13px;
+  border-radius: var(--r-xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1074,68 +1033,38 @@ onUnmounted(() => {
   min-width: 0;
 }
 .folder-name {
-  font-size: var(--fs-lg);
-  font-weight: 650;
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .folder-count {
-  font-size: var(--fs-sm);
   color: var(--text-3);
-  margin-top: 3px;
+  margin-top: var(--gh);
   display: block;
 }
-.folder-menu-wrap {
-  position: relative;
-  flex: none;
-}
-.folder-more {
-  width: 26px;
-  height: 28px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-3);
-}
-.folder-more:hover {
-  background: var(--inset);
-  color: var(--text-1);
-}
-.folder-popmenu {
-  right: 0;
-  top: 30px;
-  min-width: 150px;
-}
-.menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 59;
-}
+
+/* ---------- 文件 ---------- */
 .section-label {
-  font-size: var(--fs-md);
-  font-weight: 600;
+  margin: var(--g4) var(--g3) var(--g2);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
   color: var(--text-3);
-  margin: 14px 4px 8px;
-  letter-spacing: 0.04em;
 }
 .file-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--g3);
 }
 .file-card {
-  padding: 13px 13px 12px;
+  padding: var(--g3);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--g2);
   cursor: pointer;
-}
-.file-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-hover);
+  outline: none;
 }
 .file-card-top {
   display: flex;
@@ -1145,98 +1074,80 @@ onUnmounted(() => {
 .file-tile {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
+  border-radius: var(--r-xl);
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
 }
 .grid-star {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-3);
-}
-.grid-star:hover {
-  background: var(--inset);
+  margin: calc(var(--g2) * -1) calc(--g2) * -1) 0 0;
 }
 .grid-star.active {
   color: var(--orange);
 }
 .file-name {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: var(--fw-semibold);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-all;
-  min-height: 34px;
+  min-height: calc(var(--lh-body) * 2);
 }
 .file-meta {
-  font-size: var(--fs-sm);
   color: var(--text-3);
 }
+
+/* ---------- 搜索结果头 / 空状态 ---------- */
 .search-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  margin-bottom: 10px;
-  font-size: var(--fs-lg);
+  gap: var(--g2);
+  margin-bottom: var(--g3);
+  font-size: var(--t-body);
   color: var(--text-2);
 }
 .search-meta b {
-  color: var(--accent);
-}
-.back-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--accent);
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: var(--fw-semibold);
 }
 .empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--g2);
   color: var(--text-2);
-  padding: 44px 0 30px;
+  padding: var(--g8) 0 var(--g6);
 }
 .empty p {
-  font-size: var(--fs-xl);
-  font-weight: 600;
+  font-size: var(--t-title3);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-title3);
 }
 .empty span {
-  font-size: var(--fs-md);
+  font-size: var(--t-footnote);
   color: var(--text-3);
 }
-.empty-reset {
-  margin-top: 8px;
+.empty :deep(.ui-btn) {
+  margin-top: var(--g2);
 }
-.empty-reset .btn {
-  height: 32px;
-  font-size: var(--fs-lg);
+.files-loading {
+  gap: var(--g3);
+}
+.files-magnet {
+  margin-bottom: var(--gh);
 }
 
-/* 拖拽提示层 */
+/* ---------- 拖拽提示层 ---------- */
 .drag-overlay {
   position: absolute;
-  inset: -22px;
-  z-index: 65;
-  background: rgba(10, 132, 255, 0.14);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: var(--accent-soft);
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1244,20 +1155,21 @@ onUnmounted(() => {
 }
 .drag-box {
   width: 80%;
-  padding: 32px 20px;
-  border-radius: 24px;
+  padding: var(--g6) var(--g5);
+  border-radius: var(--r-4xl);
   background: var(--float-bg);
   border: 2px dashed var(--accent);
   box-shadow: var(--shadow-pop);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--g3);
+  text-align: center;
 }
 .drag-icon {
-  width: 66px;
-  height: 66px;
-  border-radius: 20px;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-2xl);
   background: linear-gradient(135deg, var(--accent), var(--teal));
   display: flex;
   align-items: center;
@@ -1265,155 +1177,79 @@ onUnmounted(() => {
   box-shadow: 0 10px 24px rgba(10, 132, 255, 0.32);
 }
 .drag-title {
-  font-size: var(--fs-2xl);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--text-1);
-  text-align: center;
 }
 .drag-sub {
-  font-size: var(--fs-md);
   color: var(--text-3);
 }
 
-/* 弹窗（覆盖全局 z-index:50，确保高于抽屉 z-index:45） */
-.file-modal-mask {
-  position: absolute;
-  inset: 0;
-  z-index: 70;
-}
-.file-modal {
-  padding: 22px 20px 18px;
-}
-.modal-title {
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-.modal-desc {
-  font-size: var(--fs-lg);
-  color: var(--text-2);
-  margin-bottom: 14px;
-  line-height: 1.55;
-  word-break: break-all;
-}
-.modal-desc.move-name {
-  margin-bottom: 10px;
-  max-height: 40px;
-  overflow: hidden;
-}
+/* ---------- 弹窗内 ---------- */
 .form-error {
-  margin-top: 8px;
-  font-size: var(--fs-md);
   color: var(--red);
 }
-.modal-btns {
-  display: flex;
-  gap: 10px;
-  margin-top: 18px;
-}
-.modal-btns .btn {
-  flex: 1;
+.form-error + .form-error,
+.move-list + .form-error {
+  margin-top: var(--g2);
 }
 .move-list {
   max-height: 240px;
   overflow-y: auto;
-  background: var(--inset);
-  border-radius: 13px;
-  padding: 6px;
+  background: var(--surface-inset);
+  border-radius: var(--r-xl);
+  padding: var(--g1);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--gh);
 }
 .move-opt {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--g2);
   width: 100%;
-  padding: 9px 10px;
-  border-radius: 9px;
-  font-size: var(--fs-lg);
+  height: var(--ctl-lg);
+  padding: 0 var(--g2);
+  border-radius: var(--r-md);
+  font-size: var(--t-body);
   text-align: left;
   color: var(--text-1);
+  transition: background var(--dur-2) ease;
 }
 .move-opt:hover {
-  background: var(--card-solid);
+  background: var(--fill-1);
 }
 .move-opt.on {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+  background: var(--surface);
+  color: var(--accent-text);
+  font-weight: var(--fw-semibold);
 }
 .move-opt.disabled {
   opacity: 0.5;
 }
-.move-path {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .move-tag {
-  font-size: var(--fs-sm);
   color: var(--text-3);
-  background: var(--card);
-  padding: 1px 7px;
-  border-radius: 999px;
+  background: var(--fill-1);
+  padding: var(--gh) var(--g2);
+  border-radius: var(--r-pill);
 }
 .move-empty {
-  padding: 16px;
+  padding: var(--g4);
   text-align: center;
-  font-size: var(--fs-md);
   color: var(--text-3);
 }
-.delete-modal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.delete-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ff6b60, #e5322d);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 10px;
-  box-shadow: 0 8px 20px rgba(229, 50, 45, 0.3);
-}
 .delete-name {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  margin-bottom: 6px;
+  display: inline-block;
+  color: var(--text-1);
   word-break: break-all;
-  max-width: 100%;
-}
-.delete-modal .modal-desc {
-  margin-bottom: 0;
-}
-.danger-btn {
-  background: linear-gradient(180deg, #ff5a52 0%, #e5322d 100%);
-  box-shadow: 0 8px 18px rgba(229, 50, 45, 0.28);
 }
 
-/* 组件库接入的布局适配 */
-.files-toolbar {
-  flex: none;
-}
-.files-loading {
-  gap: 12px;
-}
-.files-magnet {
-  margin-bottom: 6px;
-}
+/* ---------- 组件库接入的布局适配 ---------- */
 /* 悬浮按钮：只保留主按钮与展开动作，组件自带的演示卡片背景隐藏
    （组件 HTML / 脚本 / 动效原样不动，仅做几何与背景适配） */
 .files-fab {
   position: sticky;
   bottom: 0;
-  z-index: 20;
+  z-index: var(--z-dock-fab);
   width: 140px;
   height: 0;
   margin-top: auto;

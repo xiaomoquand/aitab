@@ -1,69 +1,56 @@
 <template>
-  <div class="file-row card" :class="{ 'menu-open': menuOpen }" @click="onRowClick">
+  <div class="file-row card" @click="onRowClick">
     <div class="row-tile" :style="{ background: meta.color }">
       <Icon :name="meta.icon" :size="20" color="#fff" />
     </div>
     <div class="row-main">
-      <p class="row-name">{{ item.name }}</p>
-      <span class="row-meta">{{ metaText }}</span>
+      <p class="row-name t-body">{{ item.name }}</p>
+      <span class="row-meta t-footnote num">{{ metaText }}</span>
     </div>
-    <button
-      class="row-icon star-btn"
-      :class="{ active: isStarred }"
-      :title="isStarred ? '取消收藏' : '收藏'"
-      :aria-label="isStarred ? '取消收藏' : '收藏'"
-      @click.stop="onStar"
-    >
-      <Icon :name="isStarred ? 'star-fill' : 'star'" :size="16" :style="isStarred ? { color: 'var(--orange)' } : {}" />
-    </button>
-    <div class="menu-wrap" @click.stop>
-      <button
-        ref="menuTrigger"
-        class="row-icon"
-        title="更多操作"
-        aria-label="更多操作"
-        @click="toggleMenu()"
-      >
-        <Icon name="more-h" :size="17" />
-      </button>
-      <!-- Teleport 到应用窗口：避开 .view 的 overflow 裁剪，定位与边界都以窗口为准 -->
-      <Teleport to=".app-window">
-        <div v-if="menuOpen" ref="menuPanel" class="popmenu row-menu" :style="menuStyle">
-          <button class="popmenu-item" @click="onOpen">
-            <Icon name="eye" :size="15" /> {{ item.isFolder ? '打开文件夹' : '打开预览' }}
-          </button>
-          <button class="popmenu-item" @click="onStar">
-            <Icon name="star" :size="15" /> {{ isStarred ? '取消收藏' : '收藏' }}
-          </button>
-          <template v-if="!item.isFolder">
-            <button class="popmenu-item" @click="emitAndClose('download', item)">
-              <Icon name="download" :size="15" /> 下载
-            </button>
-            <button class="popmenu-item" @click="emitAndClose('share', item)">
-              <Icon name="share" :size="15" /> 分享
-            </button>
-          </template>
-          <button class="popmenu-item" @click="emitAndClose('rename', item)">
-            <Icon name="pencil" :size="15" /> 重命名
-          </button>
-          <button class="popmenu-item" @click="emitAndClose('move', item)">
-            <Icon name="folder" :size="15" /> 移动到…
-          </button>
-          <div class="popmenu-sep" />
-          <button class="popmenu-item danger" @click="emitAndClose('delete', item)">
-            <Icon name="trash" :size="15" /> 删除
-          </button>
-        </div>
-      </Teleport>
-    </div>
+    <UiIconButton size="sm" class="star-btn" :class="{ active: isStarred }" :label="isStarred ? '取消收藏' : '收藏'" @click.stop="onStar">
+      <Icon :name="isStarred ? 'star-fill' : 'star'" :size="16" />
+    </UiIconButton>
+    <UiMenu :open="menuOpen" overlay-id="file-row-menu" @update:open="menuOpen = $event">
+      <template #trigger>
+        <UiIconButton size="sm" label="更多操作" @click.stop>
+          <Icon name="more-h" :size="16" />
+        </UiIconButton>
+      </template>
+      <DropdownMenuItem class="ui-menu-item" @select="onOpen">
+        <Icon name="eye" :size="15" /> {{ item.isFolder ? '打开文件夹' : '打开预览' }}
+      </DropdownMenuItem>
+      <DropdownMenuItem class="ui-menu-item" @select="onStar">
+        <Icon name="star" :size="15" /> {{ isStarred ? '取消收藏' : '收藏' }}
+      </DropdownMenuItem>
+      <template v-if="!item.isFolder">
+        <DropdownMenuItem class="ui-menu-item" @select="emitAndClose('download', item)">
+          <Icon name="download" :size="15" /> 下载
+        </DropdownMenuItem>
+        <DropdownMenuItem class="ui-menu-item" @select="emitAndClose('share', item)">
+          <Icon name="share" :size="15" /> 分享
+        </DropdownMenuItem>
+      </template>
+      <DropdownMenuItem class="ui-menu-item" @select="emitAndClose('rename', item)">
+        <Icon name="pencil" :size="15" /> 重命名
+      </DropdownMenuItem>
+      <DropdownMenuItem class="ui-menu-item" @select="emitAndClose('move', item)">
+        <Icon name="folder" :size="15" /> 移动到…
+      </DropdownMenuItem>
+      <DropdownMenuSeparator class="ui-menu-sep" />
+      <DropdownMenuItem class="ui-menu-item danger" @select="emitAndClose('delete', item)">
+        <Icon name="trash" :size="15" /> 删除
+      </DropdownMenuItem>
+    </UiMenu>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
+import { DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui'
 import Icon from '../Icon.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
+import UiMenu from '../ui/UiMenu.vue'
 import { useFileStore, getTypeMeta, formatBytes } from '../../services/fileStore.js'
-import { usePopover } from '../../composables/usePopover.js'
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -77,15 +64,8 @@ const isStarred = computed(() =>
   props.starred !== undefined ? props.starred : Boolean(props.item.starred)
 )
 
-/* 更多操作浮层：fixed 定位 + 捕获阶段 pointerdown 判外部点击 + Escape 走浮层栈 */
-const {
-  open: menuOpen,
-  style: menuStyle,
-  triggerEl: menuTrigger,
-  panelEl: menuPanel,
-  toggle: toggleMenu,
-  close: closeMenu,
-} = usePopover({ placement: 'bottom-end' })
+/* 「更多操作」：reka-ui DropdownMenu（方向键 / Esc / 外部点击关闭），浮层入栈由 UiMenu 处理 */
+const menuOpen = ref(false)
 
 const count = computed(() => {
   if (!props.item.isFolder) return 0
@@ -99,7 +79,7 @@ const metaText = computed(() => {
 })
 
 function onRowClick() {
-  closeMenu()
+  menuOpen.value = false
   if (props.item.isFolder) emit('open-folder', props.item)
   else emit('preview', props.item)
 }
@@ -107,37 +87,36 @@ function onOpen() {
   onRowClick()
 }
 function onStar() {
-  closeMenu()
+  menuOpen.value = false
   emit('star', props.item.id)
 }
 function emitAndClose(evt, payload) {
-  closeMenu()
+  menuOpen.value = false
   emit(evt, payload)
 }
 </script>
 
 <style scoped>
+/* 行：40 图标 + 上下 12 = 64 高；左右各 12 内边距，与文件夹卡片同一套几何 */
 .file-row {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  gap: var(--g3);
+  padding: var(--g3);
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  border-radius: var(--r-xl);
+  transition: box-shadow var(--dur-3) ease, transform var(--dur-2) var(--ease-apple);
 }
 .file-row:hover {
-  transform: translateY(-1.5px);
   box-shadow: var(--shadow-hover);
 }
-.file-row.menu-open {
-  z-index: 70;
+.file-row:active {
+  transform: scale(0.99);
 }
 .row-tile {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,54 +128,24 @@ function emitAndClose(evt, payload) {
   min-width: 0;
 }
 .row-name {
-  font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .row-meta {
-  font-size: var(--fs-sm);
   color: var(--text-3);
-  margin-top: 3px;
+  margin-top: var(--gh);
   display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.row-icon {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-3);
-  flex: none;
-  transition: transform var(--dur-2) var(--ease-apple);
-}
-/* 触控热区：视觉 28px → 可点区域 36px（≈屏幕 44px）；行间距 10px，不会与相邻按钮重叠 */
-.row-icon::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-}
-.row-icon:hover {
-  background: var(--inset);
-  color: var(--text-1);
-}
 .star-btn.active {
   color: var(--orange);
 }
-.row-icon:active {
-  transform: scale(var(--press-scale));
-}
-.menu-wrap {
-  position: relative;
-  flex: none;
-}
-.row-menu {
-  min-width: 156px;
+/* 两个图标按钮之间留半步，避免热区重叠 */
+.star-btn {
+  margin-right: var(--gh);
 }
 </style>
