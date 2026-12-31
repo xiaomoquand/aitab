@@ -1,33 +1,18 @@
 <template>
   <div class="dc-root">
-    <!-- 预览卡片：与主页小组件同源状态 -->
-    <div class="dc-preview" :class="'mode-' + info.mode">
-      <div class="dc-pv-top">
-        <span class="dc-event">
-          <span class="dc-ico"><Icon name="hourglass" :size="15" color="#fff" /></span>
-          <b>{{ eventName }}</b>
-        </span>
-        <span class="dc-date">{{ targetText ? targetText + (weekday ? ' · ' + weekday : '') : '未设置目标日期' }}</span>
-      </div>
-      <div class="dc-pv-main">
-        <template v-if="info.mode === 'unset'">
-          <span class="dc-unset">请选择目标日期</span>
-        </template>
-        <template v-else-if="info.mode === 'today'">
-          <span class="dc-today">今天</span>
-          <span class="dc-today-sub">就是目标日</span>
-        </template>
-        <template v-else>
-          <span class="dc-prefix">{{ info.mode === 'future' ? '距离目标日还有' : '目标日已过去' }}</span>
-          <span class="dc-num">{{ info.number }}</span>
-          <span class="dc-unit">天</span>
-        </template>
-      </div>
-      <div class="dc-pv-foot">
-        <Icon name="home" :size="12" color="#fff" />
-        <span>{{ state.showOnHome ? '正在主页显示小组件' : '未在主页显示小组件' }}</span>
-      </div>
-    </div>
+    <!-- 预览卡片：与主页小组件同源状态，复用同一张 CountdownCard -->
+    <CountdownCard
+      class="dc-preview"
+      :event="eventName"
+      :date="state.date"
+      :date-text="targetText"
+      :weekday="weekday"
+      :mode="info.mode"
+      :number="info.number"
+      :cols="5"
+      :rows="1"
+      :foot="state.showOnHome ? '正在主页显示小组件' : '未在主页显示小组件'"
+    />
 
     <!-- 设置 -->
     <div class="card dc-form">
@@ -89,6 +74,7 @@
 
 <script setup>
 import Icon from '../Icon.vue'
+import CountdownCard from '../CountdownCard.vue'
 import { navigateTo } from '../../services/toolBus.js'
 import { useDateCountdown, formatYmd } from '../../composables/useDateCountdown.js'
 import { playClick } from '../../services/sound.js'
@@ -124,47 +110,9 @@ function goHome() {
 .dc-root { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
 
 .dc-preview {
-  position: relative;
-  overflow: hidden;
-  padding: 16px 18px 14px;
-  border-radius: 26px;
-  color: #fff;
-  font-family: var(--font-sans);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 45%, #c026d3 100%);
-  box-shadow: 0 14px 30px rgba(76, 29, 149, 0.28);
+  height: 228px;
+  flex: none;
 }
-.dc-preview.mode-today { background: linear-gradient(135deg, #f97316 0%, #ec4899 55%, #a855f7 100%); }
-.dc-preview.mode-past { background: linear-gradient(135deg, #475569 0%, #6d28d9 100%); }
-.dc-preview.mode-unset { background: linear-gradient(135deg, #64748b 0%, #7c3aed 100%); }
-.dc-preview::after {
-  content: '';
-  position: absolute;
-  right: -36px;
-  top: -46px;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 68%);
-  pointer-events: none;
-}
-.dc-pv-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dc-event { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-.dc-event b { font-size: var(--fs-xl); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
-.dc-ico {
-  width: 26px; height: 26px; border-radius: 9px; flex: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.2);
-}
-.dc-date { font-size: var(--fs-sm); opacity: 0.86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dc-pv-main { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 8px; margin: 14px 0 10px; min-height: 60px; }
-.dc-prefix { font-size: var(--fs-lg); opacity: 0.88; }
-.dc-num { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.dc-unit { font-size: 15px; font-weight: 700; opacity: 0.9; }
-.dc-today { font-size: 40px; font-weight: 800; line-height: 1; }
-.dc-today-sub { font-size: var(--fs-lg); opacity: 0.9; }
-.dc-unset { font-size: var(--fs-3xl); font-weight: 700; opacity: 0.92; }
-.dc-pv-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; font-size: var(--fs-sm); opacity: 0.82; }
 
 .dc-form { padding: 15px 15px 16px; }
 .dc-sec { font-size: var(--fs-sm); font-weight: 700; color: var(--text-3); margin-bottom: 6px; }

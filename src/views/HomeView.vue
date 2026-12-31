@@ -47,33 +47,16 @@
           @hide="hideWidget('countdown')"
         />
 
-        <div class="cd-top">
-          <span class="cd-event">
-            <span class="cd-ico"><Icon name="hourglass" :size="15" color="#fff" /></span>
-            <b>{{ dateEventName }}</b>
-          </span>
-          <span class="cd-date">{{ dateTargetText ? dateTargetText + (dateWeekday ? ' · ' + dateWeekday : '') : '未设置目标日期' }}</span>
-        </div>
-
-        <div class="cd-main">
-          <template v-if="dateInfo.mode === 'unset'">
-            <span class="cd-unset">未设置目标日期</span>
-          </template>
-          <template v-else-if="dateInfo.mode === 'today'">
-            <span class="cd-today">今天</span>
-            <span class="cd-today-sub">就是目标日</span>
-          </template>
-          <template v-else>
-            <span class="cd-pre">{{ dateInfo.mode === 'future' ? '距离目标日还有' : '目标日已过去' }}</span>
-            <span class="cd-num">{{ dateInfo.number }}</span>
-            <span class="cd-unit">天</span>
-          </template>
-        </div>
-
-        <div class="cd-foot">
-          <span>{{ dateInfo.mode === 'unset' ? '点击卡片前往设置日期' : '点击卡片修改事件与日期' }}</span>
-          <Icon name="chevron-right" :size="12" color="rgba(255,255,255,.85)" />
-        </div>
+        <CountdownCard
+          :event="dateEventName"
+          :date="dateCountdown.date"
+          :date-text="dateTargetText"
+          :weekday="dateWeekday"
+          :mode="dateInfo.mode"
+          :number="dateInfo.number"
+          :cols="currentCols('countdown')"
+          :rows="currentRows('countdown')"
+        />
 
         <WidgetResizeHandle
           v-if="editMode"
@@ -255,6 +238,7 @@ import Icon from '../components/Icon.vue'
 import WeatherIcon from '../components/WeatherIcon.vue'
 import WidgetEditBar from '../components/WidgetEditBar.vue'
 import WidgetResizeHandle from '../components/WidgetResizeHandle.vue'
+import CountdownCard from '../components/CountdownCard.vue'
 import { useToast } from '../composables/useToast.js'
 import { useSettings } from '../composables/useSettings.js'
 import {
@@ -976,67 +960,12 @@ onUnmounted(() => {
   transform: translateY(-2px);
 }
 
-/* ---------- 日期倒计时小组件：与工具页共用状态 ---------- */
+/* ---------- 日期倒计时小组件：视觉在 CountdownCard.vue，这里只负责占位与交互 ---------- */
 .w-countdown {
   position: relative;
-  padding: 14px 18px 13px;
-  justify-content: space-between;
-  color: #fff;
-  font-family: var(--font-sans);
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 45%, #c026d3 100%);
-  box-shadow: 0 12px 30px rgba(76, 29, 149, 0.26);
   cursor: pointer;
 }
-.w-countdown::after {
-  content: '';
-  position: absolute;
-  right: -44px;
-  top: -58px;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 68%);
-  pointer-events: none;
-}
-.w-countdown.mode-today { background: linear-gradient(135deg, #f97316 0%, #ec4899 55%, #a855f7 100%); }
-.w-countdown.mode-past { background: linear-gradient(135deg, #475569 0%, #6d28d9 100%); }
-.w-countdown.mode-unset { background: linear-gradient(135deg, #64748b 0%, #7c3aed 100%); }
 .bento.editing .w-countdown { cursor: default; }
-.cd-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.cd-event { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-.cd-event b { font-size: var(--fs-lg); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; text-shadow: 0 1px 2px rgba(40, 15, 90, 0.22); }
-.cd-ico {
-  width: 25px; height: 25px; border-radius: 8px; flex: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.2);
-}
-.cd-date { font-size: var(--fs-sm); opacity: 0.86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-main { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 7px; min-width: 0; }
-.cd-pre { font-size: var(--fs-md); opacity: 0.88; white-space: nowrap; }
-.cd-num { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(40, 15, 90, 0.2); }
-.cd-unit { font-size: var(--fs-xl); font-weight: 700; opacity: 0.9; }
-.cd-today { font-size: 38px; font-weight: 800; line-height: 1; }
-.cd-today-sub { font-size: var(--fs-lg); opacity: 0.9; }
-.cd-unset { font-size: var(--fs-2xl); font-weight: 700; opacity: 0.92; }
-.cd-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-sm); opacity: 0.82; }
-.w-countdown[data-rows='2'] { padding: 18px 20px 16px; }
-.w-countdown[data-rows='2'] .cd-main { flex: 1; align-items: center; }
-.w-countdown[data-rows='2'] .cd-num { font-size: 68px; }
-.w-countdown[data-rows='2'] .cd-unit { font-size: var(--fs-3xl); }
-.w-countdown[data-rows='3'] { padding: 20px 22px 18px; }
-.w-countdown[data-rows='3'] .cd-main { flex: 1; align-items: center; }
-.w-countdown[data-rows='3'] .cd-num { font-size: 82px; }
-.w-countdown[data-rows='3'] .cd-unit { font-size: 20px; }
-.w-countdown[data-rows='3'] .cd-today { font-size: 62px; }
-.w-countdown[data-cols='2'] { padding: 12px 13px; }
-.w-countdown[data-cols='2'] .cd-event b { font-size: var(--fs-md); max-width: 110px; }
-.w-countdown[data-cols='2'] .cd-date { display: none; }
-.w-countdown[data-cols='2'] .cd-num { font-size: 36px; }
-.w-countdown[data-cols='2'] .cd-pre { font-size: var(--fs-sm); }
-.w-countdown[data-cols='2'] .cd-foot span { font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-countdown[data-cols='3'] .cd-event b { max-width: 140px; }
 
 /* ---------- 天气：参照鸿蒙服务卡片库 2*4 天气卡片 ----------
    设计源：HarmonyOS Service Widget library.pix → 2*4 card_weather（300×140，圆角 20）
