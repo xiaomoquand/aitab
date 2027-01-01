@@ -50,9 +50,10 @@
 - **字体**：HarmonyOS Sans。
 - **计时灵动岛**：`TimerIsland.vue` 是计时器专属样式，**不是播放器样式**——不要出现旋转唱片、均衡器音柱、播放进度条（`.lc-disc/.lc-eq/.lc-rail` 已删）。紧凑胶囊（图标+状态+时间）+ 展开面板（图标徽章、标题、状态胶囊、大号时钟、圆形进度环：倒计时「剩余 %」/ 正计时「本分钟 %」、打开计时器入口）；正常蓝、最后 30 秒橙、到时红并闪烁；点击展开、点空白/收起按钮折叠；未计时自动隐藏。
 - **天气**：主页小组件参照 PIX / 鸿蒙服务卡片重做，图标用 MultiWeather；和风天气 QWeather 严格按新版文档（专属 API Host、API Key 或 JWT、请求头认证、10 分钟缓存、不持久化 GeoAPI、归因链接），未配置或失败降级 Open-Meteo。详见 README 第五节和 `src/services/weather.js`。
-- **主页小组件网格**：`HomeView.vue` 的 `layout`（`order/cols/rows/hidden`，localStorage）支持编辑模式拖动、缩放、隐藏/恢复；现有小组件：
-  - `countdown` 日期倒计时（默认 5×1，紫粉渐变）
-  - `weather` 天气（默认 5×3）
+- **主页小组件网格**：`HomeView.vue` 的 `layout`（`order/cols/rows/pos/hidden`，localStorage `aitab-home-layout-v5`，6 列 × 行高 114px）支持编辑模式拖动（顶部把手）、缩放（右下角把手）、隐藏/恢复；卡片固定卡位，不自动补位。现有小组件（默认）：
+  - `countdown` 日期倒计时（3×1，可 2/3/4/6 列 × 1/2/3 行）
+  - `weather` 天气（3×2，可 2/3/4/6 列 × 1/2/3 行；1 行高显示高/低温与未来 6 小时降水概率）
+  - **组件宽度最小 2 格**：`ALLOWED_COLS = [2, 3, 4, 6]`（6 = 整行，排除 5 列留空）。任何小组件、任何新增形态的设计都不得窄于 2 列；设计新卡片/新形态时按最小 2 列（约 172px 宽）校验不溢出、不重叠（用户 2027-01-01 明确要求，以后都要遵守）。
   - 新增小组件要注册 `WIDGET_REG`、`DEFAULT_ORDER`、模板与 CSS；旧布局迁移时把缺失的新组件补到前面，保留用户已有顺序/尺寸/隐藏状态。`MotionPanes` 无关，但编辑模式下卡片按钮会被禁用，点击导航要判断 `editMode`。
 - **文件页**：保留文件列表、顶部工具条、右下角悬浮上传、拖拽上传、真实 IndexedDB 存储、预览、搜索等。**不要恢复**已被用户删除的存储概览卡片 `.storage` 和蓝色 `.upload-btn` 按钮（及其上传图标）。
 - **设置页**：AI 模型配置、AI 自定义头像、天气接口、主题、缩放、音效、通知、备份等。
@@ -112,17 +113,18 @@
 ### 4. 自动翻页 `AutoPagerTool.vue`（外部宏，不是文档阅读器）
 - 用户明确纠正：**它是宏，要控制外部软件（Word / WPS 等），不要在网页里解析或渲染文档**。之前用 mammoth 做内置阅读器已被否定，不要改回内置文档查看。
 - 架构：
-  - `vite.config.js` 的 `autoPagerMacroPlugin` 提供本地接口 `/__autopager/windows | status | start | stop | step`。
-  - `tools/win-macro.ps1` 用 Win32 API 枚举窗口、聚焦目标窗口、发送鼠标滚轮；`loop` 模式由 Node 托管 PowerShell 子进程计时（浏览器切后台/最小化不节流）。
+  - `vite.config.js` 的 `autoPagerMacroPlugin` 提供本地接口 `/__autopager/status | start | stop | step`（旧的 `windows` 端点保留但前端已不用）。
+  - `tools/win-macro.ps1` 用 Win32 API 枚举窗口、发送鼠标滚轮；`follow` 模式（默认）：不再预选窗口，每拍取「最近一次不是本工具箱页面 / 自动翻页悬浮窗的前台窗口」（`Test-SkipTarget` 排除浏览器里标题含「班级 AI 工具箱 / 自动翻页」的窗口与桌面外壳）向其 `WheelAtCenter` 发送向下滚轮；`loop`（指定 hwnd）保留兼容。Node 托管 PowerShell 子进程计时（浏览器切后台/最小化不节流）。
   - 仅本地 `npm start` / `vite preview` 可用；公开静态部署时前端必须提示「浏览器不能直接控制外部软件，请在本地启动」。
-- 功能与行为：
-  - 目标窗口下拉（Word/WPS/文档窗口优先，记住上次窗口，可刷新）；设置间隔（数字 + 秒/分钟）与每次行数（1–50）；显示系统鼠标滚轮每格行数（`wheelLines`），行数按整格换算、至少 1 格。
-  - 开始翻页：服务端聚焦目标窗口并循环发送向下滚轮；目标窗口不在前台时自动暂停发送且**不抢占焦点**，切回目标窗口自动继续；切回浏览器可安全点「停止翻页」；离开工具自动停止宏。
-  - 上一页 / 下一页：一次性外部操作（短暂聚焦目标 → 滚动 → 恢复原前台窗口）。
-  - 目标窗口关闭/切换失败给出中文错误提示；运行中刷新/切换窗口禁用。
+- 功能与行为（2027-01-01 用户要求简化「操作太麻烦」后）：
+  - **不要恢复「目标窗口下拉 + 刷新」**：页面只有间隔/行数设置 + 开始/停止按钮；点「开始翻页」后通过 Document Picture-in-Picture（`documentPictureInPicture.requestWindow`，300×64）弹出一个**极简悬浮窗**（墨底：红点 + 状态/已翻次数 + 「停止」按钮），切到要翻页的窗口（Word / WPS / 浏览器等任意窗口）即在该「当前焦点窗口」按节拍向下滚动。
+  - 用户点 PiP 上的「停止」→ `stopMacro()`；用户点 PiP 自带 × 关闭 → `pagehide` 里也停止宏；离开工具/关页面同样停止宏。
+  - 浏览器不支持 Document PiP 时不阻塞：提示「留在本页控制即可」。
+  - 手动「上一页 / 下一页」：用服务端记录的最近目标 `status.hwnd` 短暂聚焦 → 滚动 → 恢复原前台窗口；无目标时按钮禁用。
+  - 目标窗口关闭/切换失败给出中文错误提示。
 - 关键实现坑：
+  - `tools/win-macro.ps1` 含中文字符串/注释时**必须保存为 UTF-8 with BOM**（否则 PowerShell 5.1 按 ANSI 解码，中文字节可能吞掉引号导致语法错误、子进程 exit 1）。
   - 滚轮投递用 `WheelAtCenter`：直接向目标窗口客户区中心处的子窗口 `SendMessage(WM_MOUSEWHEEL)`。**不要依赖 `SendInput` / 鼠标光标位置**——光标不在目标窗口时会滚错或无效。
-  - PowerShell 5 的 `.ps1` 若以 UTF-8 无 BOM 保存中文会按 ANSI 解析导致语法错误：脚本里的 C# 注释与字符串请保持 ASCII；需要输出中文窗口标题时必须设置 `[Console]::OutputEncoding = UTF8`。
   - 修改 `vite.config.js` 会触发 dev server 重启，可能需要重新 `npm start`。
   - 测试验证可用临时 WinForms 可滚动窗口 + 探针文件记录偏移；关闭测试窗口用 `Get-Process | Where-Object { $_.MainWindowTitle -eq '...' }`，**不要按命令行匹配**（会把当前 shell 一起杀掉）。
 

@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$Mode = 'list',
   [long]$Hwnd = 0,
   [int]$IntervalMs = 5000,
@@ -153,6 +153,25 @@ public class WinMacro {
     SendMessage(target, 0x020A, new IntPtr(unchecked((int)wp)), new IntPtr(unchecked((int)lp)));
     return true;
   }
+
+  public static string TitleOf(IntPtr h) {
+    try {
+      int len = GetWindowTextLength(h);
+      if (len <= 0) return "";
+      var sb = new StringBuilder(len + 2);
+      GetWindowText(h, sb, sb.Capacity);
+      return sb.ToString().Trim();
+    } catch { return ""; }
+  }
+
+  public static string ProcOf(IntPtr h) {
+    try {
+      uint pid;
+      GetWindowThreadProcessId(h, out pid);
+      if (pid == 0) return "";
+      return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName;
+    } catch { return ""; }
+  }
 }
 '@
 
@@ -205,6 +224,17 @@ function Is-SystemWindow([string]$proc, [string]$title) {
   return $false
 }
 
+# 跟随当前焦点窗口时的「跳过」判定：
+# 浏览器里的本工具箱页面、自动翻页悬浮窗（PiP）只是操作面板，不能当作滚动目标
+function Test-SkipTarget([string]$proc, [string]$title) {
+  $p = ($proc + '').ToLowerInvariant()
+  $t = ($title + '').Trim()
+  if ($t.Length -eq 0) { return $true }
+  if ($p -in @('chrome', 'msedge', 'firefox', 'brave', 'opera') -and $t -match '(班级 AI 工具箱|自动翻页)') { return $true }
+  if ($t -in @('Program Manager', 'Windows Input Experience', 'Microsoft Text Input Application', '搜索', 'Search')) { return $true }
+  return $false
+}
+
 if ($Mode -eq 'list') {
   $list = New-Object System.Collections.ArrayList
   foreach ($w in [WinMacro]::ListWindows()) {
@@ -218,6 +248,21 @@ if ($Mode -eq 'list') {
 }
 
 if ($Mode -eq 'step') {
+  if ($Hwnd -le 0) {
+    # 未指定窗口时按「当前焦点窗口」滚动（跳过本工具箱页面 / 悬浮窗）
+    $fg = [IntPtr][WinMacro]::ForegroundHandle()
+    $fgProc = ''
+    $fgTitle = ''
+    if ($fg -ne [IntPtr]::Zero) {
+      $fgProc = [WinMacro]::ProcOf($fg)
+      $fgTitle = [WinMacro]::TitleOf($fg)
+    }
+    if ($fg -eq [IntPtr]::Zero -or (Test-SkipTarget $fgProc $fgTitle)) {
+      Write-JsonLine @{ ok = $false; error = 'no-target' }
+      exit 0
+    }
+    $Hwnd = $fg.ToInt64()
+  }
   $ptr = [IntPtr]$Hwnd
   if ($Hwnd -le 0 -or -not [WinMacro]::IsWindowAlive($ptr)) {
     Write-JsonLine @{ ok = $false; error = 'window-closed' }
@@ -238,6 +283,41 @@ if ($Mode -eq 'step') {
   }
   Write-JsonLine @{ ok = $true; delta = $delta }
   exit 0
+}
+
+# 跟随当前焦点窗口：不预定目标，每拍取「最近一次不是本工具箱/悬浮窗的前台窗口」向其发送滚轮
+if ($Mode -eq 'follow') {
+  $lastTarget = [IntPtr]0
+  $waiting = $false
+  Write-JsonLine @{ event = 'ready'; focused = $false }
+  $step = 0
+  while ($true) {
+    Start-Sleep -Milliseconds $IntervalMs
+    $fg = [IntPtr][WinMacro]::ForegroundHandle()
+    if ($fg -ne [IntPtr]::Zero -and [WinMacro]::IsWindowAlive($fg)) {
+      $fgProc = [WinMacro]::ProcOf($fg)
+      $fgTitle = [WinMacro]::TitleOf($fg)
+      if (-not (Test-SkipTarget $fgProc $fgTitle)) {
+        if ($fg -ne $lastTarget) {
+          $lastTarget = $fg
+          Write-JsonLine @{ event = 'target'; hwnd = $fg.ToInt64(); proc = $fgProc; title = $fgTitle }
+        }
+      }
+    }
+    if ($lastTarget -eq [IntPtr]::Zero -or -not [WinMacro]::IsWindowAlive($lastTarget)) {
+      $lastTarget = [IntPtr]0
+      if (-not $waiting) {
+        $waiting = $true
+        Write-JsonLine @{ event = 'waiting' }
+      }
+      continue
+    }
+    $waiting = $false
+    $delta = Get-WheelDelta $Lines 1
+    [WinMacro]::WheelAtCenter($lastTarget, $delta) | Out-Null
+    $step++
+    Write-JsonLine @{ event = 'step'; count = $step; delta = $delta; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds() }
+  }
 }
 
 if ($Mode -eq 'loop') {

@@ -1,25 +1,15 @@
 <template>
   <div class="ap-root">
-    <!-- 目标窗口 -->
+    <!-- 使用方式 + 本地宏服务状态 -->
     <div class="card ap-top">
       <div class="ap-head">
         <div class="ap-head-title">
-          <span class="ap-head-ico"><Icon name="window" :size="15" color="var(--accent)" /></span>
+          <span class="ap-head-ico"><Icon name="mouse2" :size="15" color="var(--accent)" /></span>
           <div>
-            <b>目标窗口</b>
-            <span>选择要控制的外部软件窗口（Word / WPS 等）</span>
+            <b>跟随当前窗口自动翻页</b>
+            <span>不用先选窗口：点开始后弹出极简悬浮窗，切到要翻页的窗口（Word / WPS / 浏览器等）就按节拍向下滚动</span>
           </div>
         </div>
-        <button
-          type="button"
-          class="ap-refresh"
-          :disabled="refreshing || running"
-          :title="running ? '宏运行中无法刷新窗口列表' : '刷新窗口列表'"
-          @click="loadWindows(true)"
-        >
-          <Icon name="refresh" :size="14" :class="{ spinning: refreshing }" />
-          <span>{{ refreshing ? '刷新中' : '刷新' }}</span>
-        </button>
       </div>
 
       <div v-if="bridgeChecking" class="ap-bridge-check">
@@ -33,22 +23,11 @@
           <span>浏览器不能直接控制外部软件，请在本地电脑通过 <code>npm start</code> 启动本项目后再打开此工具。</span>
         </div>
       </div>
-      <template v-else>
-        <div class="ap-win-row">
-          <select v-model="selectedHwnd" class="ap-win-select" :disabled="running || refreshing" @change="onTargetChange">
-            <option :value="null" disabled>请选择一个外部软件窗口…</option>
-            <option v-for="w in windows" :key="w.hwnd" :value="w.hwnd">{{ w.proc }} · {{ w.title }}</option>
-          </select>
-        </div>
-        <p v-if="selectedWin" class="ap-win-meta">
-          <Icon name="check-circle" :size="13" color="var(--green-text)" />
-          <span>将控制 <b>{{ selectedWin.proc }}</b>：{{ selectedWin.title }}</span>
-        </p>
-        <p v-else class="ap-win-meta muted">
-          <Icon name="info" :size="13" color="var(--text-3)" />
-          <span>没有找到目标窗口？请先在外部打开 Word / WPS 文档，再点右上角「刷新」。</span>
-        </p>
-      </template>
+      <p v-else class="ap-pip-note" :class="{ warn: !pipSupported }">
+        <Icon :name="pipSupported ? 'pin-angle' : 'info'" :size="13" color="var(--ink-3)" />
+        <span v-if="pipSupported">开始后会弹出置顶的极简悬浮窗（运行状态 + 停止按钮），可一直浮在文档上方。</span>
+        <span v-else>当前浏览器不支持置顶悬浮窗（Chrome / Edge 116+ 支持），开始后留在本页控制即可。</span>
+      </p>
     </div>
 
     <!-- 翻页设置 -->
@@ -87,7 +66,7 @@
         <Icon name="timer" :size="13" color="var(--accent)" />
         <span>{{ stepSummary }}</span>
         <span class="ap-sum-dot">·</span>
-        <span>向目标窗口发送向下滚动</span>
+        <span>向当前焦点窗口发送向下滚动</span>
       </p>
       <p class="ap-wheel-note">
         系统鼠标滚轮：每格约 {{ wheelLines }} 行 · 翻页按整格发送（至少 1 格）
@@ -99,19 +78,25 @@
       <button
         type="button"
         class="btn btn-ghost ap-ctrl"
-        :disabled="!canControl || running || busyStep"
+        :disabled="!canStep || running || busyStep"
         @click="manualStep(-1)"
       >
         <Icon name="arrow-up" :size="14" /> 上一页
       </button>
-      <button type="button" class="btn ap-main-btn" :class="running ? 'ap-stop-btn' : 'btn-primary'" :disabled="!canControl || busyStep" @click="toggleRun">
+      <button
+        type="button"
+        class="btn ap-main-btn"
+        :class="running ? 'ap-stop-btn' : 'btn-primary'"
+        :disabled="bridgeChecking || bridgeOk !== true || busyStep"
+        @click="toggleRun"
+      >
         <Icon :name="running ? 'stop-fill' : 'play-fill'" :size="15" />
         {{ running ? '停止翻页' : '开始翻页' }}
       </button>
       <button
         type="button"
         class="btn btn-ghost ap-ctrl"
-        :disabled="!canControl || running || busyStep"
+        :disabled="!canStep || running || busyStep"
         @click="manualStep(1)"
       >
         下一页 <Icon name="arrow-down" :size="14" />
@@ -122,15 +107,18 @@
     <div class="ap-stage card" :class="{ running: running, waiting: running && waitingFocus, error: !!error }">
       <template v-if="running">
         <div class="ap-stage-top">
-          <span class="ap-live"><span class="ap-live-dot" aria-hidden="true"></span> 外部宏运行中</span>
-          <span class="ap-stage-target" :title="targetLabel">{{ targetLabel }}</span>
+          <span class="ap-live">
+            <span class="ap-live-dot" aria-hidden="true"></span>
+            {{ waitingFocus ? '等待切换窗口' : '自动翻页中' }}
+          </span>
+          <span class="ap-stage-target" :title="targetLabel">{{ targetLabel || '尚未捕获窗口' }}</span>
         </div>
         <div class="ap-stage-main">
           <span class="ap-stage-ico"><Icon name="mouse2" :size="26" color="currentColor" /></span>
           <div class="ap-stage-info">
-            <b v-if="waitingFocus">目标窗口不在前台 · 已暂停发送</b>
-            <b v-else>自动翻页中</b>
-            <span v-if="waitingFocus">切回 Word / WPS 窗口后会自动继续；切回浏览器即可安全点击「停止翻页」。</span>
+            <b v-if="waitingFocus">等待切到要翻页的窗口…</b>
+            <b v-else>正在当前焦点窗口翻页</b>
+            <span v-if="waitingFocus">切到 Word / WPS / 浏览器等任意窗口就会开始滚动；不必停在本工具页面。</span>
             <span v-else>下一次翻页：<em>{{ nextInSec }}</em> 秒后 · 已翻 {{ stepsDone }} 次</span>
           </div>
         </div>
@@ -139,7 +127,7 @@
         </div>
         <p class="ap-stage-tip">
           <Icon name="lightning-charge" :size="12" color="currentColor" />
-          宏运行在本地服务中，浏览器切到后台也不会停；切回本页点击「停止翻页」结束。
+          宏运行在本地服务中，切到文档后浏览器在后台也不会停；点悬浮窗上的「停止」或本页按钮结束。
         </p>
       </template>
       <template v-else>
@@ -147,13 +135,13 @@
           <span class="ap-idle-ico"><Icon name="magic" :size="18" color="var(--ink)" /></span>
           <div>
             <b>外部翻页宏</b>
-            <span>不导入、不解析文档，只在外部软件里按节拍滚动</span>
+            <span>不导入、不解析文档，只向当前焦点窗口按节拍发送向下滚动</span>
           </div>
         </div>
         <ol class="ap-guide">
-          <li><span class="ap-g-num">1</span>在外部打开 Word / WPS 文档，并在上方选中它的窗口</li>
-          <li><span class="ap-g-num">2</span>设定每一次翻页的间隔（秒 / 分钟）与行数</li>
-          <li><span class="ap-g-num">3</span>点击「开始翻页」，程序会切到该窗口自动向下翻页</li>
+          <li><span class="ap-g-num">1</span>点「开始翻页」，会弹出一个极简悬浮窗（状态 + 停止）</li>
+          <li><span class="ap-g-num">2</span>切到要翻页的窗口（Word / WPS / 浏览器等），不用选窗口</li>
+          <li><span class="ap-g-num">3</span>宏就在当前焦点窗口自动向下翻；点悬浮窗上的「停止」结束</li>
         </ol>
         <p v-if="error" class="ap-error">
           <Icon name="exclamation-circle" :size="14" color="var(--accent-text)" />
@@ -171,9 +159,10 @@ import { useToast } from '../../composables/useToast.js'
 import { playClick } from '../../services/sound.js'
 
 const PREFS_KEY = 'aitab-autopager-v1'
+const PIP_TITLE = '自动翻页 · 悬浮窗'
 
 function loadPrefs() {
-  const fallback = { interval: 5, unit: 's', lines: 3, targetProc: '', targetTitle: '' }
+  const fallback = { interval: 5, unit: 's', lines: 3 }
   try {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null')
     if (raw && typeof raw === 'object') {
@@ -184,8 +173,6 @@ function loadPrefs() {
         interval: Number.isFinite(interval) && interval > 0 ? interval : fallback.interval,
         unit,
         lines: Number.isFinite(lines) && lines > 0 ? Math.min(50, Math.round(lines)) : fallback.lines,
-        targetProc: typeof raw.targetProc === 'string' ? raw.targetProc : '',
-        targetTitle: typeof raw.targetTitle === 'string' ? raw.targetTitle : '',
       }
     }
   } catch {}
@@ -197,10 +184,7 @@ watch(
   prefs,
   (v) => {
     try {
-      localStorage.setItem(
-        PREFS_KEY,
-        JSON.stringify({ interval: v.interval, unit: v.unit, lines: v.lines, targetProc: v.targetProc, targetTitle: v.targetTitle }),
-      )
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ interval: v.interval, unit: v.unit, lines: v.lines }))
     } catch {}
   },
   { deep: true },
@@ -248,15 +232,11 @@ function bumpLines(dir) {
 const { toast } = useToast()
 const bridgeChecking = ref(true)
 const bridgeOk = ref(null)
-const refreshing = ref(false)
-const windows = ref([])
 const wheelLines = ref(3)
-const selectedHwnd = ref(null)
 const busyStep = ref(false)
+const pipSupported = typeof window !== 'undefined' && 'documentPictureInPicture' in window
 
-const selectedWin = computed(() => windows.value.find((w) => w.hwnd === selectedHwnd.value) || null)
-const canControl = computed(() => bridgeOk.value === true && !!selectedHwnd.value)
-
+/* 本地宏服务状态（跟随模式：不选窗口，状态里记录最近一次焦点窗口） */
 const status = reactive({
   running: false,
   hwnd: 0,
@@ -268,7 +248,6 @@ const status = reactive({
   startedAt: 0,
   lastStepAt: 0,
   waitingFocus: false,
-  focused: false,
   error: '',
 })
 const running = computed(() => status.running)
@@ -276,15 +255,16 @@ const waitingFocus = computed(() => status.waitingFocus)
 const stepsDone = computed(() => status.steps || 0)
 const error = computed(() => (status.running ? '' : status.error))
 const targetLabel = computed(() => {
-  const proc = status.proc || selectedWin.value?.proc || ''
-  const title = status.title || selectedWin.value?.title || ''
+  const proc = status.proc || ''
+  const title = status.title || ''
   return proc ? `${proc} · ${title}` : title
 })
+const canStep = computed(() => bridgeOk.value === true && !!status.hwnd)
 const errorText = computed(() => {
   const code = String(error.value || '')
-  if (code.includes('window-closed')) return '目标窗口已关闭，请重新打开文档并刷新窗口列表。'
-  if (code.includes('focus-failed')) return '无法切换到目标窗口，请先手动点击一次 Word 窗口后重试。'
-  if (code.includes('bad-hwnd')) return '目标窗口无效，请刷新窗口列表后重新选择。'
+  if (code.includes('window-closed')) return '正在翻页的窗口已关闭，请重新点「开始翻页」。'
+  if (code.includes('focus-failed')) return '无法切换到要翻页的窗口，请先手动点一下该窗口后重试。'
+  if (code.includes('powershell-failed')) return '无法启动本地翻页宏，请确认系统允许运行 PowerShell。'
   return '宏执行出错：' + (code || '未知错误')
 })
 
@@ -317,76 +297,23 @@ function applyState(s) {
   status.startedAt = Number(s.startedAt) || 0
   status.lastStepAt = Number(s.lastStepAt) || 0
   status.waitingFocus = !!s.waitingFocus
-  status.focused = !!s.focused
   status.error = s.error || ''
 }
 
-function isWordLike(w) {
-  const p = String(w.proc || '').toLowerCase()
-  const t = String(w.title || '').toLowerCase()
-  return (
-    p === 'winword' || p === 'wps' || p === 'wpsoffice' || p === 'wpspdf' || p === 'wpp' ||
-    t.includes('word') || t.includes('wps') || t.includes('文档') || t.endsWith('.docx') || t.endsWith('.doc') || t.endsWith('.pdf')
-  )
-}
-
-function pickTarget(list) {
-  if (!list.length) return null
-  if (selectedHwnd.value && list.some((w) => w.hwnd === selectedHwnd.value)) return selectedHwnd.value
-  if (prefs.targetProc || prefs.targetTitle) {
-    const remembered = list.find((w) => w.proc === prefs.targetProc && w.title === prefs.targetTitle)
-    if (remembered) return remembered.hwnd
-    const sameProc = list.find((w) => w.proc === prefs.targetProc)
-    if (sameProc) return sameProc.hwnd
-  }
-  const word = list.find(isWordLike)
-  return word ? word.hwnd : null
-}
-
-async function loadWindows(manual = false) {
-  if (refreshing.value) return
-  refreshing.value = true
+async function checkBridge() {
+  bridgeChecking.value = true
   try {
-    const res = await fetch('/__autopager/windows', { headers: { Accept: 'application/json' } })
+    const res = await fetch('/__autopager/status', { headers: { Accept: 'application/json' } })
     const ct = res.headers.get('content-type') || ''
     if (!res.ok || !ct.includes('application/json')) throw new Error('bridge-unavailable')
     const data = await res.json()
-    if (!data || !Array.isArray(data.windows)) throw new Error('bad-payload')
-    const sorted = [...data.windows].sort((a, b) => {
-      const aw = isWordLike(a) ? 0 : 1
-      const bw = isWordLike(b) ? 0 : 1
-      if (aw !== bw) return aw - bw
-      return String(a.proc).localeCompare(String(b.proc)) || String(a.title).localeCompare(String(b.title))
-    })
-    windows.value = sorted
-    wheelLines.value = Math.max(1, Number(data.wheelLines) || 3)
-    bridgeOk.value = true
-    const next = pickTarget(sorted)
-    if (next !== null) selectedHwnd.value = next
-    else if (selectedHwnd.value && !sorted.some((w) => w.hwnd === selectedHwnd.value)) selectedHwnd.value = null
-    if (manual) {
-      toast(sorted.length ? `已刷新，共 ${sorted.length} 个可见窗口` : '当前没有可见的外部窗口', 'info', 2200)
-    }
+    if (!data || !data.ok || !data.state) throw new Error('bad-payload')
+    bridgeOk.value = data.bridge === true || data.state.bridge === true
+    applyState(data.state)
   } catch {
     bridgeOk.value = false
-    windows.value = []
-    if (manual) toast('未连接本地宏服务，请确认通过 npm start 启动本地预览', 'error', 3600)
   } finally {
-    refreshing.value = false
     bridgeChecking.value = false
-  }
-  const sel = selectedWin.value
-  if (sel && (sel.proc !== prefs.targetProc || sel.title !== prefs.targetTitle)) {
-    prefs.targetProc = sel.proc
-    prefs.targetTitle = sel.title
-  }
-}
-
-function onTargetChange() {
-  const sel = selectedWin.value
-  if (sel) {
-    prefs.targetProc = sel.proc
-    prefs.targetTitle = sel.title
   }
 }
 
@@ -418,27 +345,121 @@ async function postJson(path, body) {
   return { ok: res.ok && data?.ok !== false, data, status: res.status }
 }
 
+/* ---------- 极简悬浮窗（Document Picture-in-Picture，置顶浮在文档上） ---------- */
+let pipWin = null
+let pipTimer = null
+
+const PIP_HTML = `
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body { font-family: 'HarmonyOS Sans', 'HarmonyOS Sans SC', system-ui, 'Microsoft YaHei', sans-serif; background: #141413; color: #f5f4f1; user-select: none; }
+    .bar { height: 100vh; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 13px; box-sizing: border-box; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; flex: none; }
+    .bar.idle .dot { background: #5a5854; }
+    .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .t1 { font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .t2 { font-size: 11px; font-weight: 500; line-height: 1.2; color: #a8a6a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .stop { flex: none; height: 30px; padding: 0 13px; border: 0; border-radius: 999px; background: #e5484d; color: #fbfaf8; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
+    .stop:active { transform: scale(0.97); }
+  </style>
+  <div class="bar" id="bar">
+    <span class="dot"></span>
+    <div class="txt">
+      <div class="t1" id="t1">自动翻页中</div>
+      <div class="t2" id="t2">每 5 秒 · 3 行 · 已翻 0 次</div>
+    </div>
+    <button class="stop" id="stop" type="button">停止</button>
+  </div>
+`
+
+function renderPagerPip() {
+  if (!pipWin || pipWin.closed) return
+  const d = pipWin.document
+  const t1 = d.getElementById('t1')
+  const t2 = d.getElementById('t2')
+  const bar = d.getElementById('bar')
+  if (!t1 || !t2 || !bar) return
+  if (status.running) {
+    bar.classList.remove('idle')
+    t1.textContent = waitingFocus.value ? '等待切到要翻页的窗口…' : '自动翻页中'
+    const ms = status.intervalMs || intervalMs.value
+    const iv = ms >= 60000 ? fmtNum(ms / 60000) + ' 分钟' : fmtNum(ms / 1000) + ' 秒'
+    t2.textContent = `每 ${iv} · ${status.lines || safeLines.value} 行 · 已翻 ${status.steps || 0} 次`
+  } else {
+    bar.classList.add('idle')
+    t1.textContent = '已停止'
+    t2.textContent = '可关闭此悬浮窗'
+  }
+}
+
+function closePagerPip() {
+  if (pipTimer) {
+    clearInterval(pipTimer)
+    pipTimer = null
+  }
+  const w = pipWin
+  pipWin = null
+  if (w && !w.closed) {
+    try { w.close() } catch {}
+  }
+}
+
+function openPagerPip() {
+  if (!pipSupported) return
+  if (pipWin && !pipWin.closed) {
+    try { pipWin.focus() } catch {}
+    renderPagerPip()
+    return
+  }
+  window.documentPictureInPicture
+    .requestWindow({ width: 300, height: 64 })
+    .then((win) => {
+      pipWin = win
+      try { win.document.title = PIP_TITLE } catch {}
+      try { win.document.documentElement.lang = 'zh-CN' } catch {}
+      win.document.body.innerHTML = PIP_HTML
+      win.document.getElementById('stop')?.addEventListener('click', () => { stopFromPip() })
+      win.addEventListener('pagehide', () => {
+        // 用户点了悬浮窗自带的 ×：只在这里停止宏（主动关闭时 pipWin 已被清空，不会走到这）
+        if (pipWin !== win) return
+        pipWin = null
+        if (pipTimer) {
+          clearInterval(pipTimer)
+          pipTimer = null
+        }
+        if (status.running) {
+          stopMacro().then(() => toast('悬浮窗已关闭，已停止翻页', 'info', 2200))
+        }
+      })
+      if (pipTimer) clearInterval(pipTimer)
+      pipTimer = setInterval(renderPagerPip, 250)
+      renderPagerPip()
+    })
+    .catch(() => {
+      toast('悬浮窗没能打开（可能被浏览器拦截），留在本页也能正常运行', 'info', 3600)
+    })
+}
+
+async function stopFromPip() {
+  await stopMacro()
+  toast('已停止翻页', 'info', 1800)
+}
+
+/* ---------- 宏控制 ---------- */
 async function startMacro() {
-  const win = selectedWin.value
-  if (!win) {
-    toast('请先选择一个外部软件窗口', 'info', 2600)
+  if (bridgeOk.value !== true) {
+    toast('未连接本地宏服务，请确认通过 npm start 启动本地预览', 'error', 3200)
     return
   }
-  const { ok, data } = await postJson('/__autopager/start', {
-    hwnd: win.hwnd,
-    title: win.title,
-    proc: win.proc,
-    intervalMs: intervalMs.value,
-    lines: safeLines.value,
-  })
+  const { ok } = await postJson('/__autopager/start', { intervalMs: intervalMs.value, lines: safeLines.value })
   if (!ok) {
-    const errCode = data?.error || ''
-    toast(errCode === 'bad-hwnd' ? '目标窗口无效，请刷新后重新选择' : '启动外部翻页宏失败', 'error', 3200)
+    toast('启动自动翻页失败，请稍后重试', 'error', 3200)
     return
   }
-  if (data?.state) applyState(data.state)
-  else await pollStatus()
-  toast(`已开始控制 ${win.proc}，每 ${fmtNum(safeInterval.value)} ${prefs.unit === 'm' ? '分钟' : '秒'}翻 ${safeLines.value} 行`, 'success', 2600)
+  await pollStatus()
+  openPagerPip()
+  toast(`已开始：每 ${fmtNum(safeInterval.value)} ${prefs.unit === 'm' ? '分钟' : '秒'}翻 ${safeLines.value} 行，切到要翻页的窗口即可`, 'success', 2800)
 }
 
 async function stopMacro() {
@@ -448,6 +469,7 @@ async function stopMacro() {
     status.running = false
     status.waitingFocus = false
   }
+  closePagerPip()
 }
 
 async function toggleRun() {
@@ -455,7 +477,7 @@ async function toggleRun() {
   if (busyStep.value) return
   if (running.value) {
     await stopMacro()
-    toast('已停止外部翻页宏', 'info', 2000)
+    toast('已停止自动翻页', 'info', 2000)
     return
   }
   await startMacro()
@@ -463,20 +485,20 @@ async function toggleRun() {
 
 async function manualStep(direction) {
   playClick()
-  const win = selectedWin.value
-  if (!win || busyStep.value) return
+  if (!canStep.value || busyStep.value) return
   busyStep.value = true
   try {
     const { ok, data } = await postJson('/__autopager/step', {
-      hwnd: win.hwnd,
+      hwnd: status.hwnd,
       lines: safeLines.value,
       direction,
     })
     if (!ok) {
       const code = data?.error || ''
-      if (code === 'focus-failed') toast('无法切换到目标窗口，请先手动点击一次该窗口', 'info', 3200)
-      else if (code === 'window-closed') toast('目标窗口已关闭，请刷新窗口列表', 'info', 3200)
-      else toast('翻页操作失败，请刷新窗口列表后重试', 'error', 3200)
+      if (code === 'focus-failed') toast('无法切换到目标窗口，请先手动点一下该窗口', 'info', 3200)
+      else if (code === 'window-closed') toast('上次翻页的窗口已关闭，请重新开始翻页', 'info', 3200)
+      else if (code === 'no-target') toast('还没有可翻页的窗口：先点「开始翻页」并在要翻的窗口里停留一下', 'info', 3400)
+      else toast('翻页操作失败，请重试', 'error', 3200)
     }
   } finally {
     busyStep.value = false
@@ -484,17 +506,32 @@ async function manualStep(direction) {
 }
 
 onMounted(async () => {
-  await loadWindows(false)
+  await checkBridge()
   await pollStatus()
   pollTimer = setInterval(pollStatus, 800)
   uiTimer = setInterval(() => (nowTick.value = Date.now()), 180)
   window.addEventListener('focus', pollStatus)
+  window.addEventListener('pagehide', onPageHide)
 })
+
+function onPageHide() {
+  // 页面关闭时停止宏，避免外部软件里失控持续翻页
+  try {
+    fetch('/__autopager/stop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+      keepalive: true,
+    })
+  } catch {}
+}
 
 onBeforeUnmount(() => {
   if (pollTimer) clearInterval(pollTimer)
   if (uiTimer) clearInterval(uiTimer)
   window.removeEventListener('focus', pollStatus)
+  window.removeEventListener('pagehide', onPageHide)
+  closePagerPip()
   // 离开本工具时停止宏，避免在外部软件里失控持续翻页
   try {
     fetch('/__autopager/stop', {
@@ -515,7 +552,7 @@ watch(
 <style scoped>
 .ap-root { display: flex; flex-direction: column; gap: var(--g3); padding-bottom: var(--g2); }
 
-/* 目标窗口 */
+/* 说明卡 */
 .ap-top { padding: var(--g4); }
 .ap-head { display: flex; align-items: center; justify-content: space-between; gap: var(--g3); }
 .ap-head-title { display: flex; align-items: center; gap: var(--g3); min-width: 0; }
@@ -526,17 +563,11 @@ watch(
 }
 .ap-head-title b { display: block; font-size: var(--t-body); line-height: var(--lh-body); font-weight: var(--fw-semibold); color: var(--text-1); }
 .ap-head-title span { display: block; font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-3); margin-top: var(--gh); }
-.ap-refresh {
-  display: inline-flex; align-items: center; gap: var(--gap-icon-sm); flex: none;
-  height: var(--ctl-sm); padding: 0 var(--g3); border-radius: var(--r-pill);
-  background: var(--fill-1); color: var(--text-2); font: 600 var(--t-footnote)/1 var(--font-sans);
-  border: 1px solid transparent; cursor: pointer;
+.ap-pip-note {
+  display: flex; align-items: flex-start; gap: var(--g1);
+  margin: var(--g3) 0 0; font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-3);
 }
-.ap-refresh:hover:not(:disabled) { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-.ap-refresh:disabled { opacity: 0.5; cursor: default; }
-.ap-refresh .icon-bi { display: inline-block; }
-.ap-refresh .spinning { animation: ap-spin 0.8s linear infinite; }
-@keyframes ap-spin { to { transform: rotate(360deg); } }
+.ap-pip-note.warn { color: var(--orange-text); }
 
 .ap-bridge-check { display: flex; align-items: center; gap: var(--g2); margin-top: var(--g3); font-size: var(--t-footnote); color: var(--text-3); }
 .ap-spinner {
@@ -553,26 +584,6 @@ watch(
 .ap-bridge-warn b { display: block; font-size: var(--t-footnote); color: var(--text-1); margin-bottom: var(--gh); }
 .ap-bridge-warn span { display: block; font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); }
 .ap-bridge-warn code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--t-caption); padding: 0 var(--g1); border-radius: var(--r-xs); background: var(--fill-1); }
-
-.ap-win-row { margin-top: var(--g3); }
-.ap-win-select {
-  width: 100%; height: var(--ctl-lg); padding: 0 var(--g3);
-  border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--fill-1);
-  color: var(--text-1); font: 600 var(--t-footnote)/1 var(--font-sans);
-  outline: none; cursor: pointer;
-  text-overflow: ellipsis;
-}
-.ap-win-select:focus { border-color: var(--accent); }
-.ap-win-select:disabled { opacity: 0.64; cursor: default; }
-.ap-win-meta {
-  display: flex; align-items: center; gap: var(--gap-icon); margin-top: var(--g2);
-  font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2);
-  min-width: 0;
-}
-.ap-win-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ap-win-meta b { font-weight: var(--fw-semibold); color: var(--text-1); }
-.ap-win-meta.muted { color: var(--text-3); }
-.ap-win-meta.muted span { white-space: normal; }
 
 /* 设置 */
 .ap-settings { padding: var(--g4) var(--g4) var(--g3); }
@@ -683,6 +694,7 @@ watch(
   font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--accent-text);
 }
 
+@keyframes ap-spin { to { transform: rotate(360deg); } }
 @media (max-width: 520px) {
   .ap-set-grid { grid-template-columns: 1fr; }
 }

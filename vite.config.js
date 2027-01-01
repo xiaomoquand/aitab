@@ -91,6 +91,12 @@ function autoPagerMacroPlugin() {
     if (msg.event === 'ready') {
       macro.focused = !!msg.focused
       macro.error = ''
+    } else if (msg.event === 'target') {
+      // 跟随模式：记录当前焦点窗口（供状态展示与手动翻页使用）
+      macro.hwnd = Number(msg.hwnd) || 0
+      macro.proc = String(msg.proc || '')
+      macro.title = String(msg.title || '')
+      macro.waitingFocus = false
     } else if (msg.event === 'step') {
       macro.steps = Number(msg.count) || macro.steps + 1
       macro.lastStepAt = Number(msg.at) || Date.now()
@@ -129,33 +135,29 @@ function autoPagerMacroPlugin() {
       }
       if (pathname === '/__autopager/start' && req.method === 'POST') {
         const body = await readBody(req)
-        const hwnd = Number(body.hwnd)
+        // 不传 hwnd 时进入「跟随当前焦点窗口」模式：不再需要预选目标窗口
+        const wantHwnd = Number(body.hwnd)
+        const fixedHwnd = Number.isFinite(wantHwnd) && wantHwnd > 0 ? Math.round(wantHwnd) : 0
         const intervalMs = Math.min(3600000, Math.max(500, Math.round(Number(body.intervalMs) || 5000)))
         const lines = Math.min(100, Math.max(1, Math.round(Number(body.lines) || 3)))
-        if (!Number.isFinite(hwnd) || hwnd <= 0) {
-          sendJson(res, 400, { ok: false, error: 'bad-hwnd' })
-          return
-        }
         stopMacro()
         stopping = false
-        macro.hwnd = hwnd
-        macro.title = String(body.title || '')
-        macro.proc = String(body.proc || '')
+        macro.hwnd = fixedHwnd
+        macro.title = fixedHwnd ? String(body.title || '') : ''
+        macro.proc = fixedHwnd ? String(body.proc || '') : ''
         macro.intervalMs = intervalMs
         macro.lines = lines
         macro.steps = 0
         macro.startedAt = Date.now()
         macro.lastStepAt = 0
-        macro.waitingFocus = false
+        macro.waitingFocus = !fixedHwnd
         macro.focused = false
         macro.error = ''
         childBuf = ''
-        const c = spawn(
-          'powershell.exe',
-          ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', macroScript,
-            '-Mode', 'loop', '-Hwnd', String(hwnd), '-IntervalMs', String(intervalMs), '-Lines', String(lines)],
-          { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
-        )
+        const macroArgs = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', macroScript, '-Mode', fixedHwnd ? 'loop' : 'follow']
+        if (fixedHwnd) macroArgs.push('-Hwnd', String(fixedHwnd))
+        macroArgs.push('-IntervalMs', String(intervalMs), '-Lines', String(lines))
+        const c = spawn('powershell.exe', macroArgs, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
         child = c
         macro.running = true
         let stderrText = ''
@@ -194,11 +196,9 @@ function autoPagerMacroPlugin() {
         const hwnd = Number(body.hwnd)
         const lines = Math.min(100, Math.max(1, Math.round(Number(body.lines) || 3)))
         const direction = Number(body.direction) < 0 ? -1 : 1
-        if (!Number.isFinite(hwnd) || hwnd <= 0) {
-          sendJson(res, 400, { ok: false, error: 'bad-hwnd' })
-          return
-        }
-        const { out, err } = await runOnce(['-Mode', 'step', '-Hwnd', String(hwnd), '-Lines', String(lines), '-Direction', String(direction)])
+        const args = ['-Mode', 'step', '-Lines', String(lines), '-Direction', String(direction)]
+        if (Number.isFinite(hwnd) && hwnd > 0) args.push('-Hwnd', String(Math.round(hwnd)))
+        const { out, err } = await runOnce(args)
         const parsed = parseLastJson(out)
         if (!parsed) {
           sendJson(res, 500, { ok: false, error: err || 'step-failed' })
