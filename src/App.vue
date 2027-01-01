@@ -64,8 +64,13 @@
               </div>
             </div>
 
-            <!-- 顶栏居中悬浮计时灵动岛：倒计时 / 正计时激活时显示 -->
-            <TimerIsland class="shell-timer" @open="openTimerTool" />
+            <!-- 顶栏居中悬浮计时灵动岛：独立于 .shell-bar 绝对定位，结束提醒弹窗打开时可浮到其上（仍可点 × 关闭） -->
+            <TimerIsland
+              class="shell-timer"
+              :class="{ 'is-above-modal': timerAlertOpen }"
+              @open="openTimerTool"
+              @close="dismissTimerAlert"
+            />
 
             <!-- 左侧悬浮液态导航：组件库 #13 液态底栏（ios-pill-tabbar）竖向侧边排布 -->
             <nav class="shell-dock" aria-label="主导航">
@@ -410,6 +415,19 @@ function doClose() {
   position: absolute;
   inset: 0;
   transform-origin: center;
+}
+/* 计时灵动岛：脱离顶栏 flex 流，贴窗口顶部正中（与顶栏同高）；
+   平时在抽屉 / 菜单之下（--z-chrome），仅结束提醒弹窗打开时升到弹窗之上，
+   保证「计时结束」时的 × 能直接点掉提醒 */
+.shell-timer {
+  position: absolute;
+  top: var(--shell-pad);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-chrome);
+}
+.shell-timer.is-above-modal {
+  z-index: 55;
 }
 .shell-theme {
   position: relative;

@@ -7,20 +7,30 @@
       :class="{ 'is-open': expanded, 'is-countdown': isCountdown, 'is-warn': isWarn, 'is-finished': isFinished, 'is-paused': !running && !isFinished }"
     >
       <div class="ti-shell" :class="{ open: expanded }">
-        <!-- 紧凑胶囊 -->
-        <button
-          v-if="!expanded"
-          type="button"
-          class="ti-mini"
-          :aria-expanded="expanded"
-          :aria-label="`${compactLabel} ${displayText}：点击展开计时岛`"
-          @click="expanded = true"
-        >
-          <Icon :name="isCountdown ? 'hourglass' : 'timer'" :size="14" class="ti-mini-ico" />
-          <span class="ti-label">{{ compactLabel }}</span>
-          <span class="ti-time">{{ displayText }}</span>
-          <Icon name="chevron-down" :size="11" class="ti-chevron" />
-        </button>
+        <!-- 紧凑胶囊：主体点击展开，右侧 × 直接关闭计时（运行中 / 结束态都可用） -->
+        <div v-if="!expanded" class="ti-mini">
+          <button
+            type="button"
+            class="ti-mini-main"
+            :aria-expanded="expanded"
+            :aria-label="`${compactLabel} ${displayText}：点击展开计时岛`"
+            @click="expanded = true"
+          >
+            <Icon :name="isCountdown ? 'hourglass' : 'timer'" :size="14" class="ti-mini-ico" />
+            <span class="ti-label">{{ compactLabel }}</span>
+            <span class="ti-time">{{ displayText }}</span>
+            <Icon name="chevron-down" :size="11" class="ti-chevron" />
+          </button>
+          <button
+            type="button"
+            class="ti-close"
+            :title="isFinished ? '关闭计时提示' : '关闭并清除计时'"
+            :aria-label="isFinished ? '关闭计时提示' : '关闭并清除计时'"
+            @click.stop="closeIsland"
+          >
+            <Icon name="x" :size="11" />
+          </button>
+        </div>
 
         <!-- 展开面板 -->
         <div v-else class="ti-full" @click="onPanelClick">
@@ -73,7 +83,7 @@ import Icon from './Icon.vue'
 import { useTimer } from '../composables/useTimer.js'
 
 const emit = defineEmits(['open'])
-const { mode, running, countdownTotal, countdownSet, elapsedSec, remainingSec, finished, active, formatSeconds } =
+const { mode, running, countdownTotal, countdownSet, elapsedSec, remainingSec, finished, active, formatSeconds, clearTimer } =
   useTimer()
 
 const expanded = ref(false)
@@ -104,9 +114,9 @@ const ringPct = computed(() => Math.round(progress.value * 100))
 const ringCaption = computed(() => (isCountdown.value ? '剩余' : '本分钟'))
 
 const compactLabel = computed(() => {
-  if (isFinished.value) return '时间到'
+  if (isFinished.value) return '计时结束'
   const base = isCountdown.value ? '倒计时' : '正计时'
-  return running.value ? base : base + '暂停'
+  return running.value ? base : '已暂停'
 })
 
 const titleText = computed(() => {
@@ -149,6 +159,14 @@ function openTimer() {
   emit('open')
 }
 
+/* 紧凑胶囊的 ×：直接清空计时（倒计时 / 正计时一样），岛随之隐藏；
+   结束后同样是这个 × 关掉提醒（并通知父级收起「时间到」弹窗），不需要再进计时器页重置 */
+function closeIsland() {
+  expanded.value = false
+  clearTimer()
+  emit('close')
+}
+
 watch(visible, (v) => {
   if (!v) expanded.value = false
 })
@@ -159,7 +177,7 @@ watch(visible, (v) => {
   /* 墨色胶囊：平时纸色图文；最后 30 秒与到点整颗切成信号红 + 反白图文 */
   --ti-acc: var(--paper);
   --ti-fg: var(--paper);
-  width: 148px;
+  width: 172px;
   height: var(--bar-h);
   position: relative;
   pointer-events: none;
@@ -189,7 +207,7 @@ watch(visible, (v) => {
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 148px;
+  width: 172px;
   height: var(--bar-h);
   box-sizing: border-box;
   border-radius: var(--r-pill);
@@ -216,12 +234,22 @@ watch(visible, (v) => {
   height: var(--bar-h);
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px 0 12px;
+  gap: 2px;
+  padding: 0 9px 0 12px;
   box-sizing: border-box;
+  color: var(--ti-fg);
+}
+.ti-mini-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
   background: transparent;
   border: none;
-  color: var(--ti-fg);
+  color: inherit;
   cursor: pointer;
   font-family: var(--font-sans, system-ui);
 }
@@ -255,12 +283,38 @@ watch(visible, (v) => {
   display: inline-flex;
   align-items: center;
 }
+/* 结束态：不再显示 00:00，整条改为「计时结束」+ ×（对齐系统灵动岛的结束样式） */
 .timer-island.is-finished .ti-time {
-  animation: ti-blink 1.1s ease-in-out infinite;
+  display: none;
 }
-@keyframes ti-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+/* 紧凑胶囊右侧的关闭钮：圆形反白 ×，点一下清空计时并收起灵动岛 */
+.ti-close {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--ti-acc) 20%, transparent);
+  color: var(--ti-acc);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
+}
+/* 触控热区：视觉 22px → 可点区域 36px（≈屏幕 44px） */
+.ti-close::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+@media (hover: hover) {
+  .ti-close:hover {
+    background: color-mix(in oklch, var(--ti-acc) 34%, transparent);
+  }
+}
+.ti-close:active {
+  transform: scale(var(--press-scale));
 }
 
 /* ── 展开态 ──
@@ -449,7 +503,8 @@ watch(visible, (v) => {
   position: absolute;
   inset: -7px;
 }
-.ti-mini:focus-visible,
+.ti-mini-main:focus-visible,
+.ti-close:focus-visible,
 .ti-open:focus-visible,
 .ti-fold:focus-visible {
   outline: 2px solid var(--ti-acc);
@@ -461,9 +516,6 @@ watch(visible, (v) => {
   .island-pop-enter-active,
   .island-pop-leave-active {
     transition-duration: 0.01ms !important;
-  }
-  .timer-island.is-finished .ti-time {
-    animation: none;
   }
 }
 </style>
