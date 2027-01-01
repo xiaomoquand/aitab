@@ -3,7 +3,8 @@
   [long]$Hwnd = 0,
   [int]$IntervalMs = 5000,
   [int]$Lines = 3,
-  [int]$Direction = 1
+  [int]$Direction = 1,
+  [string]$MatchTitle = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,6 +36,7 @@ public class WinMacro {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
   [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hWnd);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int cmd);
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hWnd);
@@ -66,9 +68,19 @@ public class WinMacro {
     public IntPtr dwExtraInfo;
   }
 
+  [StructLayout(LayoutKind.Sequential)]
+  struct KEYBDINPUT {
+    public ushort wVk;
+    public ushort wScan;
+    public uint dwFlags;
+    public uint time;
+    public IntPtr dwExtraInfo;
+  }
+
   [StructLayout(LayoutKind.Explicit)]
   struct INPUTUNION {
     [FieldOffset(0)] public MOUSEINPUT mi;
+    [FieldOffset(0)] public KEYBDINPUT ki;
   }
 
   [StructLayout(LayoutKind.Sequential)]
@@ -105,6 +117,21 @@ public class WinMacro {
     return pid;
   }
 
+  // 发送一次虚拟 Alt 按下/抬起：让系统认为本进程刚收到用户输入，
+  // 从而解锁「后台进程不能 SetForegroundWindow」的前台锁（标准做法）。
+  public static void NudgeForegroundLock() {
+    try {
+      INPUT[] inputs = new INPUT[2];
+      inputs[0].type = 1;
+      inputs[0].U.ki.wVk = 0x12; // VK_MENU
+      inputs[0].U.ki.dwFlags = 0;
+      inputs[1].type = 1;
+      inputs[1].U.ki.wVk = 0x12;
+      inputs[1].U.ki.dwFlags = 2; // KEYEVENTF_KEYUP
+      SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+    } catch {}
+  }
+
   public static bool FocusWindow(IntPtr h) {
     if (!IsWindow(h)) return false;
     if (IsIconic(h)) ShowWindow(h, 9);
@@ -122,6 +149,17 @@ public class WinMacro {
     } finally {
       if (a2) AttachThreadInput(curTid, tgtTid, false);
       if (a1) AttachThreadInput(curTid, fgTid, false);
+    }
+    if (GetForegroundWindow() != h) {
+      // 后备 1：虚拟 Alt 解锁前台锁后再切
+      NudgeForegroundLock();
+      SetForegroundWindow(h);
+    }
+    if (GetForegroundWindow() != h) {
+      // 后备 2：短暂 TOPMOST 浮升，把目标窗口压过全屏/前台窗口，再还回非置顶
+      SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // SWP_NOSIZE|NOMOVE|NOACTIVATE
+      SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+      SetForegroundWindow(h);
     }
     return GetForegroundWindow() == h;
   }
@@ -318,6 +356,30 @@ if ($Mode -eq 'follow') {
     $step++
     Write-JsonLine @{ event = 'step'; count = $step; delta = $delta; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds() }
   }
+}
+
+# 按「标题包含」找到班级 AI 工具箱所在浏览器窗口并拉回前台：
+# 桌宠小黑在全屏应用（如 WPS 演示）期间保持可见，点它即走此模式唤回工具箱。
+# Focus-Target 已含 IsIconic 恢复 + AttachThreadInput 抢前台（与 step 模式同一套，实战可靠）。
+if ($Mode -eq 'raise') {
+  $match = ($MatchTitle + '').Trim()
+  if ($match.Length -eq 0) {
+    Write-JsonLine @{ ok = $false; error = 'no-match' }
+    exit 0
+  }
+  $found = $null
+  foreach ($w in [WinMacro]::ListWindows()) {
+    if (($w.title + '').Contains($match)) { $found = $w; break }
+  }
+  if (-not $found) {
+    Write-JsonLine @{ ok = $false; error = 'window-not-found' }
+    exit 0
+  }
+  $focused = Focus-Target ([long]$found.hwnd)
+  $proc = ''
+  try { $proc = [WinMacro]::ProcOf([IntPtr]$found.hwnd) } catch {}
+  Write-JsonLine @{ ok = $focused; hwnd = $found.hwnd; title = $found.title; proc = $proc; error = $(if ($focused) { '' } else { 'focus-failed' }) }
+  exit 0
 }
 
 if ($Mode -eq 'loop') {

@@ -364,11 +364,42 @@ function aiRelayPlugin() {
  * 前端息屏时 POST /arm；小黑桌宠补丁（渲染端注入脚本）每秒轮询 /state，
  * 息屏期间保持小黑可见（跳过它的全屏自动隐藏），点中小黑身体后 POST /wake；
  * 前端轮询 /state 发现 wakeTs > armedTs 即恢复界面。
- * GET /__petwake/state | ANY /__petwake/arm | /disarm | /wake
+ * POST /__petwake/raise：点小黑唤回工具箱——全屏应用（如 WPS 演示）盖住工具箱时，
+ * 小黑仍在桌面上，点它即按「标题包含」把工具箱所在浏览器窗口拉回前台。
+ * GET /__petwake/state | ANY /__petwake/arm | /disarm | /wake | POST /__petwake/raise
  */
 function petWakePlugin() {
-  const state = { armed: false, armedTs: 0, wakeTs: 0 }
-  function handler(req, res, next) {
+  const state = { armed: false, armedTs: 0, wakeTs: 0, raisedAt: 0, lastRaise: null }
+  const macroScript = fileURLToPath(new URL('./tools/win-macro.ps1', import.meta.url))
+  let raising = null
+
+  function raiseWindow(matchTitle) {
+    if (raising) return raising
+    raising = new Promise((resolve) => {
+      const c = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', macroScript, '-Mode', 'raise', '-MatchTitle', String(matchTitle || '班级 AI 工具箱')],
+        { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+      )
+      let out = ''
+      let err = ''
+      c.stdout.on('data', (d) => (out += d.toString('utf8')))
+      c.stderr.on('data', (d) => (err += d.toString('utf8')))
+      c.on('error', (e) => resolve({ ok: false, error: 'powershell-failed: ' + String(e?.message || e) }))
+      c.on('close', () => {
+        const lines = String(out || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try { resolve(JSON.parse(lines[i])); return } catch {}
+        }
+        resolve({ ok: false, error: err || 'raise-failed' })
+      })
+    })
+    return raising.finally(() => {
+      raising = null
+    })
+  }
+
+  async function handler(req, res, next) {
     if (!req.url || !req.url.startsWith('/__petwake/')) return next()
     const pathname = new URL(req.url, 'http://localhost').pathname
     const now = Date.now()
@@ -376,6 +407,15 @@ function petWakePlugin() {
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       res.setHeader('Cache-Control', 'no-store')
       res.end(JSON.stringify({ ok: true, ...state, ts: now }))
+      return
+    }
+    if (pathname === '/__petwake/raise' && (req.method === 'POST' || req.method === 'GET')) {
+      const result = await raiseWindow('班级 AI 工具箱')
+      state.raisedAt = now
+      state.lastRaise = result
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.setHeader('Cache-Control', 'no-store')
+      res.end(JSON.stringify({ ok: true, ...result, ts: now }))
       return
     }
     if (pathname === '/__petwake/arm') {
