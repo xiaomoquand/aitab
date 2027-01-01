@@ -52,13 +52,24 @@
           @click="applyPreset(m)"
         >{{ m }} 分钟</button>
       </div>
-      <p class="sec-label sec-gap">自定义时间</p>
-      <div class="hms-row">
-        <div class="hms-item"><input v-model.number="ch" type="number" min="0" max="99" class="form-input hms-input" /><span>时</span></div>
-        <div class="hms-item"><input v-model.number="cm" type="number" min="0" max="59" class="form-input hms-input" /><span>分</span></div>
-        <div class="hms-item"><input v-model.number="cs" type="number" min="0" max="59" class="form-input hms-input" /><span>秒</span></div>
-        <button class="btn btn-primary set-btn" :disabled="customTotal <= 0" @click="applyCustom">设定并开始</button>
+      <p class="sec-label sec-gap">自定义时间 <span>拖动、滚轮或点击数字选择</span></p>
+      <div class="wheel-row">
+        <div class="wheel-col">
+          <WheelPicker v-model="ch" :max="99" label="时" />
+          <span class="wheel-unit">时</span>
+        </div>
+        <div class="wheel-colon" aria-hidden="true">:</div>
+        <div class="wheel-col">
+          <WheelPicker v-model="cm" :max="59" label="分" />
+          <span class="wheel-unit">分</span>
+        </div>
+        <div class="wheel-colon" aria-hidden="true">:</div>
+        <div class="wheel-col">
+          <WheelPicker v-model="cs" :max="59" label="秒" />
+          <span class="wheel-unit">秒</span>
+        </div>
       </div>
+      <button class="btn btn-primary btn-block set-btn" :disabled="customTotal <= 0" @click="applyCustom">设定并开始</button>
     </div>
 
     <div class="bg-tip">
@@ -118,6 +129,7 @@
 import { ref, computed } from 'vue'
 import Icon from '../Icon.vue'
 import UiTabs from '../ui/UiTabs.vue'
+import WheelPicker from '../ui/WheelPicker.vue'
 import { useTimer } from '../../composables/useTimer.js'
 import { playClick } from '../../services/sound.js'
 import { useFullscreenEsc } from './fullscreenEsc.js'
@@ -222,11 +234,39 @@ const modeTabs = [
 .sec-label span { font-weight: 400; font-size: var(--fs-sm); color: var(--text-3); margin-left: 6px; }
 .preset-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .preset-chips .chip { cursor: pointer; }
-.hms-row { display: flex; align-items: center; gap: var(--g2); }
-.hms-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
-.hms-input { text-align: center; padding: 0 var(--g1); font-size: var(--t-title3); font-weight: var(--fw-bold); height: var(--ctl-xl); }
-.hms-item span { font-size: var(--fs-md); color: var(--text-3); flex: none; }
-.set-btn { flex: none; height: var(--ctl-xl); padding: 0 var(--g3); font-size: var(--t-body); margin-left: var(--gh); }
+/* 自定义时间滚轮：三列滚轮 + 冒号分隔，下方通栏「设定并开始」 */
+.wheel-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--g1);
+}
+.wheel-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.wheel-unit {
+  font-size: var(--fs-md);
+  color: var(--text-3);
+}
+.wheel-colon {
+  flex: none;
+  height: calc(40px * 5);
+  display: flex;
+  align-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.set-btn {
+  margin-top: var(--g3);
+  height: var(--ctl-xl);
+  font-size: var(--t-body);
+}
 
 .bg-tip { display: flex; align-items: flex-start; gap: var(--g2); padding: var(--g3); border-radius: var(--r-xl); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--ink-2); }
 .bg-tip .icon-bi { flex: none; margin-top: var(--gh); }
