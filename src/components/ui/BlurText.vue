@@ -16,8 +16,8 @@
 
 <script setup>
 /**
- * Blur Text（移植 React Bits 的 Blur Text，动效改用 motion-v）：
- * 逐字从模糊 + 轻微下移聚焦到位。只用于页面标题，每页一处。
+ * BlurText（沿用名称，瑞士规范禁用模糊）：逐字上浮 + 淡入聚焦到位。
+ * 只用于页面标题，每页一处；间隔 12ms，最多前 8 个字符错峰。
  */
 import { computed } from 'vue'
 import { motion } from 'motion-v'
@@ -52,6 +52,6 @@ const words = computed(() => {
 }
 .bt-char {
   display: inline-block;
-  will-change: transform, filter, opacity;
+  will-change: transform, opacity;
 }
 </style>

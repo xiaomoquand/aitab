@@ -44,28 +44,25 @@ defineEmits(['move', 'hide'])
   align-items: center;
   gap: var(--g2);
   padding: var(--gh);
-  border-radius: var(--r-pill);
-  background: rgba(38, 40, 48, 0.72);
-  backdrop-filter: blur(16px) saturate(1.6);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 20px rgba(20, 24, 40, 0.28);
-  animation: weIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  border-radius: var(--r-xl);
+  background: var(--ink);
+  border: 0;
+  animation: weIn var(--dur-3) var(--ease-out) backwards;
 }
 @keyframes weIn {
-  from { opacity: 0; transform: scale(0.8); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
 }
 .we-btn {
   position: relative;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--r-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+  color: var(--paper);
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart), opacity var(--dur-1) var(--ease-out-quart);
 }
 /* 触控热区：视觉 28px + 间距 8px → 可点区域 36px（≈屏幕 44px），相邻按钮不重叠 */
 .we-btn::after {
@@ -73,8 +70,10 @@ defineEmits(['move', 'hide'])
   position: absolute;
   inset: -4px;
 }
-.we-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
+@media (hover: hover) {
+  .we-btn:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--paper) 18%, var(--ink));
+  }
 }
 .we-btn:active:not(:disabled) {
   transform: scale(var(--press-scale));
@@ -84,10 +83,13 @@ defineEmits(['move', 'hide'])
   cursor: default;
 }
 .we-btn.danger {
-  background: linear-gradient(135deg, #ff453a, #ff6b61);
-  box-shadow: 0 3px 8px rgba(255, 59, 48, 0.4);
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.we-btn.danger:hover {
-  background: linear-gradient(135deg, #ff5b52, #ff7d74);
+@media (hover: hover) {
+  .we-btn.danger:hover:not(:disabled) {
+    background: var(--accent);
+    opacity: 0.86;
+  }
 }
 </style>

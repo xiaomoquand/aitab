@@ -27,7 +27,7 @@
         <span>正在连接本地宏服务…</span>
       </div>
       <div v-else-if="bridgeOk === false" class="ap-bridge-warn">
-        <Icon name="exclamation-triangle" :size="15" color="#ff9f0a" />
+        <Icon name="exclamation-triangle" :size="15" color="var(--orange-text)" />
         <div>
           <b>未检测到本地宏服务</b>
           <span>浏览器不能直接控制外部软件，请在本地电脑通过 <code>npm start</code> 启动本项目后再打开此工具。</span>
@@ -41,7 +41,7 @@
           </select>
         </div>
         <p v-if="selectedWin" class="ap-win-meta">
-          <Icon name="check-circle" :size="13" color="var(--green)" />
+          <Icon name="check-circle" :size="13" color="var(--green-text)" />
           <span>将控制 <b>{{ selectedWin.proc }}</b>：{{ selectedWin.title }}</span>
         </p>
         <p v-else class="ap-win-meta muted">
@@ -126,7 +126,7 @@
           <span class="ap-stage-target" :title="targetLabel">{{ targetLabel }}</span>
         </div>
         <div class="ap-stage-main">
-          <span class="ap-stage-ico"><Icon name="mouse2" :size="26" color="#fff" /></span>
+          <span class="ap-stage-ico"><Icon name="mouse2" :size="26" color="currentColor" /></span>
           <div class="ap-stage-info">
             <b v-if="waitingFocus">目标窗口不在前台 · 已暂停发送</b>
             <b v-else>自动翻页中</b>
@@ -144,7 +144,7 @@
       </template>
       <template v-else>
         <div class="ap-idle-head">
-          <span class="ap-idle-ico"><Icon name="magic" :size="18" color="var(--accent)" /></span>
+          <span class="ap-idle-ico"><Icon name="magic" :size="18" color="var(--ink)" /></span>
           <div>
             <b>外部翻页宏</b>
             <span>不导入、不解析文档，只在外部软件里按节拍滚动</span>
@@ -156,7 +156,7 @@
           <li><span class="ap-g-num">3</span>点击「开始翻页」，程序会切到该窗口自动向下翻页</li>
         </ol>
         <p v-if="error" class="ap-error">
-          <Icon name="exclamation-circle" :size="14" color="#ff453a" />
+          <Icon name="exclamation-circle" :size="14" color="var(--accent-text)" />
           <span>{{ errorText }}</span>
         </p>
       </template>
@@ -548,7 +548,7 @@ watch(
 .ap-bridge-warn {
   display: flex; align-items: flex-start; gap: var(--g2);
   margin-top: var(--g3); padding: var(--g3); border-radius: var(--r-xl);
-  background: rgba(255, 159, 10, 0.1); border: 1px solid rgba(255, 159, 10, 0.26);
+  background: color-mix(in oklch, var(--orange) 14%, var(--paper)); border: 1px solid color-mix(in oklch, var(--orange) 42%, var(--paper));
 }
 .ap-bridge-warn b { display: block; font-size: var(--t-footnote); color: var(--text-1); margin-bottom: var(--gh); }
 .ap-bridge-warn span { display: block; font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); }
@@ -607,8 +607,8 @@ watch(
 .ap-num:focus { border-color: var(--accent); }
 .ap-unit-select {
   height: var(--ctl-md); padding: 0 var(--g2); border-radius: var(--r-md);
-  border: 1px solid var(--line); background: var(--fill-1);
-  color: var(--text-1); font: 600 var(--t-footnote)/1 var(--font-sans); cursor: pointer; outline: none;
+  border: 1px solid var(--rule); background: var(--paper);
+  color: var(--ink); font: 600 var(--t-footnote)/1 var(--font-sans); cursor: pointer; outline: none;
 }
 .ap-unit-text { font-size: var(--t-footnote); font-weight: var(--fw-medium); color: var(--text-2); margin-left: var(--gh); }
 .ap-summary {
@@ -623,27 +623,25 @@ watch(
 .ap-controls .btn { height: var(--ctl-lg); padding: 0 var(--g3); font-size: var(--t-footnote); border-radius: var(--r-pill); }
 .ap-main-btn { flex: 1; min-width: 124px; justify-content: center; }
 .ap-stop-btn {
-  background: color-mix(in srgb, var(--color-text, #141413) 88%, #ff453a);
-  color: #fff;
-  box-shadow: 0 8px 20px rgba(20, 20, 30, 0.22);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
 }
 
 /* 状态舞台 */
 .ap-stage { padding: var(--g4) var(--g4) var(--g3); transition: border-color var(--dur-3) ease, background var(--dur-3) ease; }
 .ap-stage.running {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.24);
-  background: linear-gradient(135deg, #0a84ff 0%, #5e5ce6 55%, #bf5af2 100%);
-  box-shadow: 0 14px 30px rgba(60, 50, 180, 0.26);
+  color: var(--paper);
+  border-color: var(--ink);
+  background: var(--ink);
 }
-.ap-stage.running.waiting { background: linear-gradient(135deg, #f59e0b 0%, #f97316 55%, #ec4899 100%); }
-.ap-stage.running.error { background: linear-gradient(135deg, #64748b 0%, #475569 100%); }
+.ap-stage.running.waiting { background: var(--paper-3); color: var(--ink); border-color: var(--rule-strong); }
+.ap-stage.running.error { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
 
 .ap-stage-top { display: flex; align-items: center; justify-content: space-between; gap: var(--g3); font-size: var(--t-footnote); }
 .ap-live { display: inline-flex; align-items: center; gap: var(--gap-icon); font-weight: var(--fw-semibold); }
 .ap-live-dot {
-  width: 7px; height: 7px; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.26);
+  width: 7px; height: 7px; border-radius: 50%; background: currentColor;
   animation: ap-pulse 1.3s ease-in-out infinite;
 }
 @keyframes ap-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
@@ -653,43 +651,42 @@ watch(
 .ap-stage-ico {
   width: 48px; height: 48px; border-radius: var(--r-2xl); flex: none;
   display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.2);
-  animation: ap-bob 1.6s ease-in-out infinite;
+  background: color-mix(in oklch, currentColor 14%, transparent);
 }
-@keyframes ap-bob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
 .ap-stage-info { min-width: 0; }
 .ap-stage-info b { display: block; font-size: var(--t-title3); line-height: var(--lh-title3); font-weight: var(--fw-semibold); margin-bottom: var(--gh); }
 .ap-stage-info span { display: block; font-size: var(--t-footnote); line-height: var(--lh-footnote); opacity: 0.9; }
 .ap-stage-info em { font-style: normal; font-weight: var(--fw-bold); font-size: var(--t-callout); font-variant-numeric: tabular-nums; }
-.ap-stage-bar { height: 6px; border-radius: var(--r-pill); overflow: hidden; background: rgba(255, 255, 255, 0.24); margin-bottom: var(--g2); }
-.ap-stage-fill { display: block; height: 100%; border-radius: inherit; background: rgba(255, 255, 255, 0.95); transition: width 0.18s linear; }
+.ap-stage-bar { height: 6px; border-radius: var(--r-pill); overflow: hidden; background: color-mix(in oklch, currentColor 22%, transparent); margin-bottom: var(--g2); }
+.ap-stage-fill { display: block; height: 100%; border-radius: inherit; background: currentColor; transition: width var(--dur-2) linear; }
 .ap-stage-tip { display: flex; align-items: flex-start; gap: var(--g1); font-size: var(--t-footnote); line-height: var(--lh-footnote); opacity: 0.84; }
 
 .ap-idle-head { display: flex; align-items: center; gap: var(--g3); margin-bottom: var(--g3); }
 .ap-idle-ico {
   width: 32px; height: 32px; border-radius: var(--r-md); flex: none;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent-soft);
+  background: var(--ink);
+  color: var(--paper);
 }
 .ap-idle-head b { display: block; font-size: var(--t-body); line-height: var(--lh-body); font-weight: var(--fw-semibold); color: var(--text-1); }
 .ap-idle-head span { display: block; font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-3); margin-top: var(--gh); }
 .ap-guide { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--g2); }
 .ap-guide li { display: flex; align-items: flex-start; gap: var(--g2); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); }
 .ap-g-num {
-  width: 18px; height: 18px; border-radius: 50%; flex: none; margin-top: 0;
+  width: 18px; height: 18px; border-radius: var(--r-sm); flex: none; margin-top: 0;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--fill-1); color: var(--text-2); font-size: var(--t-caption); font-weight: var(--fw-bold);
 }
 .ap-error {
   display: flex; align-items: flex-start; gap: var(--gap-icon); margin-top: var(--g3);
-  padding: var(--g2) var(--g3); border-radius: var(--r-xl); background: rgba(255, 69, 58, 0.1);
-  font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--red);
+  padding: var(--g2) var(--g3); border-radius: var(--r-xl); background: var(--accent-soft);
+  font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--accent-text);
 }
 
 @media (max-width: 520px) {
   .ap-set-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ap-live-dot, .ap-stage-ico, .ap-spinner, .spinning { animation: none; }
+  .ap-live-dot, .ap-spinner, .spinning { animation: none; }
 }
 </style>

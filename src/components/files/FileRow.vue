@@ -1,7 +1,7 @@
 <template>
   <div class="file-row card" @click="onRowClick">
     <div class="row-tile" :style="{ background: meta.color }">
-      <Icon :name="meta.icon" :size="20" color="#fff" />
+      <Icon :name="meta.icon" :size="20" color="var(--paper)" />
     </div>
     <div class="row-main">
       <p class="row-name t-body">{{ item.name }}</p>
@@ -105,13 +105,15 @@ function emitAndClose(evt, payload) {
   padding: var(--g3);
   cursor: pointer;
   border-radius: var(--r-xl);
-  transition: box-shadow var(--dur-3) ease, transform var(--dur-2) var(--ease-apple);
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
 }
-.file-row:hover {
-  box-shadow: var(--shadow-hover);
+@media (hover: hover) {
+  .file-row:hover {
+    background: var(--paper-3);
+  }
 }
 .file-row:active {
-  transform: scale(0.99);
+  transform: scale(var(--press-scale));
 }
 .row-tile {
   width: 40px;
@@ -121,7 +123,6 @@ function emitAndClose(evt, payload) {
   align-items: center;
   justify-content: center;
   flex: none;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
 }
 .row-main {
   flex: 1;
@@ -142,7 +143,7 @@ function emitAndClose(evt, payload) {
   text-overflow: ellipsis;
 }
 .star-btn.active {
-  color: var(--orange);
+  color: var(--accent-text);
 }
 /* 两个图标按钮之间留半步，避免热区重叠 */
 .star-btn {

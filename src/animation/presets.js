@@ -1,41 +1,44 @@
 /**
- * motion-v 动效预设（全站唯一出处）
+ * motion-v 动效预设（全站唯一出处）— 瑞士 × iOS 18 扁平
  * ------------------------------------------------------------
- * 与 Apple「Designing Fluid Interfaces」参数一一对应：
- *   bounce 0        ≈ damping 1.0（临界阻尼，默认 UI）
- *   bounce 0.2~0.3  ≈ damping 0.8（带动量的手势 / 弹窗）
- *   duration        ≈ response（秒）
- * 进出场同路径：出场用入场的反向缓动（ease-in），时长更短。
+ * 四档时长 120 / 240 / 400 / 600ms，退场 = 入场 75%（180ms）。
+ * 曲线只用 expo / quart 减速（入场）与 ease-in（退场）。
+ * 禁用回弹与过冲：真实物体停止时是减速不是弹跳，回弹会把注意力引向动画本身。
+ * 只动画化 transform 与 opacity（颜色过渡允许）。
+ *
+ * 说明：导出名 spring.* 为兼容既有调用点保留，实现已改为无回弹的 tween；
+ * 新增代码请优先用 tween.out / tween.in / tween.focus。
  *
  * 注意：应用整体被 .window-stage 的 transform: scale() 缩放，
  * 不要使用 motion 的 `layout` / `layoutId`（按视口像素测量，会放大 1.22 倍），
  * 需要布局动画时用元素自身的 offsetLeft / offsetWidth 计算（见 components/ui/UiTabs.vue）。
  */
 
+const EASE_OUT = [0.16, 1, 0.3, 1]; // expo out · 入场
+const EASE_IN = [0.7, 0, 0.84, 0]; // 退场
+
 export const spring = {
-  /** 默认 UI：无回弹 */
-  smooth: { type: 'spring', bounce: 0, duration: 0.4 },
-  /** 快速响应：开关、指示条 */
-  snappy: { type: 'spring', bounce: 0, duration: 0.3 },
-  /** 带动量：抽屉、甩动落位 */
-  sheet: { type: 'spring', bounce: 0.2, duration: 0.4 },
-  /** 弹窗：Apple Alert 的轻微过冲 */
-  bouncy: { type: 'spring', bounce: 0.25, duration: 0.45 },
+  /** 默认 UI：400ms 减速到位 */
+  smooth: { type: 'tween', duration: 0.4, ease: EASE_OUT },
+  /** 快速响应：开关、指示条 240ms */
+  snappy: { type: 'tween', duration: 0.24, ease: EASE_OUT },
+  /** 抽屉、面板：400ms */
+  sheet: { type: 'tween', duration: 0.4, ease: EASE_OUT },
+  /** 弹窗：400ms，与 smooth 一致（无过冲） */
+  bouncy: { type: 'tween', duration: 0.4, ease: EASE_OUT },
 }
 
 export const tween = {
-  out: { type: 'tween', duration: 0.2, ease: [0.32, 0.72, 0, 1] },
-  in: { type: 'tween', duration: 0.16, ease: [0.4, 0, 1, 1] },
-  /** 模糊聚焦：标题入场 */
-  focus: { type: 'tween', duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+  out: { type: 'tween', duration: 0.24, ease: EASE_OUT },
+  in: { type: 'tween', duration: 0.18, ease: EASE_IN },
+  /** 入场揭示：标题 / 页面切换 */
+  focus: { type: 'tween', duration: 0.4, ease: EASE_OUT },
 }
 
-/** Apple 的动量投射：v(px/s) → 还要滑多远 */
+/** 旧工具函数保留导出（当前没有调用点） */
 export function project(initialVelocity, decelerationRate = 0.998) {
   return (initialVelocity / 1000) * decelerationRate / (1 - decelerationRate)
 }
-
-/** 橡皮筋：越过边界后渐进减速 */
 export function rubberband(overshoot, dimension, constant = 0.55) {
   return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot))
 }
@@ -47,17 +50,17 @@ export const variants = {
     animate: { opacity: 1, transition: tween.out },
     exit: { opacity: 0, transition: tween.in },
   },
-  /** Apple Alert：从 1.1 缩到位，退场缩到 0.94 */
+  /** 弹窗：0.96 放大到位，退场缩到 0.98（无过冲） */
   dialog: {
-    initial: { opacity: 0, scale: 1.1 },
-    animate: { opacity: 1, scale: 1, transition: spring.bouncy },
-    exit: { opacity: 0, scale: 0.94, transition: tween.in },
+    initial: { opacity: 0, scale: 0.96 },
+    animate: { opacity: 1, scale: 1, transition: spring.smooth },
+    exit: { opacity: 0, scale: 0.98, transition: tween.in },
   },
   /** 弹出层：锚定触发边（transform-origin 来自 reka popper） */
   popper: {
-    initial: { opacity: 0, scale: 0.96 },
+    initial: { opacity: 0, scale: 0.97 },
     animate: { opacity: 1, scale: 1, transition: spring.snappy },
-    exit: { opacity: 0, scale: 0.96, transition: tween.in },
+    exit: { opacity: 0, scale: 0.97, transition: tween.in },
   },
   /** 右侧抽屉：进出同一路径 */
   drawer: {
@@ -65,11 +68,11 @@ export const variants = {
     animate: { x: 0, transition: spring.sheet },
     exit: { x: '100%', transition: tween.in },
   },
-  /** 列表项：弹簧入场 / 缩放淡出退场（React Bits Animated List 口径） */
+  /** 列表项：上移淡入 / 淡出 */
   listItem: {
-    initial: { opacity: 0, y: -8, scale: 0.98 },
-    animate: { opacity: 1, y: 0, scale: 1, transition: spring.snappy },
-    exit: { opacity: 0, scale: 0.96, transition: tween.in },
+    initial: { opacity: 0, y: -6 },
+    animate: { opacity: 1, y: 0, transition: spring.snappy },
+    exit: { opacity: 0, transition: tween.in },
   },
   /** 淡入上浮（页面内容入场） */
   rise: {
@@ -84,20 +87,19 @@ export function staggerChildren(step = 0.04) {
 }
 
 /**
- * Blur Text（React Bits）：逐字模糊聚焦入场。
- * 返回可直接绑定到 motion 组件的 variants；custom 传字符下标。
+ * 标题逐字入场（BlurText 组件沿用此名）：
+ * 瑞士规范禁止模糊，改为逐字上浮 + 淡入，间隔 12ms，最多前 8 个字符参与错峰。
  */
 export const blurText = {
   container: {
-    animate: { transition: { staggerChildren: 0.025, delayChildren: 0.04 } },
+    animate: { transition: { staggerChildren: 0.02, delayChildren: 0.02 } },
   },
   char: {
-    initial: { opacity: 0, filter: 'blur(6px)', y: 4 },
+    initial: { opacity: 0, y: 6 },
     animate: (i) => ({
       opacity: 1,
-      filter: 'blur(0px)',
       y: 0,
-      transition: { delay: i * 0.012, ...tween.focus },
+      transition: { delay: Math.min(i, 8) * 0.012, ...tween.out },
     }),
   },
 }

@@ -107,8 +107,8 @@
           @click="enterFolder(folder)"
           @keyup.enter="enterFolder(folder)"
         >
-          <div class="folder-tile" :style="{ background: folderColor(i) + '22', color: folderColor(i) }">
-            <Icon name="folder" :size="24" />
+          <div class="folder-tile">
+            <Icon name="folder" :size="22" />
           </div>
           <div class="folder-info">
             <p class="folder-name t-body">{{ folder.name }}</p>
@@ -174,8 +174,8 @@
             @keyup.enter="openPreview(file)"
           >
             <div class="file-card-top">
-              <div class="file-tile" :style="{ background: getTypeMeta(file).color }">
-                <Icon :name="getTypeMeta(file).icon" :size="24" color="#fff" />
+              <div class="file-tile">
+                <Icon :name="getTypeMeta(file).icon" :size="22" color="var(--paper)" />
               </div>
               <UiIconButton
                 size="sm"
@@ -211,7 +211,7 @@
     <AnimatePresence>
       <motion.div v-if="dragActive" class="drag-overlay" v-bind="variants.overlay">
         <motion.div class="drag-box" v-bind="variants.dialog">
-          <div class="drag-icon"><Icon name="upload" :size="32" color="#fff" /></div>
+          <div class="drag-icon"><Icon name="upload" :size="30" color="var(--on-accent)" /></div>
           <p class="drag-title t-title2">松开鼠标，上传文件到当前文件夹</p>
           <span class="drag-sub t-footnote">{{ currentFolderName }}（保存在本机 IndexedDB）</span>
         </motion.div>
@@ -282,7 +282,7 @@
           :aria-selected="moveTargetId === opt.id"
           @click="moveTargetId = opt.id"
         >
-          <Icon name="folder" :size="16" :color="opt.id === 'root' ? 'var(--accent)' : '#ff9f0a'" />
+          <Icon name="folder" :size="16" :color="opt.id === 'root' ? 'var(--accent)' : 'var(--ink-2)'" />
           <span class="move-path truncate" :title="opt.label">{{ opt.label }}</span>
           <span v-if="moveTarget && opt.id === moveTarget.parentId" class="move-tag t-footnote">当前</span>
           <Icon v-else-if="moveTargetId === opt.id" name="check" :size="15" color="var(--accent)" />
@@ -374,7 +374,6 @@ const categories = [
   { value: 'starred', label: '收藏' },
 ]
 const DOC_TYPES = ['doc', 'pdf', 'sheet', 'text', 'ppt']
-const FOLDER_COLORS = ['#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2']
 const VIEW_KEY = 'aitab-files-view-mode'
 
 function readViewMode() {
@@ -502,9 +501,6 @@ function extOf(name = '') {
   return idx > 0 ? name.slice(idx + 1) : ''
 }
 
-function folderColor(i) {
-  return FOLDER_COLORS[i % FOLDER_COLORS.length]
-}
 
 function setViewMode(mode) {
   viewMode.value = mode
@@ -920,6 +916,52 @@ onUnmounted(() => {
 .files-toolbar {
   flex: none;
 }
+/* 组件库 #21 展开工具条：扁平化覆写——纸面 + 发丝线，搜索钮信号红方块，去掉投影与回弹 */
+.files-toolbar :deep(.td-bar) {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  border-radius: var(--r-xl);
+  transition: width var(--dur-3) var(--ease-out);
+}
+.files-toolbar :deep(.td-tools) {
+  transition: opacity var(--dur-1) var(--ease-out-quart), transform var(--dur-3) var(--ease-out);
+}
+.files-toolbar :deep(.td-find) {
+  transition: opacity var(--dur-1) var(--ease-out-quart), transform var(--dur-3) var(--ease-out), visibility 0s var(--dur-3);
+}
+.files-toolbar :deep(.td-b) {
+  border-radius: var(--r-lg);
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
+}
+.files-toolbar :deep(.td-b:active) {
+  transform: scale(var(--press-scale));
+}
+.files-toolbar :deep(.td-search) {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .files-toolbar :deep(.td-search:hover) {
+    background: var(--accent);
+    opacity: 0.88;
+  }
+}
+.files-toolbar :deep(.td-dot) {
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.files-toolbar :deep(.td-chip) {
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  border-radius: var(--r-pill);
+}
+.files-toolbar :deep(.td-chip:hover) {
+  color: var(--accent-text);
+}
+.files-toolbar :deep(.td-clear) {
+  transition: opacity var(--dur-1) var(--ease-out-quart), transform var(--dur-2) var(--ease-out);
+}
 
 /* ---------- 分类页签 + 视图切换（同一行，高度都是控件 lg 档） ---------- */
 .toolbar {
@@ -953,8 +995,8 @@ onUnmounted(() => {
   width: calc(50% - var(--gh));
   height: calc(100% - var(--gh) * 2);
   border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(20, 30, 50, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 .seg-btn {
   position: relative;
@@ -992,8 +1034,10 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.crumb:hover {
-  background: var(--fill-1);
+@media (hover: hover) {
+  .crumb:hover {
+    background: var(--fill-2);
+  }
 }
 .crumb.current {
   color: var(--text-1);
@@ -1017,12 +1061,24 @@ onUnmounted(() => {
   cursor: pointer;
   text-align: left;
   outline: none;
-  transition: box-shadow var(--dur-3) ease;
+  transition: background var(--dur-1) var(--ease-out-quart);
+}
+@media (hover: hover) {
+  .folder-card:hover,
+  .file-card:hover {
+    background: var(--paper-3);
+  }
+}
+.folder-card:active,
+.file-card:active {
+  transform: scale(var(--press-scale));
 }
 .folder-tile {
   width: 40px;
   height: 40px;
   border-radius: var(--r-xl);
+  background: var(--ink);
+  color: var(--paper);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1047,10 +1103,12 @@ onUnmounted(() => {
 /* ---------- 文件 ---------- */
 .section-label {
   margin: var(--g4) var(--g3) var(--g2);
-  font-size: var(--t-footnote);
-  line-height: var(--lh-footnote);
-  font-weight: var(--fw-semibold);
-  color: var(--text-3);
+  font-size: var(--t-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 .file-grid {
   display: grid;
@@ -1065,6 +1123,7 @@ onUnmounted(() => {
   gap: var(--g2);
   cursor: pointer;
   outline: none;
+  transition: background var(--dur-1) var(--ease-out-quart);
 }
 .file-card-top {
   display: flex;
@@ -1075,16 +1134,17 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   border-radius: var(--r-xl);
+  background: var(--ink);
+  color: var(--paper);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
 }
 .grid-star {
   margin: calc(var(--g2) * -1) calc(var(--g2) * -1) 0 0;
 }
 .grid-star.active {
-  color: var(--orange);
+  color: var(--accent-text);
 }
 .file-name {
   font-weight: var(--fw-semibold);
@@ -1145,9 +1205,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   z-index: var(--z-overlay);
-  background: var(--accent-soft);
-  backdrop-filter: blur(10px) saturate(1.4);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  background: color-mix(in oklch, var(--accent) 10%, var(--paper));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1157,9 +1215,8 @@ onUnmounted(() => {
   width: 80%;
   padding: var(--g6) var(--g5);
   border-radius: var(--r-4xl);
-  background: var(--float-bg);
+  background: var(--paper);
   border: 2px dashed var(--accent);
-  box-shadow: var(--shadow-pop);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1170,11 +1227,11 @@ onUnmounted(() => {
   width: 64px;
   height: 64px;
   border-radius: var(--r-2xl);
-  background: linear-gradient(135deg, var(--accent), var(--teal));
+  background: var(--accent);
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 24px rgba(10, 132, 255, 0.32);
 }
 .drag-title {
   font-weight: var(--fw-bold);
@@ -1215,8 +1272,10 @@ onUnmounted(() => {
   color: var(--text-1);
   transition: background var(--dur-2) ease;
 }
-.move-opt:hover {
-  background: var(--fill-1);
+@media (hover: hover) {
+  .move-opt:hover {
+    background: var(--fill-1);
+  }
 }
 .move-opt.on {
   background: var(--surface);
@@ -1274,6 +1333,31 @@ onUnmounted(() => {
 }
 .files-fab :deep(.c-app-fab .fb-main) {
   pointer-events: auto;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  transition: transform var(--dur-1) var(--ease-out-quart), background var(--dur-1) var(--ease-out-quart);
+}
+.files-fab :deep(.c-app-fab .fb-main:active) {
+  transform: scale(var(--press-scale));
+}
+.files-fab :deep(.c-app-fab .fb-lb) {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  border-radius: var(--r-md);
+}
+.files-fab :deep(.c-app-fab .fb-ci) {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+  border-radius: var(--r-xl);
+}
+.files-fab :deep(.c-app-fab .fb-item) {
+  transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-1) var(--ease-out-quart);
+}
+.files-fab :deep(.c-app-fab.is-open .fb-item) {
+  transform: none;
 }
 .files-fab :deep(.c-app-fab.is-open .fb-dial) {
   pointer-events: auto;

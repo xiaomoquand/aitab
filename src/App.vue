@@ -142,11 +142,11 @@ import { variants, spring, tween } from './animation/presets.js'
 const { toast } = useToast()
 const { settings, isAiConfigured } = useSettings()
 
-/* 页面切换：旧内容模糊淡出 → 新内容聚焦淡入（同一路径，反向缓动） */
+/* 页面切换：旧内容淡出 → 新内容上浮淡入（只动 opacity / transform，不做模糊） */
 const viewVariants = {
-  initial: { opacity: 0, filter: 'blur(12px)', scale: 0.99 },
-  animate: { opacity: 1, filter: 'blur(0px)', scale: 1, transition: { ...tween.focus, duration: 0.3 } },
-  exit: { opacity: 0, filter: 'blur(10px)', scale: 0.99, transition: tween.in },
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0, transition: tween.out },
+  exit: { opacity: 0, y: -4, transition: tween.in },
 }
 
 /* 开发核对入口：?motion=1 打开动效组件库页面 */
@@ -212,7 +212,11 @@ const toastOptions = computed(() => ({
   style: {
     fontFamily: 'var(--font-sans)',
     fontSize: `${13 * fitScale.value * uiScale.value}px`,
-    borderRadius: `${999 * fitScale.value * uiScale.value}px`,
+    borderRadius: `${10 * fitScale.value * uiScale.value}px`,
+    background: 'var(--ink)',
+    color: 'var(--paper)',
+    border: 'none',
+    boxShadow: 'none',
   },
 }))
 
@@ -412,30 +416,46 @@ function doClose() {
 }
 .ui-iconbtn.close:hover {
   background: var(--red);
-  color: #fff;
+  color: var(--on-accent);
 }
 
-/* Apple Alert 内部：图标徽章 + 标题 + 说明 */
+/* Alert 内部：图标徽章 + 标题 + 说明（扁平纯色，无渐变无阴影无循环动画） */
 .ta-badge {
   display: inline-grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  color: #fff;
-  background: linear-gradient(135deg, #ff9f0a, #ff3b30);
-  box-shadow: 0 8px 20px rgba(255, 100, 60, 0.35);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-xl);
+  color: var(--on-accent);
+  background: var(--accent);
   margin-bottom: var(--g3);
-  animation: breathe 1.6s ease-in-out infinite;
+}
+.ta-badge.urgent {
+  background: var(--accent);
 }
 .ta-title {
   display: block;
   font-size: var(--t-title2);
   line-height: var(--lh-title2);
   font-weight: var(--fw-bold);
-  color: var(--red);
+  color: var(--ink);
 }
 .ta-desc {
   margin: 0;
+}
+
+/* Toaster 关闭钮：sonner 默认是白底圆形，改为纸面方块 + 墨色叉 + 发丝线，与墨色提示条成一套 */
+:global([data-sonner-toast] [data-close-button]) {
+  color: var(--ink) !important;
+  background: var(--paper) !important;
+  border: 1px solid var(--rule-strong) !important;
+  border-radius: var(--r-sm) !important;
+  box-shadow: none !important;
+}
+@media (hover: hover) {
+  :global([data-sonner-toast] [data-close-button]:hover) {
+    background: var(--paper-3) !important;
+    border-color: var(--ink) !important;
+  }
 }
 </style>

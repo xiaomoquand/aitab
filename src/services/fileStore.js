@@ -10,17 +10,19 @@ const DB_VERSION = 1
 const STORE_NAME = 'items'
 const SEED_KEY = 'aitab-files-seeded-v1'
 
+/* 瑞士风格：类型不靠颜色区分（单一信号色只留给主操作），统一墨色底 + 纸色图标 */
+const INK_TILE = 'var(--ink)'
 export const FILE_TYPE_META = {
-  folder: { icon: 'folder', color: '#0a84ff', label: '文件夹' },
-  doc: { icon: 'file-doc', color: '#0a84ff', label: '文档' },
-  pdf: { icon: 'file-doc', color: '#ff3b30', label: 'PDF' },
-  sheet: { icon: 'file-doc', color: '#30d158', label: '表格' },
-  image: { icon: 'file-image', color: '#ff375f', label: '图片' },
-  video: { icon: 'file-video', color: '#bf5af2', label: '视频' },
-  audio: { icon: 'file-audio', color: '#ff9f0a', label: '音频' },
-  zip: { icon: 'file-zip', color: '#8e8e93', label: '压缩包' },
-  text: { icon: 'file-doc', color: '#5856d6', label: '文本' },
-  ppt: { icon: 'file-doc', color: '#ff6b1a', label: '演示文稿' },
+  folder: { icon: 'folder', color: INK_TILE, label: '文件夹' },
+  doc: { icon: 'file-doc', color: INK_TILE, label: '文档' },
+  pdf: { icon: 'file-doc', color: INK_TILE, label: 'PDF' },
+  sheet: { icon: 'file-doc', color: INK_TILE, label: '表格' },
+  image: { icon: 'file-image', color: INK_TILE, label: '图片' },
+  video: { icon: 'file-video', color: INK_TILE, label: '视频' },
+  audio: { icon: 'file-audio', color: INK_TILE, label: '音频' },
+  zip: { icon: 'file-zip', color: INK_TILE, label: '压缩包' },
+  text: { icon: 'file-doc', color: INK_TILE, label: '文本' },
+  ppt: { icon: 'file-doc', color: INK_TILE, label: '演示文稿' },
 }
 
 export function getTypeMeta(itemOrType) {

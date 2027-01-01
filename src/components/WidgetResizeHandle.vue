@@ -41,13 +41,14 @@ defineEmits(['resize-start'])
   margin: 0 5px 5px 0;
   border-right: 2.5px solid currentColor;
   border-bottom: 2.5px solid currentColor;
-  border-bottom-right-radius: 14px;
-  opacity: 0.85;
-  transition: transform var(--dur-2) var(--ease-apple), opacity var(--dur-2) var(--ease-apple);
+  border-bottom-right-radius: var(--r-xl);
+  opacity: 0.7;
+  transition: opacity var(--dur-1) var(--ease-out-quart);
 }
-.w-resize:hover::before {
-  transform: scale(1.12);
-  opacity: 1;
+@media (hover: hover) {
+  .w-resize:hover::before {
+    opacity: 1;
+  }
 }
 .w-resize:active::before {
   transform: scale(var(--press-scale));
@@ -57,15 +58,12 @@ defineEmits(['resize-start'])
   left: 12px;
   bottom: 10px;
   z-index: 7;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: #fff;
-  background: rgba(38, 40, 48, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: var(--gh) var(--g2);
+  border-radius: var(--r-sm);
+  font-size: var(--t-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--paper);
+  background: var(--ink);
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }

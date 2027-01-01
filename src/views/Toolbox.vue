@@ -40,16 +40,16 @@
           :key="activeCat + ':' + t.id"
           type="button"
           class="tool-card card"
-          :initial="{ opacity: 0, y: 8, scale: 0.98 }"
-          :animate="{ opacity: 1, y: 0, scale: 1, transition: { ...spring.snappy, delay: i * 0.03 } }"
-          :while-press="{ scale: 0.98 }"
+          :initial="{ opacity: 0, y: 8 }"
+          :animate="{ opacity: 1, y: 0, transition: { ...spring.snappy, delay: i * 0.03 } }"
+          :while-press="{ scale: 0.97 }"
           @click="openSheet(t)"
         >
           <div class="tool-top">
-            <div class="tool-icon" :style="{ background: `linear-gradient(135deg, ${t.gradient[0]}, ${t.gradient[1]})` }">
-              <Icon :name="t.icon" :size="24" color="#fff" />
+            <div class="tool-icon">
+              <Icon :name="t.icon" :size="24" />
             </div>
-            <span v-if="t.tag" class="tool-tag" :style="{ color: t.gradient[0] }">{{ t.tag }}</span>
+            <span v-if="t.tag" class="tool-tag">{{ t.tag }}</span>
           </div>
           <div class="tool-info">
             <p class="tool-name">{{ t.name }}</p>
@@ -81,8 +81,8 @@
             返回
           </UiButton>
           <h2 class="sheet-title">
-            <span class="sheet-icon" :style="{ background: `linear-gradient(135deg, ${activeTool.gradient[0]}, ${activeTool.gradient[1]})` }">
-              <Icon :name="activeTool.icon" :size="17" color="#fff" />
+            <span class="sheet-icon">
+              <Icon :name="activeTool.icon" :size="17" />
             </span>
             {{ activeTool.name }}
           </h2>
@@ -249,24 +249,89 @@ onBeforeUnmount(() => {
 }
 .toolbox-root .toolbox-list {
   z-index: 1;
-  transition: opacity 0.34s ease 0.1s, filter 0.34s ease 0.1s, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+  transition: opacity var(--dur-3) var(--ease-out) 0.1s, transform var(--dur-5) var(--ease-out) 0.1s;
 }
 .toolbox-root .toolbox-list.is-blurred {
   opacity: 0;
-  filter: blur(18px);
-  transform: scale(0.985);
+  transform: translateY(-8px);
   pointer-events: none;
-  transition: opacity 0.2s ease, filter 0.2s ease, transform 0.22s ease;
+  transition: opacity var(--dur-2) var(--ease-in), transform var(--dur-2) var(--ease-in);
 }
 .tools-search {
   display: block;
   margin-bottom: var(--g3);
+}
+/* 组件库 #6 伸缩搜索框：改扁平——纸面底 + 发丝线，聚焦 2px 信号红内描边，不缩放 */
+.tools-search :deep(.c-search-expand) {
+  --se-sh: inset 0 0 0 1px var(--rule);
+}
+.tools-search :deep(.se-bg) {
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  border-radius: var(--r-2xl);
+  transition: width var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out), box-shadow var(--dur-1) var(--ease-out-quart);
+}
+@media (hover: hover) {
+  .tools-search :deep(.c-search-expand:hover .se-bg) {
+    transform: translateX(-50%);
+    box-shadow: inset 0 0 0 1px var(--rule-strong);
+  }
+}
+.tools-search :deep(.c-search-expand:active .se-bg),
+.tools-search :deep(.c-search-expand.is-press .se-bg) {
+  transform: translateX(-50%);
+}
+.tools-search :deep(.c-search-expand:focus-within .se-bg),
+.tools-search :deep(.c-search-expand.is-open .se-bg) {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  transform: translateX(-50%) !important;
+  transition: width var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out), box-shadow var(--dur-1) var(--ease-out-quart);
+}
+.tools-search :deep(.se-ico) {
+  color: var(--ink-2);
+}
+.tools-search :deep(.c-search-expand:focus-within .se-ico),
+.tools-search :deep(.c-search-expand.is-open .se-ico),
+.tools-search :deep(.c-search-expand:has(.se-in:not(:placeholder-shown)) .se-ico) {
+  color: var(--ink);
+  transition: transform var(--dur-4) var(--ease-out), color var(--dur-1) var(--ease-out-quart);
 }
 .tools-radial {
   position: absolute;
   right: var(--g3);
   bottom: var(--g3);
   z-index: var(--z-dock-fab);
+}
+/* 组件库 #24 扇形菜单：主钮与子项改扁平方块，去掉阴影与过冲缓动 */
+.tools-radial :deep(.c-um-radial) {
+  --rd-sp: var(--ease-out);
+}
+.tools-radial :deep(.rd-main) {
+  border-radius: var(--r-2xl);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  transition: transform var(--dur-1) var(--ease-out-quart), background var(--dur-1) var(--ease-out-quart);
+}
+.tools-radial :deep(.rd-main:active) {
+  scale: var(--press-scale);
+}
+.tools-radial :deep(.rd-items button) {
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  box-shadow: none;
+  transition: transform var(--dur-3) var(--ease-out) calc((3 - var(--n)) * 30ms), opacity var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out-quart), border-color var(--dur-1) var(--ease-out-quart);
+}
+.tools-radial :deep(.rd-items button:hover) {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--paper);
+}
+.tools-radial :deep(.rd-items button:active) {
+  transform: translate(var(--dx), var(--dy)) scale(0.97);
 }
 .cat-row {
   display: flex;
@@ -300,10 +365,12 @@ onBeforeUnmount(() => {
   gap: var(--g3);
   min-height: 140px;
   cursor: pointer;
-  transition: box-shadow var(--dur-3) ease;
+  transition: background var(--dur-1) var(--ease-out-quart);
 }
-.tool-card:hover {
-  box-shadow: var(--shadow-hover);
+@media (hover: hover) {
+  .tool-card:hover {
+    background: var(--paper-3);
+  }
 }
 .tool-top {
   display: flex;
@@ -313,19 +380,21 @@ onBeforeUnmount(() => {
 .tool-icon {
   width: 48px;
   height: 48px;
-  border-radius: var(--r-2xl);
+  border-radius: var(--r-xl);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+  background: var(--ink);
+  color: var(--paper);
 }
 .tool-tag {
   font-size: var(--t-caption);
   line-height: var(--lh-caption);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-semibold);
   padding: var(--gh) var(--g2);
-  border-radius: var(--r-pill);
-  background: var(--fill-1);
+  border-radius: var(--r-sm);
+  background: var(--paper-3);
+  color: var(--ink-2);
 }
 .tool-info {
   display: flex;
@@ -341,7 +410,7 @@ onBeforeUnmount(() => {
 .tool-desc {
   font-size: var(--t-footnote);
   line-height: var(--lh-footnote);
-  color: var(--text-3);
+  color: var(--ink-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -391,11 +460,12 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+  background: var(--ink);
+  color: var(--paper);
   flex: none;
 }
 .sheet-cat {
-  color: var(--text-3);
+  color: var(--ink-2);
   flex: none;
 }
 .tool-body {
@@ -403,9 +473,9 @@ onBeforeUnmount(() => {
   padding-bottom: var(--g1);
 }
 
-/* 列表模糊消失约 0.2s 后组件页淡入；返回时组件页先模糊淡出，列表随后恢复清晰 */
-.tool-fade-enter-active { transition: opacity 0.36s ease 0.16s, filter 0.36s ease 0.16s; will-change: opacity, filter; }
-.tool-fade-leave-active { transition: opacity 0.18s ease, filter 0.18s ease; will-change: opacity, filter; }
-.tool-fade-enter-from { opacity: 0; filter: blur(14px); }
-.tool-fade-leave-to { opacity: 0; filter: blur(12px); }
+/* 列表淡出约 0.2s 后组件页淡入（只动 opacity / transform，不做模糊） */
+.tool-fade-enter-active { transition: opacity var(--dur-5) var(--ease-out) 0.16s, transform var(--dur-5) var(--ease-out) 0.16s; }
+.tool-fade-leave-active { transition: opacity var(--dur-2) var(--ease-in), transform var(--dur-2) var(--ease-in); }
+.tool-fade-enter-from { opacity: 0; transform: translateY(8px); }
+.tool-fade-leave-to { opacity: 0; transform: translateY(-4px); }
 </style>

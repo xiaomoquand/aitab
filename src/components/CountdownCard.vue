@@ -115,6 +115,11 @@ const footText = computed(() => {
 </script>
 
 <style scoped>
+/* ============================================================
+   日期倒计时卡片 — 瑞士海报式扁平：墨色卡 + 纸面日期牌
+   纯色、发丝线、等宽数字；无渐变 / 无阴影 / 无模糊 / 无装饰层。
+   模式只换配色：future 墨色 · today 信号红 · past 纸灰 · unset 虚线纸面。
+   ============================================================ */
 .cd-card {
   /* 尺寸变量：默认按 6 列 × 1 行（首页整行小组件）；4 / 3 / 2 列在下方按属性收缩 */
   --cd-num: 90px;
@@ -132,87 +137,76 @@ const footText = computed(() => {
   --cd-plate-m: var(--fs-xs);
   --cd-plate-wk: var(--fs-sm);
 
+  /* 配色：future = 墨色卡反白（两种主题下都固定为墨底纸字，深色下靠发丝线勾边） */
+  --cd-bg: var(--n-15);
+  --cd-fg: var(--n-98);
+  --cd-fg-2: var(--n-72);
+  --cd-fg-3: var(--n-58);
+  --cd-surface: var(--n-24);
+  --cd-line: var(--n-30);
+  --cd-ico-bg: var(--accent);
+  --cd-ico-fg: var(--on-accent);
+  --cd-border: var(--n-15);
+
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 0;
   padding: var(--cd-pad);
-  border-radius: 26px;
+  border-radius: var(--r-3xl);
   overflow: hidden;
-  color: #fff;
+  color: var(--cd-fg);
   font-family: var(--font-sans);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 16px 36px rgba(8, 30, 90, 0.26);
+  background: var(--cd-bg);
+  border: 1px solid var(--cd-border);
+  transition: background var(--dur-3) var(--ease-out);
+}
 
-  /* 默认（future）：深海蓝玻璃 */
-  --cd-a: rgba(125, 211, 255, 0.56);
-  --cd-b: rgba(29, 78, 216, 0.55);
-  --cd-base: linear-gradient(135deg, #0b1b3f 0%, #123a86 48%, #1d63d8 100%);
-  background:
-    radial-gradient(110% 150% at 100% -8%, var(--cd-a) 0%, rgba(255, 255, 255, 0) 56%),
-    radial-gradient(90% 130% at -8% 108%, var(--cd-b) 0%, rgba(255, 255, 255, 0) 58%),
-    var(--cd-base);
-  transition:
-    transform var(--dur-3) var(--ease-apple),
-    box-shadow var(--dur-3) var(--ease-apple);
+/* 深色主题：墨色卡与纸面同明度，用 n-30 发丝线勾出边界（今日 / 过去 / 未设置模式有自己的描边，写在后面覆盖） */
+[data-theme='dark'] .cd-card {
+  --cd-border: var(--n-30);
 }
 
 /* ---------- 模式配色 ---------- */
 .cd-card.mode-today {
-  --cd-a: rgba(255, 214, 130, 0.55);
-  --cd-b: rgba(244, 114, 182, 0.45);
-  --cd-base: linear-gradient(135deg, #5c1a0b 0%, #b3320c 48%, #f97316 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 16px 36px rgba(120, 40, 8, 0.26);
+  --cd-bg: var(--accent);
+  --cd-fg: var(--on-accent);
+  --cd-fg-2: color-mix(in oklch, var(--on-accent) 86%, var(--accent));
+  --cd-fg-3: color-mix(in oklch, var(--on-accent) 72%, var(--accent));
+  --cd-surface: color-mix(in oklch, var(--on-accent) 18%, var(--accent));
+  --cd-line: color-mix(in oklch, var(--on-accent) 34%, var(--accent));
+  --cd-ico-bg: var(--on-accent);
+  --cd-ico-fg: var(--accent);
+  --cd-border: var(--accent);
 }
 .cd-card.mode-past {
-  --cd-a: rgba(148, 163, 184, 0.36);
-  --cd-b: rgba(51, 65, 85, 0.5);
-  --cd-base: linear-gradient(135deg, #141b29 0%, #273349 55%, #3a4a66 100%);
+  --cd-bg: var(--paper-3);
+  --cd-fg: var(--ink);
+  --cd-fg-2: var(--ink-2);
+  --cd-fg-3: var(--ink-3);
+  --cd-surface: var(--paper);
+  --cd-line: var(--rule);
+  --cd-ico-bg: var(--paper);
+  --cd-ico-fg: var(--ink);
+  --cd-border: var(--rule);
 }
 .cd-card.mode-unset {
-  --cd-a: rgba(147, 197, 253, 0.34);
-  --cd-b: rgba(59, 130, 246, 0.34);
-  --cd-base: linear-gradient(135deg, #172033 0%, #28395a 55%, #3c5384 100%);
+  --cd-bg: var(--paper-2);
+  --cd-fg: var(--ink);
+  --cd-fg-2: var(--ink-2);
+  --cd-fg-3: var(--ink-3);
+  --cd-surface: var(--paper);
+  --cd-line: var(--rule);
+  --cd-ico-bg: var(--paper);
+  --cd-ico-fg: var(--ink-2);
+  --cd-border: var(--rule);
 }
 
-/* ---------- 装饰层 ---------- */
+/* 装饰层：瑞士规范零装饰，不渲染 */
 .cd-deco {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.cd-orb {
-  position: absolute;
-  right: -58px;
-  top: -96px;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 68%);
-}
-.cd-ripple {
-  position: absolute;
-  right: -86px;
-  top: -132px;
-  width: 380px;
-  height: 380px;
-  border-radius: 50%;
-  background: repeating-radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.1) 0 1px,
-    rgba(255, 255, 255, 0) 1px 36px
-  );
-  -webkit-mask-image: radial-gradient(circle, transparent 0 22px, #000 64px 180px, transparent 250px);
-  mask-image: radial-gradient(circle, transparent 0 22px, #000 64px 180px, transparent 250px);
-  opacity: 0.85;
+  display: none;
 }
 
 /* ---------- 顶栏 ---------- */
@@ -223,7 +217,7 @@ const footText = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--g2);
 }
 .cd-event {
   display: inline-flex;
@@ -234,33 +228,30 @@ const footText = computed(() => {
 .cd-ico {
   width: var(--cd-ico);
   height: var(--cd-ico);
-  border-radius: 9px;
+  border-radius: var(--r-md);
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.27), rgba(255, 255, 255, 0.11));
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 4px 10px rgba(0, 0, 0, 0.12);
+  color: var(--cd-ico-fg);
+  background: var(--cd-ico-bg);
 }
 .cd-name {
   font-size: var(--cd-name);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   letter-spacing: 0.01em;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--cd-fg);
 }
 .cd-date {
   display: none;
   flex: none;
   font-size: var(--fs-md);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--cd-fg-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -275,9 +266,9 @@ const footText = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--g4);
   min-height: 0;
-  padding: 6px 0 4px;
+  padding: var(--g1) 0;
 }
 .cd-hero {
   display: flex;
@@ -290,7 +281,7 @@ const footText = computed(() => {
   font-weight: 600;
   letter-spacing: var(--cd-cap-ls);
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--cd-fg-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -298,7 +289,7 @@ const footText = computed(() => {
 .cd-val {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--g2);
   min-width: 0;
 }
 .cd-num {
@@ -307,34 +298,28 @@ const footText = computed(() => {
   line-height: 0.88;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffffff 18%, rgba(255, 255, 255, 0.82) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  filter: drop-shadow(0 2px 6px rgba(4, 18, 54, 0.22));
+  color: var(--cd-fg);
 }
 .cd-unit {
   font-size: var(--cd-unit);
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--cd-fg-2);
   transform: translateY(var(--cd-unit-lift));
 }
 .cd-weeks {
   display: none;
   align-self: flex-start;
-  margin-top: 10px;
-  padding: 4px 11px;
-  border-radius: 999px;
+  margin-top: var(--g2);
+  padding: var(--g1) var(--g3);
+  border-radius: var(--r-pill);
   font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: var(--cd-fg);
+  background: var(--cd-surface);
+  border: 1px solid var(--cd-line);
   white-space: nowrap;
 }
 .cd-card[data-rows='2'] .cd-weeks,
@@ -344,11 +329,11 @@ const footText = computed(() => {
 }
 .cd-sub {
   display: none;
-  margin-top: 6px;
+  margin-top: var(--g1);
   font-size: var(--fs-sm);
   font-weight: 500;
   letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--cd-fg-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -359,22 +344,17 @@ const footText = computed(() => {
   font-weight: 800;
   line-height: 0.98;
   letter-spacing: -0.01em;
-  background: linear-gradient(180deg, #ffffff 18%, rgba(255, 255, 255, 0.78) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  filter: drop-shadow(0 2px 6px rgba(40, 15, 0, 0.24));
+  color: var(--cd-fg);
 }
 .cd-unset {
   font-size: var(--cd-unset);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.96);
+  color: var(--cd-fg);
 }
 
-/* 目标日期牌：类似撕页日历的玻璃小牌，承载 年/月、日、星期 */
+/* 目标日期牌：纸面日期块（年/月、日、星期），发丝线描边 */
 .cd-plate {
   flex: none;
   display: flex;
@@ -382,22 +362,17 @@ const footText = computed(() => {
   align-items: center;
   justify-content: center;
   width: var(--cd-plate-w);
-  padding: 10px 6px 8px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.23) 0%, rgba(255, 255, 255, 0.08) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    0 12px 24px rgba(0, 0, 0, 0.16);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+  padding: var(--g2) var(--g1);
+  border-radius: var(--r-2xl);
+  background: var(--cd-surface);
+  border: 1px solid var(--cd-line);
 }
 .cd-plate-m {
   font-size: var(--cd-plate-m);
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--cd-fg-2);
   white-space: nowrap;
 }
 .cd-plate-d {
@@ -406,13 +381,14 @@ const footText = computed(() => {
   line-height: 1.04;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  color: var(--cd-fg);
   margin: var(--gh) 0;
 }
 .cd-plate-w {
   font-size: var(--cd-plate-wk);
   font-weight: 600;
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--cd-fg-2);
 }
 
 /* ---------- 底栏 ---------- */
@@ -423,11 +399,11 @@ const footText = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--g2);
 }
 .cd-foot-text {
   font-size: var(--fs-md);
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--cd-fg-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -435,27 +411,24 @@ const footText = computed(() => {
 .cd-go {
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--r-pill);
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.94);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  transition:
-    transform var(--dur-3) var(--ease-apple),
-    background var(--dur-2) var(--ease-apple);
+  color: var(--cd-fg);
+  background: var(--cd-surface);
+  border: 1px solid var(--cd-line);
+  transition: transform var(--dur-2) var(--ease-out), background var(--dur-2) var(--ease-out);
 }
-.cd-card:hover .cd-go {
-  transform: translateX(2px);
-  background: rgba(255, 255, 255, 0.26);
+@media (hover: hover) {
+  .cd-card:hover .cd-go {
+    transform: translateX(2px);
+  }
 }
 
 /* ============================================================
    尺寸适配：6 列网格下的 2 / 3 / 4 / 6 列 × 1 / 2 / 3 行
-   列宽（设计稿）：2 列 171 · 3 列 263 · 4 列 356 · 6 列 540
-   数字宽度按最多 3 位数预留（.len-3 时再降一档）
    ============================================================ */
 
 /* ---- 行高放大：2 行（6 列整行基准） ---- */
@@ -465,7 +438,7 @@ const footText = computed(() => {
   --cd-unit-lift: -5px;
   --cd-today: 104px;
   --cd-unset: 34px;
-  --cd-pad: 22px 26px 20px;
+  --cd-pad: 20px 24px 20px;
   --cd-cap: var(--fs-xl);
   --cd-plate-w: 138px;
   --cd-plate-d: 64px;
@@ -473,11 +446,11 @@ const footText = computed(() => {
   --cd-plate-wk: var(--fs-md);
 }
 .cd-card[data-rows='2'] .cd-body {
-  padding: 14px 0 12px;
+  padding: var(--g3) 0;
 }
 .cd-card[data-rows='2'] .cd-plate {
-  padding: 16px 6px 14px;
-  border-radius: 24px;
+  padding: var(--g4) var(--g1);
+  border-radius: var(--r-3xl);
 }
 /* ---- 行高放大：3 行（6 列整行基准） ---- */
 .cd-card[data-rows='3'] {
@@ -486,7 +459,7 @@ const footText = computed(() => {
   --cd-unit-lift: -7px;
   --cd-today: 144px;
   --cd-unset: 40px;
-  --cd-pad: 26px 30px 22px;
+  --cd-pad: 24px 32px 24px;
   --cd-cap: var(--fs-2xl);
   --cd-name: var(--fs-3xl);
   --cd-plate-w: 184px;
@@ -495,14 +468,11 @@ const footText = computed(() => {
   --cd-plate-wk: var(--fs-lg);
 }
 .cd-card[data-rows='3'] .cd-body {
-  padding: 18px 0 16px;
+  padding: var(--g4) 0;
 }
 .cd-card[data-rows='3'] .cd-plate {
-  padding: 22px 8px 18px;
-  border-radius: 28px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    0 18px 36px rgba(0, 0, 0, 0.18);
+  padding: var(--g5) var(--g2);
+  border-radius: var(--r-4xl);
 }
 /* 3 位数：整行 3 行高时数字降一档，避免顶到日期牌 */
 .cd-card[data-rows='3'].len-3 {
@@ -517,7 +487,7 @@ const footText = computed(() => {
   --cd-unset: 22px;
   --cd-name: var(--fs-xl);
   --cd-ico: 26px;
-  --cd-pad: 16px 18px 14px;
+  --cd-pad: 16px 16px 16px;
   --cd-plate-w: 86px;
   --cd-plate-d: 38px;
 }
@@ -527,7 +497,7 @@ const footText = computed(() => {
   --cd-unit-lift: -4px;
   --cd-today: 88px;
   --cd-unset: 28px;
-  --cd-pad: 18px 20px 16px;
+  --cd-pad: 16px 20px 16px;
   --cd-plate-w: 108px;
   --cd-plate-d: 52px;
 }
@@ -537,7 +507,7 @@ const footText = computed(() => {
   --cd-unit-lift: -5px;
   --cd-today: 96px;
   --cd-unset: 28px;
-  --cd-pad: 22px 22px 18px;
+  --cd-pad: 24px 24px 16px;
   --cd-name: var(--fs-2xl);
   --cd-plate-w: 100px;
   --cd-plate-d: 56px;
@@ -557,7 +527,7 @@ const footText = computed(() => {
   --cd-unset: 19px;
   --cd-name: var(--fs-xl);
   --cd-ico: 24px;
-  --cd-pad: 14px 14px 12px;
+  --cd-pad: 12px 12px 12px;
   --cd-plate-w: 0px;
 }
 .cd-card[data-cols='3'] .cd-plate {
@@ -582,14 +552,14 @@ const footText = computed(() => {
   --cd-unit: 20px;
   --cd-today: 64px;
   --cd-unset: 22px;
-  --cd-pad: 16px 16px 14px;
+  --cd-pad: 16px 16px 12px;
 }
 .cd-card[data-cols='3'][data-rows='3'] {
   --cd-num: 140px;
   --cd-unit: 24px;
   --cd-today: 84px;
   --cd-unset: 24px;
-  --cd-pad: 20px 18px 16px;
+  --cd-pad: 20px 16px 16px;
 }
 .cd-card[data-cols='3'].len-3[data-rows='3'] {
   --cd-num: 92px;
@@ -605,7 +575,7 @@ const footText = computed(() => {
   --cd-cap: var(--fs-sm);
   --cd-cap-ls: 0.06em;
   --cd-ico: 24px;
-  --cd-pad: 12px 12px 10px;
+  --cd-pad: 12px 12px 12px;
 }
 .cd-card[data-cols='2'] .cd-plate,
 .cd-card[data-cols='2'] .cd-date {
@@ -613,17 +583,17 @@ const footText = computed(() => {
 }
 .cd-card[data-cols='2'] .cd-sub {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--g1);
   font-size: var(--fs-2xs);
 }
 .cd-card[data-cols='2'] .cd-body {
-  padding: 6px 0 4px;
+  padding: var(--g1) 0;
 }
 .cd-card[data-cols='2'] .cd-event {
-  gap: 6px;
+  gap: var(--g1);
 }
 .cd-card[data-cols='2'] .cd-val {
-  gap: 4px;
+  gap: var(--g1);
 }
 .cd-card[data-cols='2'] .cd-foot-text {
   font-size: var(--fs-2xs);
@@ -636,14 +606,14 @@ const footText = computed(() => {
   --cd-num: 62px;
   --cd-today: 46px;
   --cd-unset: 18px;
-  --cd-pad: 14px 12px 12px;
+  --cd-pad: 12px 12px 12px;
 }
 .cd-card[data-cols='2'][data-rows='3'] {
   --cd-num: 70px;
   --cd-today: 54px;
   --cd-unset: 18px;
   --cd-name: var(--fs-xl);
-  --cd-pad: 16px 14px 14px;
+  --cd-pad: 16px 16px 16px;
 }
 
 /* ---------- 减少动态效果 ---------- */

@@ -93,16 +93,16 @@
              中部大号粗体温度 + 右侧天气状况与高/低温；底部 6 列逐小时预报 -->
         <div class="wx-top">
           <button class="wx-city" @click="openCityPicker" :title="'点击切换城市（当前 ' + weatherCityLabel + '）'">
-            <Icon name="pin" :size="15" color="#fff" />
+            <Icon name="pin" :size="15" />
             <span class="wx-city-name">{{ weatherCityLabel }}</span>
-            <Icon name="chevron-down" :size="11" color="#fff" />
+            <Icon name="chevron-down" :size="11" />
           </button>
           <div class="wx-top-r">
             <button class="wx-refresh" :class="{ spinning: weatherLoading }" @click="loadWeather(true)" title="刷新天气">
-              <Icon name="refresh" :size="12" color="#fff" />
+              <Icon name="refresh" :size="12" />
             </button>
             <span class="wx-now-ico">
-              <WeatherIcon :name="weather ? weather.icon : 'cloud-sun'" :size="20" :color="weather ? wxIconColor(weather.icon) : '#fff'" />
+              <WeatherIcon :name="weather ? weather.icon : 'cloud-sun'" :size="20" :color="weather ? wxIconColor(weather.icon) : 'var(--ink-2)'" />
             </span>
           </div>
         </div>
@@ -122,7 +122,7 @@
         <p v-if="weatherError" class="wx-error" @click="onWeatherStatusClick">{{ weather ? '刷新失败，正在展示上次数据 · 点击重试' : '天气加载失败 · 点击查看原因' }}</p>
         <p v-else-if="weather?.fallbackNote" class="wx-error" :title="weather.fallbackNote" @click="openCityPicker">备用数据源 · 点此查看原因</p>
         <p v-if="alertHeadline" class="wx-alert" :title="alertHeadline">
-          <Icon name="bell" :size="12" color="#fff" />
+          <Icon name="bell" :size="12" color="var(--accent)" />
           <span>{{ alertHeadline }}</span>
         </p>
 
@@ -612,12 +612,9 @@ function round0(v) {
 function fmtTemp(v) {
   return String(v).replace('-', '−')
 }
-/* 天气图标配色：晴天暖黄、多云淡黄、其余白色，贴近 iOS 天气图标 */
-function wxIconColor(name) {
-  if (name === 'sun') return '#FFD60A'
-  if (name === 'cloud-sun') return '#FFE08A'
-  if (name === 'moon') return '#F5ECCB'
-  return '#FFFFFF'
+/* 天气回退图标配色：统一墨色（MultiWeather 多色 SVG 不受 color 影响，保留原色） */
+function wxIconColor() {
+  return 'var(--ink-2)'
 }
 function hourLabel(iso, i) {
   if (i === 0) return '现在'
@@ -882,37 +879,44 @@ onUnmounted(() => {
 .home-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--g2);
 }
+
+/* 自定义按钮：纸面描边（瑞士风：无填充、发丝线）；编辑中变信号红实色 */
 .edit-btn {
   display: inline-flex;
   align-items: center;
   gap: var(--gap-icon-sm);
   height: var(--ctl-md);
   padding: 0 var(--g3);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-lg);
   font-size: var(--t-footnote);
-  font-weight: 700;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  backdrop-filter: blur(18px) saturate(1.6);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(12, 40, 100, 0.16);
-  text-shadow: 0 1px 2px rgba(10, 40, 100, 0.25);
-  transition: transform var(--dur-3) var(--ease-apple);
+  line-height: 1;
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  transition: background var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart),
+    transform var(--dur-1) var(--ease-out-quart), opacity var(--dur-1) linear;
 }
-.edit-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.32);
+@media (hover: hover) {
+  .edit-btn:hover {
+    background: var(--paper-2);
+  }
 }
 .edit-btn:active {
   transform: scale(var(--press-scale));
 }
 .edit-btn.done {
-  background: linear-gradient(135deg, #ffd60a, #ff9f0a);
-  border-color: transparent;
-  box-shadow: 0 6px 16px rgba(255, 159, 10, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+@media (hover: hover) {
+  .edit-btn.done:hover {
+    background: var(--accent);
+    opacity: 0.88;
+  }
 }
 
 /* ---------- 自定义提示条 ---------- */
@@ -924,14 +928,12 @@ onUnmounted(() => {
   gap: var(--g2);
   height: var(--ctl-lg);
   padding: 0 var(--g1) 0 var(--g3);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-lg);
   font-size: var(--t-footnote);
   line-height: var(--lh-footnote);
-  color: var(--text-2);
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px dashed rgba(10, 132, 255, 0.38);
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border: 1px dashed var(--rule-strong);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -943,7 +945,7 @@ onUnmounted(() => {
 }
 .edit-hint .icon-bi {
   flex: none;
-  color: var(--accent);
+  color: var(--ink);
 }
 .reset-layout {
   flex: none;
@@ -952,18 +954,19 @@ onUnmounted(() => {
   gap: var(--g1);
   height: var(--ctl-sm);
   padding: 0 var(--g3);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   font-size: var(--t-footnote);
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-rim);
-  transition: transform 0.18s ease, background 0.18s ease;
+  line-height: 1;
+  font-weight: var(--fw-semibold);
+  color: var(--accent-text);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
 }
-.reset-layout:hover {
-  background: var(--glass-bg-strong);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .reset-layout:hover {
+    background: var(--paper-3);
+  }
 }
 .reset-layout:active {
   transform: scale(var(--press-scale));
@@ -971,16 +974,15 @@ onUnmounted(() => {
 
 /* ---------- 编辑模式 ---------- */
 .bento.editing .widget {
-  outline: 1.5px dashed rgba(255, 255, 255, 0.72);
+  outline: 1.5px dashed var(--ink-3);
   outline-offset: -1px;
 }
 .bento.editing .widget:hover {
   transform: none;
 }
 .bento.editing .widget.resizing {
-  outline: 2px solid #ffd60a;
+  outline: 2px solid var(--accent);
   outline-offset: -1px;
-  box-shadow: 0 0 0 4px rgba(255, 214, 10, 0.28), var(--glass-shadow-hover);
 }
 .bento.editing .widget button {
   pointer-events: none;
@@ -1007,35 +1009,34 @@ onUnmounted(() => {
   margin-top: var(--g4);
   padding: var(--g4);
   border-radius: var(--r-3xl);
-  background: var(--float-bg);
-  backdrop-filter: blur(28px) saturate(1.8);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  border: 1.5px dashed var(--line-strong);
-  box-shadow: 0 10px 28px rgba(30, 45, 75, 0.16), inset 0 1px 0 var(--glass-rim);
+  background: var(--paper-2);
+  border: 1px dashed var(--rule-strong);
   flex: none;
 }
 .ht-head {
   display: flex;
   align-items: center;
   gap: var(--g2);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--text-1);
+  font-size: var(--t-callout);
+  line-height: var(--lh-callout);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
 }
 .ht-head .icon-bi {
-  color: var(--accent);
+  color: var(--ink-2);
 }
 .ht-hint {
   margin-left: auto;
-  font-size: var(--fs-sm);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
   font-weight: 500;
-  color: var(--text-3);
+  color: var(--ink-2);
 }
 .ht-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--g2);
+  margin-top: var(--g3);
 }
 .ht-chip {
   display: inline-flex;
@@ -1043,18 +1044,19 @@ onUnmounted(() => {
   gap: var(--g2);
   height: var(--ctl-lg);
   padding: 0 var(--g2) 0 var(--g3);
-  border-radius: var(--r-pill);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text-1);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-rim);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+  border-radius: var(--r-lg);
+  font-size: var(--t-subhead);
+  line-height: 1;
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
 }
-.ht-chip:hover {
-  transform: translateY(-2px);
-  background: var(--glass-bg-strong);
+@media (hover: hover) {
+  .ht-chip:hover {
+    background: var(--paper-3);
+  }
 }
 .ht-chip:active {
   transform: scale(var(--press-scale));
@@ -1062,13 +1064,12 @@ onUnmounted(() => {
 .ht-add {
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: linear-gradient(135deg, #3aa5ff, #0a84ff);
-  box-shadow: 0 3px 8px rgba(10, 132, 255, 0.35);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 /* ---------- Bento 网格：6 列 × 高行高 ---------- */
@@ -1084,13 +1085,14 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: var(--r-4xl);
+  border-radius: var(--r-3xl);
   overflow: hidden;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-1) var(--ease-out-quart);
 }
-.widget:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .widget:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /* ---------- 日期倒计时小组件：视觉在 CountdownCard.vue，这里只负责占位与交互 ---------- */
@@ -1098,25 +1100,18 @@ onUnmounted(() => {
   position: relative;
   cursor: pointer;
 }
-.bento.editing .w-countdown { cursor: default; }
+.bento.editing .w-countdown {
+  cursor: default;
+}
 
-/* ---------- 天气：参照鸿蒙服务卡片库 2*4 天气卡片 ----------
-   设计源：HarmonyOS Service Widget library.pix → 2*4 card_weather（300×140，圆角 20）
-   - 背景：#2E6BE0 → #3F7FE9 → #4C8FEF → #92C8FD 纵向渐变 + 1px 内侧白描边
-   - 顶部：定位图标 + 城市（HarmonyHeiTi Medium）；右上角为当前天气图标
-   - 中部：40px 粗体温度 + 28px 半粗度符号；右侧 12px 天气状况与「24°/16°」高低温
-   - 底部：6 列等宽逐小时预报（时间 / 图标 / 温度）
-   本实现按卡片宽度等比放大（6 列约 ×1.75、4 列约 ×1.1、3 列约 ×0.95、2 列约 ×0.85），
-   2/3 行高的大尺寸追加平铺详情与多日预报（沿用 20% 白数据条底板）。 */
+/* ---------- 天气卡：纸面扁平（无渐变），发丝线分隔 ---------- */
 .w-weather {
-  padding: 14px;
+  padding: var(--g4);
   gap: 0;
-  color: #fff;
+  color: var(--ink);
   font-family: var(--font-sans);
-  border-radius: 28px;
-  background: linear-gradient(180deg, #2e6be0 0%, #3f7fe9 25%, #4c8fef 50%, #92c8fd 100%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 12px 30px rgba(15, 50, 130, 0.24);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
 }
 
 /* 顶部：定位图标 + 城市（左），刷新 + 当前天气图标（右） */
@@ -1124,29 +1119,41 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--g2);
   flex: none;
 }
 .wx-city {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--g1);
   padding: 0;
   border: 0;
   background: none;
-  color: #fff;
+  color: var(--ink);
   font-family: inherit;
-  font-size: var(--fs-xl);
-  font-weight: 500;
+  font-size: var(--t-body);
+  font-weight: var(--fw-semibold);
   line-height: 1;
   min-width: 0;
   max-width: 100%;
-  transition: opacity 0.18s ease;
+  border-radius: var(--r-sm);
+  transition: color var(--dur-1) var(--ease-out-quart);
 }
-.wx-city:hover { opacity: 0.86; }
-.wx-city .icon-bi { flex: none; }
-.wx-city .icon-bi:first-child {  font-size: var(--fs-2xl) !important; }
-.wx-city .icon-bi:last-child {  font-size: var(--fs-sm) !important; opacity: 0.72; }
+@media (hover: hover) {
+  .wx-city:hover {
+    color: var(--accent-text);
+  }
+}
+.wx-city .icon-bi {
+  flex: none;
+}
+.wx-city .icon-bi:first-child {
+  font-size: var(--t-title3) !important;
+}
+.wx-city .icon-bi:last-child {
+  font-size: var(--t-caption) !important;
+  color: var(--ink-3);
+}
 .wx-city-name {
   white-space: nowrap;
   overflow: hidden;
@@ -1155,60 +1162,77 @@ onUnmounted(() => {
 .wx-top-r {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--g1);
   flex: none;
 }
 .wx-refresh {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
-  border: 0;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--rule);
   flex: none;
-  transition: background 0.18s ease;
+  transition: background var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart);
 }
-.wx-refresh:hover { background: rgba(255, 255, 255, 0.28); }
-.wx-refresh .icon-bi {  font-size: var(--fs-md) !important; }
-.wx-refresh.spinning .icon-bi { animation: spinAnim 0.9s linear infinite; }
-@keyframes spinAnim { to { transform: rotate(360deg); } }
+@media (hover: hover) {
+  .wx-refresh:hover {
+    background: var(--paper-3);
+    color: var(--ink);
+  }
+}
+.wx-refresh .icon-bi {
+  font-size: var(--t-subhead) !important;
+}
+.wx-refresh.spinning .icon-bi {
+  animation: spinAnim 0.9s linear infinite;
+}
+@keyframes spinAnim {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .wx-now-ico {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
-.wx-now-ico .wico {  font-size: 22px !important; }
+.wx-now-ico .wico {
+  font-size: 24px !important;
+}
 
 /* 大号粗体温度（左） + 天气状况 / 高低温（右） */
 .wx-hero {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--g2);
   flex: none;
-  margin-top: 6px;
+  margin-top: var(--g1);
 }
 .wx-temp {
   display: inline-flex;
   align-items: flex-start;
   font-size: 54px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--ink);
 }
 .wx-temp i {
   font-style: normal;
   font-size: 0.7em;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   line-height: 1;
   margin-top: -0.06em;
   margin-left: 1px;
+  color: var(--ink-2);
 }
 .wx-hero-r {
   display: flex;
@@ -1217,44 +1241,47 @@ onUnmounted(() => {
   gap: var(--gh);
   text-align: right;
   min-width: 0;
-  padding-top: 2px;
+  padding-top: var(--gh);
 }
 .wx-cond {
-  font-size: 14.5px;
-  font-weight: 500;
+  font-size: var(--t-body);
+  font-weight: var(--fw-semibold);
   line-height: 1.15;
   white-space: nowrap;
+  color: var(--ink);
 }
 .wx-range {
   display: inline-flex;
   align-items: baseline;
-  font-size: 14.5px;
+  font-size: var(--t-callout);
   font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }
 .wx-range em {
   font-style: normal;
-  margin: 0 2px;
-  opacity: 0.72;
+  margin: 0 var(--gh);
+  color: var(--ink-4);
 }
 .wx-range-sub {
-  font-size: var(--fs-sm);
-  color: rgba(255, 255, 255, 0.8);
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--ink-3);
   white-space: nowrap;
 }
 
 /* 错误 / 预警提示（仅大尺寸显示） */
 .wx-error {
   flex: none;
-  margin: 6px 0 0;
+  margin: var(--g1) 0 0;
   padding: var(--g1) var(--g2);
-  border-radius: var(--r-lg);
-  font-size: var(--fs-sm);
+  border-radius: var(--r-md);
+  font-size: var(--t-footnote);
   line-height: 1.4;
-  color: #fff;
-  background: rgba(20, 35, 90, 0.28);
+  color: var(--accent-text);
+  background: var(--accent-soft);
   cursor: pointer;
 }
 .wx-alert {
@@ -1262,11 +1289,11 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: var(--g1);
-  margin: 6px 0 0;
-  font-size: var(--fs-sm);
+  margin: var(--g1) 0 0;
+  font-size: var(--t-footnote);
   font-weight: 500;
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--accent-text);
 }
 .wx-alert span {
   white-space: nowrap;
@@ -1275,25 +1302,36 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-/* 平铺详情行：80% 白，仅 2/3 行高大尺寸显示 */
+/* 平铺详情行：次要墨色，仅 2/3 行高大尺寸显示 */
 .wx-details {
   display: none;
   flex: none;
   flex-wrap: wrap;
-  gap: 2px 0;
-  margin-top: 6px;
-  font-size: var(--fs-sm);
-  color: rgba(255, 255, 255, 0.8);
+  gap: var(--gh) 0;
+  margin-top: var(--g1);
+  font-size: var(--t-footnote);
   line-height: 1.5;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
-.wx-details span { white-space: nowrap; }
-.wx-details .wx-sunset { display: inline-flex; align-items: center; gap: 4px; }
-.w-weather[data-cols='2'] .wx-details .wico { font-size: var(--fs-sm) !important; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-details .wico { font-size: var(--fs-2xl) !important; }
+.wx-details span {
+  white-space: nowrap;
+}
+.wx-details .wx-sunset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g1);
+}
+.w-weather[data-cols='2'] .wx-details .wico {
+  font-size: var(--t-footnote) !important;
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-details .wico {
+  font-size: var(--t-title3) !important;
+}
 .wx-details span:not(:last-child)::after {
   content: '·';
-  margin: 0 6px;
-  opacity: 0.5;
+  margin: 0 var(--g1);
+  color: var(--ink-4);
 }
 
 /* 逐小时：等宽列（时间 / 图标 / 温度） */
@@ -1301,9 +1339,9 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 2px;
+  gap: var(--gh);
   flex: none;
-  margin-top: 10px;
+  margin-top: var(--g2);
 }
 .wx-hour {
   flex: 1;
@@ -1311,13 +1349,13 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--g1);
   padding: 0;
 }
 .wx-hour .wh-t {
-  font-size: var(--fs-sm);
+  font-size: var(--t-footnote);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--ink-3);
   white-space: nowrap;
   line-height: 1;
 }
@@ -1326,60 +1364,69 @@ onUnmounted(() => {
   flex: none;
 }
 .wx-hour b {
-  font-size: var(--fs-lg);
-  font-weight: 500;
+  font-size: var(--t-callout);
+  font-weight: var(--fw-semibold);
   white-space: nowrap;
   line-height: 1.1;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-/* 多日：仅大尺寸展示；数据条底板按鸿蒙规范为 20% 白 */
+/* 多日：仅大尺寸展示；发丝线分行，数据条用墨色（单一强调） */
 .wx-daily {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
   justify-content: space-evenly;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin-top: var(--g3);
+  padding-top: var(--g2);
+  border-top: 1px solid var(--rule);
 }
 .wx-day {
   display: grid;
   grid-template-columns: 44px 20px 32px minmax(40px, 1fr) 32px;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--g2);
   flex: none;
-  font-size: var(--fs-lg);
+  font-size: var(--t-callout);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .wd-name {
-  color: #fff;
+  color: var(--ink);
   font-weight: 500;
   white-space: nowrap;
 }
-.wd-low, .wd-high {
+.wd-low,
+.wd-high {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-align: center;
 }
-.wd-low { color: rgba(255, 255, 255, 0.8); }
-.wd-high { color: #fff; }
-.wx-day .wico {  font-size: 20px !important; }
+.wd-low {
+  color: var(--ink-3);
+}
+.wd-high {
+  color: var(--ink);
+}
+.wx-day .wico {
+  font-size: 20px !important;
+}
 .wd-bar {
   position: relative;
   height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--r-pill);
+  background: var(--paper-4);
   overflow: hidden;
 }
 .wd-bar i {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.78), #fff);
+  border-radius: var(--r-pill);
+  background: var(--ink);
 }
 
 /* ============================================================
@@ -1387,131 +1434,299 @@ onUnmounted(() => {
    ============================================================ */
 
 /* ---- 2 列：小尺寸 ---- */
-.w-weather[data-cols='2'] { padding: 11px; }
-.w-weather[data-cols='2'] .wx-city { font-size: var(--fs-sm); gap: 3px; }
-.w-weather[data-cols='2'] .wx-city .icon-bi:first-child {  font-size: var(--fs-md) !important; }
-.w-weather[data-cols='2'] .wx-city .icon-bi:last-child {  font-size: var(--fs-2xs) !important; }
-.w-weather[data-cols='2'] .wx-refresh { width: 18px; height: 18px; }
-.w-weather[data-cols='2'] .wx-refresh .icon-bi {  font-size: var(--fs-xs) !important; }
-.w-weather[data-cols='2'] .wx-top-r { gap: 4px; }
-.w-weather[data-cols='2'] .wx-now-ico .wico {  font-size: var(--fs-3xl) !important; }
-.w-weather[data-cols='2'] .wx-temp { font-size: 38px; }
+.w-weather[data-cols='2'] {
+  padding: var(--g3);
+}
+.w-weather[data-cols='2'] .wx-city {
+  font-size: var(--t-footnote);
+  gap: var(--g1);
+}
+.w-weather[data-cols='2'] .wx-city .icon-bi:first-child {
+  font-size: var(--t-subhead) !important;
+}
+.w-weather[data-cols='2'] .wx-city .icon-bi:last-child {
+  font-size: var(--t-caption) !important;
+}
+.w-weather[data-cols='2'] .wx-refresh {
+  width: 18px;
+  height: 18px;
+}
+.w-weather[data-cols='2'] .wx-refresh .icon-bi {
+  font-size: var(--t-caption) !important;
+}
+.w-weather[data-cols='2'] .wx-top-r {
+  gap: var(--g1);
+}
+.w-weather[data-cols='2'] .wx-now-ico .wico {
+  font-size: var(--t-title2) !important;
+}
+.w-weather[data-cols='2'] .wx-temp {
+  font-size: 38px;
+}
 .w-weather[data-cols='2'] .wx-cond,
-.w-weather[data-cols='2'] .wx-range { font-size: var(--fs-sm); }
-.w-weather[data-cols='2'] .wx-hero-r { gap: 2px; padding-top: 1px; }
-.w-weather[data-cols='2'] .wx-hour { gap: 3px; }
-.w-weather[data-cols='2'] .wx-hour .wh-t { font-size: var(--fs-2xs); }
-.w-weather[data-cols='2'] .wx-hour .wico {  font-size: 15px !important; }
-.w-weather[data-cols='2'] .wx-hour b { font-size: var(--fs-sm); }
-.w-weather[data-cols='2'] .wx-details { font-size: var(--fs-2xs); }
+.w-weather[data-cols='2'] .wx-range {
+  font-size: var(--t-footnote);
+}
+.w-weather[data-cols='2'] .wx-hero-r {
+  gap: var(--gh);
+  padding-top: 0;
+}
+.w-weather[data-cols='2'] .wx-hour {
+  gap: var(--gh);
+}
+.w-weather[data-cols='2'] .wx-hour .wh-t {
+  font-size: var(--t-caption);
+}
+.w-weather[data-cols='2'] .wx-hour .wico {
+  font-size: 15px !important;
+}
+.w-weather[data-cols='2'] .wx-hour b {
+  font-size: var(--t-footnote);
+}
+.w-weather[data-cols='2'] .wx-details {
+  font-size: var(--t-caption);
+}
 .w-weather[data-cols='2'] .wx-day {
   grid-template-columns: 28px 15px 22px minmax(16px, 1fr) 22px;
-  column-gap: 4px;
-  font-size: var(--fs-sm);
+  column-gap: var(--g1);
+  font-size: var(--t-footnote);
 }
-.w-weather[data-cols='2'] .wx-day .wico {  font-size: var(--fs-xl) !important; }
-.w-weather[data-cols='2'] .wd-bar { height: 4px; }
+.w-weather[data-cols='2'] .wx-day .wico {
+  font-size: var(--t-callout) !important;
+}
+.w-weather[data-cols='2'] .wd-bar {
+  height: 4px;
+}
 
-/* ---- 6 列（整行）：等比放大 2×4 卡片 ---- */
-.w-weather[data-cols='6'] { padding: 20px; }
-.w-weather[data-cols='6'] .wx-city { font-size: 20px; gap: 7px; }
-.w-weather[data-cols='6'] .wx-city .icon-bi:first-child {  font-size: 22px !important; }
-.w-weather[data-cols='6'] .wx-city .icon-bi:last-child {  font-size: var(--fs-xl) !important; }
-.w-weather[data-cols='6'] .wx-refresh { width: 28px; height: 28px; }
-.w-weather[data-cols='6'] .wx-refresh .icon-bi {  font-size: 15px !important; }
-.w-weather[data-cols='6'] .wx-top-r { gap: 10px; }
-.w-weather[data-cols='6'] .wx-now-ico .wico {  font-size: 30px !important; }
-.w-weather[data-cols='6'] .wx-temp { font-size: 70px; }
+/* ---- 6 列（整行）：等比放大 ---- */
+.w-weather[data-cols='6'] {
+  padding: var(--g5);
+}
+.w-weather[data-cols='6'] .wx-city {
+  font-size: var(--t-title2);
+  gap: var(--g2);
+}
+.w-weather[data-cols='6'] .wx-city .icon-bi:first-child {
+  font-size: var(--t-title2) !important;
+}
+.w-weather[data-cols='6'] .wx-city .icon-bi:last-child {
+  font-size: var(--t-callout) !important;
+}
+.w-weather[data-cols='6'] .wx-refresh {
+  width: 28px;
+  height: 28px;
+}
+.w-weather[data-cols='6'] .wx-refresh .icon-bi {
+  font-size: 15px !important;
+}
+.w-weather[data-cols='6'] .wx-top-r {
+  gap: var(--g2);
+}
+.w-weather[data-cols='6'] .wx-now-ico .wico {
+  font-size: 30px !important;
+}
+.w-weather[data-cols='6'] .wx-temp {
+  font-size: 70px;
+}
 .w-weather[data-cols='6'] .wx-cond,
-.w-weather[data-cols='6'] .wx-range { font-size: 20px; }
-.w-weather[data-cols='6'] .wx-hero-r { gap: 4px; padding-top: 2px; }
-.w-weather[data-cols='6'] .wx-hour { gap: 5px; }
-.w-weather[data-cols='6'] .wx-hour .wh-t { font-size: var(--fs-xl); }
-.w-weather[data-cols='6'] .wx-hour .wico {  font-size: 26px !important; }
-.w-weather[data-cols='6'] .wx-hour b { font-size: 17px; }
-.w-weather[data-cols='6'] .wx-details { font-size: 15px; }
+.w-weather[data-cols='6'] .wx-range {
+  font-size: var(--t-title2);
+}
+.w-weather[data-cols='6'] .wx-hero-r {
+  gap: var(--g1);
+  padding-top: var(--gh);
+}
+.w-weather[data-cols='6'] .wx-hour {
+  gap: var(--g1);
+}
+.w-weather[data-cols='6'] .wx-hour .wh-t {
+  font-size: var(--t-body);
+}
+.w-weather[data-cols='6'] .wx-hour .wico {
+  font-size: 26px !important;
+}
+.w-weather[data-cols='6'] .wx-hour b {
+  font-size: var(--t-title3);
+}
+.w-weather[data-cols='6'] .wx-details {
+  font-size: var(--t-callout);
+}
 .w-weather[data-cols='6'] .wx-error,
-.w-weather[data-cols='6'] .wx-alert { font-size: var(--fs-xl); }
+.w-weather[data-cols='6'] .wx-alert {
+  font-size: var(--t-body);
+}
 .w-weather[data-cols='6'] .wx-day {
   grid-template-columns: 64px 28px 46px minmax(80px, 1fr) 46px;
-  column-gap: 12px;
-  font-size: var(--fs-2xl);
+  column-gap: var(--g3);
+  font-size: var(--t-title3);
 }
-.w-weather[data-cols='6'] .wx-day .wico {  font-size: 24px !important; }
-.w-weather[data-cols='6'] .wd-bar { height: 6px; }
+.w-weather[data-cols='6'] .wx-day .wico {
+  font-size: 24px !important;
+}
+.w-weather[data-cols='6'] .wd-bar {
+  height: 6px;
+}
 
-/* ---- 1 行高：复刻鸿蒙 2×4 天气卡片构图（无详情、无多日） ---- */
+/* ---- 1 行高：只留温度区 + 逐小时（无详情、无多日） ---- */
 .w-weather[data-rows='1'] .wx-error,
 .w-weather[data-rows='1'] .wx-alert,
-.w-weather[data-rows='1'] .wx-details { display: none; }
+.w-weather[data-rows='1'] .wx-details {
+  display: none;
+}
 
-/* 6 列 × 1 行 = 2×4 卡片等比放大：城市/图标 → 温度/状况 → 底部 6 小时 */
-.w-weather[data-cols='6'][data-rows='1'] { padding: 20px 20px 19px; }
-.w-weather[data-cols='6'][data-rows='1'] .wx-hero { margin-top: 6px; }
-.w-weather[data-cols='6'][data-rows='1'] .wx-hourly { margin-top: auto; }
+/* 6 列 × 1 行：等比放大 */
+.w-weather[data-cols='6'][data-rows='1'] {
+  padding: var(--g5) var(--g5) var(--g4);
+}
+.w-weather[data-cols='6'][data-rows='1'] .wx-hero {
+  margin-top: var(--g2);
+}
+.w-weather[data-cols='6'][data-rows='1'] .wx-hourly {
+  margin-top: auto;
+}
 
 /* 3 列 / 2 列 × 1 行：温度区纵向居中，逐小时贴底 */
-.w-weather[data-cols='3'][data-rows='1'] { padding: 15px; }
-.w-weather[data-cols='3'][data-rows='1'] .wx-hero { flex: 1; align-items: center; margin-top: 2px; padding: 6px 0; }
-.w-weather[data-cols='3'][data-rows='1'] .wx-hourly { margin-top: 0; }
-.w-weather[data-cols='2'][data-rows='1'] { padding: 12px 11px; }
-.w-weather[data-cols='2'][data-rows='1'] .wx-hero { flex: 1; align-items: center; margin-top: 0; padding: 4px 0; }
-.w-weather[data-cols='2'][data-rows='1'] .wx-hourly { margin-top: 0; }
+.w-weather[data-cols='3'][data-rows='1'] {
+  padding: var(--g4);
+}
+.w-weather[data-cols='3'][data-rows='1'] .wx-hero {
+  flex: 1;
+  align-items: center;
+  margin-top: var(--gh);
+  padding: var(--g2) 0;
+}
+.w-weather[data-cols='3'][data-rows='1'] .wx-hourly {
+  margin-top: 0;
+}
+.w-weather[data-cols='2'][data-rows='1'] {
+  padding: var(--g3);
+}
+.w-weather[data-cols='2'][data-rows='1'] .wx-hero {
+  flex: 1;
+  align-items: center;
+  margin-top: 0;
+  padding: var(--g1) 0;
+}
+.w-weather[data-cols='2'][data-rows='1'] .wx-hourly {
+  margin-top: 0;
+}
 
 /* ---- 2 行高：追加平铺详情 + 多日 ---- */
-.w-weather[data-rows='2'] { padding-bottom: 16px; }
-.w-weather[data-rows='2'] .wx-hero { margin-top: 8px; }
-.w-weather[data-rows='2'] .wx-details { display: flex; margin-top: var(--g2); }
-.w-weather[data-rows='2'] .wx-hourly {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+.w-weather[data-rows='2'] {
+  padding-bottom: var(--g4);
 }
-.w-weather[data-rows='2'] .wx-daily { margin-top: 12px; padding-top: 10px; }
+.w-weather[data-rows='2'] .wx-hero {
+  margin-top: var(--g2);
+}
+.w-weather[data-rows='2'] .wx-details {
+  display: flex;
+  margin-top: var(--g2);
+}
+.w-weather[data-rows='2'] .wx-hourly {
+  margin-top: var(--g3);
+  padding-top: var(--g2);
+  border-top: 1px solid var(--rule);
+}
+.w-weather[data-rows='2'] .wx-daily {
+  margin-top: var(--g3);
+  padding-top: var(--g2);
+}
 
 /* ---- 3 行高：更舒展的大尺寸 ---- */
-.w-weather[data-rows='3'] .wx-hero { margin-top: 12px; }
-.w-weather[data-rows='3'] .wx-details { display: flex; margin-top: 12px; }
-.w-weather[data-rows='3'] .wx-hourly {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+.w-weather[data-rows='3'] .wx-hero {
+  margin-top: var(--g3);
 }
-.w-weather[data-rows='3'] .wx-daily { margin-top: 16px; padding-top: 12px; }
-.w-weather[data-rows='3'] .wx-hour { gap: 6px; }
+.w-weather[data-rows='3'] .wx-details {
+  display: flex;
+  margin-top: var(--g3);
+}
+.w-weather[data-rows='3'] .wx-hourly {
+  margin-top: var(--g4);
+  padding-top: var(--g3);
+  border-top: 1px solid var(--rule);
+}
+.w-weather[data-rows='3'] .wx-daily {
+  margin-top: var(--g4);
+  padding-top: var(--g3);
+}
+.w-weather[data-rows='3'] .wx-hour {
+  gap: var(--gh);
+}
 
 /* 6 列 × 2 行：多日预报收紧间距，避免最后一行贴边被裁 */
-.w-weather[data-cols='6'][data-rows='2'] .wx-hourly { margin-top: 10px; padding-top: 8px; }
-.w-weather[data-cols='6'][data-rows='2'] .wx-daily { margin-top: 8px; padding-top: 8px; }
+.w-weather[data-cols='6'][data-rows='2'] .wx-hourly {
+  margin-top: var(--g2);
+  padding-top: var(--g2);
+}
+.w-weather[data-cols='6'][data-rows='2'] .wx-daily {
+  margin-top: var(--g2);
+  padding-top: var(--g2);
+}
 
 /* 各列宽 × 2/3 行高的字号 */
-.w-weather[data-cols='6'][data-rows='2'] .wx-temp { font-size: 72px; }
-.w-weather[data-cols='6'][data-rows='3'] { padding: 22px 22px 18px; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-temp { font-size: 82px; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-now-ico .wico {  font-size: 34px !important; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wh-t { font-size: 15px; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wico {  font-size: var(--fs-5xl) !important; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-hour b { font-size: var(--fs-3xl); }
-.w-weather[data-cols='6'][data-rows='3'] .wx-day { font-size: 17px; }
-.w-weather[data-cols='6'][data-rows='3'] .wx-day .wico {  font-size: 26px !important; }
-.w-weather[data-cols='6'][data-rows='3'] .wd-bar { height: 7px; }
-.w-weather[data-cols='3'][data-rows='2'] .wx-temp { font-size: 52px; }
-.w-weather[data-cols='3'][data-rows='3'] { padding: 18px 15px 14px; }
-.w-weather[data-cols='3'][data-rows='3'] .wx-temp { font-size: 58px; }
-.w-weather[data-cols='3'][data-rows='3'] .wx-hour .wico {  font-size: 22px !important; }
-.w-weather[data-cols='2'][data-rows='2'] .wx-temp { font-size: 42px; }
-.w-weather[data-cols='2'][data-rows='3'] .wx-temp { font-size: 44px; }
+.w-weather[data-cols='6'][data-rows='2'] .wx-temp {
+  font-size: 72px;
+}
+.w-weather[data-cols='6'][data-rows='3'] {
+  padding: var(--g5) var(--g5) var(--g4);
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-temp {
+  font-size: 82px;
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-now-ico .wico {
+  font-size: 34px !important;
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wh-t {
+  font-size: var(--t-body);
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wico {
+  font-size: var(--t-large) !important;
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-hour b {
+  font-size: var(--t-title2);
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-day {
+  font-size: var(--t-body);
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-day .wico {
+  font-size: 26px !important;
+}
+.w-weather[data-cols='6'][data-rows='3'] .wd-bar {
+  height: 7px;
+}
+.w-weather[data-cols='3'][data-rows='2'] .wx-temp {
+  font-size: 52px;
+}
+.w-weather[data-cols='3'][data-rows='3'] {
+  padding: var(--g4);
+}
+.w-weather[data-cols='3'][data-rows='3'] .wx-temp {
+  font-size: 58px;
+}
+.w-weather[data-cols='3'][data-rows='3'] .wx-hour .wico {
+  font-size: 22px !important;
+}
+.w-weather[data-cols='2'][data-rows='2'] .wx-temp {
+  font-size: 42px;
+}
+.w-weather[data-cols='2'][data-rows='3'] .wx-temp {
+  font-size: 44px;
+}
 
 /* ---------- 编辑态：1 行高卡片只留温度与天气，为右侧工具条让位 ---------- */
-.bento.editing .w-weather .wx-now-ico { visibility: hidden; }
+.bento.editing .w-weather .wx-now-ico {
+  visibility: hidden;
+}
 .bento.editing .w-weather[data-rows='1'] {
-  padding: 0 88px 0 16px;
+  padding: 0 88px 0 var(--g4);
   justify-content: center;
 }
 .bento.editing .w-weather[data-rows='1'] .wx-top,
 .bento.editing .w-weather[data-rows='1'] .wx-details,
 .bento.editing .w-weather[data-rows='1'] .wx-hourly,
-.bento.editing .w-weather[data-rows='1'] .wx-daily { display: none; }
+.bento.editing .w-weather[data-rows='1'] .wx-daily {
+  display: none;
+}
 .bento.editing .w-weather[data-rows='1'] .wx-hero {
   flex: none;
   align-items: center;
@@ -1519,45 +1734,153 @@ onUnmounted(() => {
   margin-top: 0;
   padding: 0;
 }
-.bento.editing .w-weather[data-rows='1'] .wx-temp { font-size: 40px; }
+.bento.editing .w-weather[data-rows='1'] .wx-temp {
+  font-size: 40px;
+}
 .bento.editing .w-weather[data-rows='1'] .wx-hero-r {
   flex-direction: row;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--g2);
   padding-top: 0;
 }
 
 /* ---------- 天气来源归因与城市弹窗 ---------- */
 .home-weather-attr {
   text-align: center;
-  font-size: var(--fs-sm);
-  color: rgba(255, 255, 255, 0.72);
-  margin-top: 10px;
+  font-size: var(--t-footnote);
   line-height: 1.5;
-  text-shadow: 0 1px 2px rgba(8, 30, 80, 0.25);
+  color: var(--ink-3);
+  margin-top: var(--g3);
   flex: none;
 }
 .home-weather-attr a {
-  color: #fff;
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.home-modal { z-index: 85; }
-.city-modal { padding: 20px; }
-.city-modal h3 { font-size: var(--fs-2xl); font-weight: 700; }
-.city-input-row { display: flex; gap: 8px; margin-top: 14px; }
-.hot-cities { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.hot-city-chip { padding: 5px 11px; border-radius: 999px; background: var(--inset); font-size: var(--fs-md); color: var(--text-2); }
-.hot-city-chip:hover { background: var(--accent-soft); color: var(--accent); }
-.city-tip { font-size: var(--fs-sm); color: var(--text-3); margin-top: 10px; line-height: 1.5; }
-.weather-src-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--inset); }
-.wsb-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.wsb-left b { font-size: var(--fs-md); color: var(--text-1); }
-.wsb-left span { font-size: var(--fs-sm); color: var(--text-3); word-break: break-all; }
-.wsb-btn { height: 32px; padding: 0 10px; font-size: var(--fs-md); flex: none; }
-.city-warn { font-size: var(--fs-sm); color: var(--orange); margin-top: 8px; line-height: 1.45; }
-.city-results { margin-top: 8px; max-height: 140px; overflow-y: auto; border-radius: 12px; background: var(--inset); padding: 4px; }
-.city-result-item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: var(--fs-md); text-align: left; color: var(--text-1); }
-.city-result-item:hover { background: var(--accent-soft); color: var(--accent); }
-.cri-sub { font-size: var(--fs-xs); color: var(--text-3); flex: none; }
+.home-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--g6);
+  background: var(--scrim);
+}
+.city-modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: 86%;
+  overflow-y: auto;
+  padding: var(--g5);
+  border-radius: var(--r-3xl);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.city-modal h3 {
+  font-size: var(--t-title2);
+  line-height: var(--lh-title2);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+.city-input-row {
+  display: flex;
+  gap: var(--g2);
+  margin-top: var(--g3);
+}
+.hot-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g2);
+  margin-top: var(--g3);
+}
+.hot-city-chip {
+  height: var(--ctl-sm);
+  padding: 0 var(--g3);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  font-size: var(--t-subhead);
+  color: var(--ink-2);
+}
+@media (hover: hover) {
+  .hot-city-chip:hover {
+    background: var(--paper-3);
+    color: var(--ink);
+  }
+}
+.city-tip {
+  font-size: var(--t-footnote);
+  line-height: 1.5;
+  color: var(--ink-2);
+  margin-top: var(--g3);
+}
+.weather-src-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g2);
+  margin-top: var(--g3);
+  padding: var(--g2) var(--g3);
+  border-radius: var(--r-2xl);
+  background: var(--paper-2);
+}
+.wsb-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--g1);
+}
+.wsb-left b {
+  font-size: var(--t-subhead);
+  color: var(--ink);
+}
+.wsb-left span {
+  font-size: var(--t-footnote);
+  color: var(--ink-2);
+  word-break: break-all;
+}
+.wsb-btn {
+  height: var(--ctl-md);
+  padding: 0 var(--g3);
+  font-size: var(--t-subhead);
+  flex: none;
+}
+.city-warn {
+  font-size: var(--t-footnote);
+  line-height: 1.45;
+  color: var(--accent-text);
+  margin-top: var(--g2);
+}
+.city-results {
+  margin-top: var(--g2);
+  max-height: 140px;
+  overflow-y: auto;
+  border-radius: var(--r-2xl);
+  background: var(--paper-2);
+  padding: var(--g1);
+}
+.city-result-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--g2);
+  padding: var(--g2) var(--g3);
+  border-radius: var(--r-md);
+  font-size: var(--t-subhead);
+  text-align: left;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .city-result-item:hover {
+    background: var(--paper-3);
+  }
+}
+.cri-sub {
+  font-size: var(--t-caption);
+  color: var(--ink-3);
+  flex: none;
+}
 </style>

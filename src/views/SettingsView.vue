@@ -290,7 +290,7 @@
           <p class="section-title"><Icon name="gear" :size="16" /> 通用与课堂提醒</p>
           <div class="ui-rows">
             <div v-for="row in toggles" :key="row.key" class="ui-row">
-              <span class="ui-row-icon" :style="{ background: row.bg, color: row.color }"><Icon :name="row.icon" :size="16" /></span>
+              <span class="ui-row-icon"><Icon :name="row.icon" :size="16" /></span>
               <div class="ui-row-text">
                 <b>{{ row.label }}</b>
                 <span>{{ row.desc }}</span>
@@ -710,10 +710,10 @@ async function runTest() {
 }
 
 const toggleMeta = [
-  { key: 'sound', label: '课堂提示音与铃声', desc: '点名滚动音效、加分音效与倒计时到点铃声', icon: 'volume', bg: 'rgba(48,209,88,0.14)', color: '#30d158' },
-  { key: 'tts', label: 'AI 回答自动朗读', desc: '每次 AI 回复完成后自动用语音念出来', icon: 'sparkles', bg: 'rgba(10,132,255,0.13)', color: '#0a84ff' },
-  { key: 'notify', label: '桌面系统通知', desc: '计时结束时向 Windows 桌面推送系统通知', icon: 'bell', bg: 'rgba(255,159,10,0.15)', color: '#ff9f0a' },
-  { key: 'reduceMotion', label: '减弱动态效果', desc: '降低动画与模糊强度，投影更省电流畅', icon: 'wand', bg: 'rgba(191,90,242,0.14)', color: '#bf5af2' },
+  { key: 'sound', label: '课堂提示音与铃声', desc: '点名滚动音效、加分音效与倒计时到点铃声', icon: 'volume' },
+  { key: 'tts', label: 'AI 回答自动朗读', desc: '每次 AI 回复完成后自动用语音念出来', icon: 'sparkles' },
+  { key: 'notify', label: '桌面系统通知', desc: '计时结束时向 Windows 桌面推送系统通知', icon: 'bell' },
+  { key: 'reduceMotion', label: '减弱动态效果', desc: '降低动画与模糊强度，投影更省电流畅', icon: 'wand' },
 ]
 const toggles = toggleMeta
 
@@ -767,23 +767,24 @@ function openFloatingWindow() {
     win.document.title = '班级助手 · 置顶小窗'
     win.document.body.innerHTML = `
       <style>
-        body { margin:0; font-family: 'HarmonyOS Sans', 'HarmonyOS Sans SC', system-ui, 'Microsoft YaHei', sans-serif; background: linear-gradient(165deg,#0f1f3d,#091426); color:#fff; height:100vh; display:flex; flex-direction:column; align-items:center; padding:22px 18px; box-sizing:border-box; user-select:none; }
-        .clock { font-size:52px; font-weight:800; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
-        .timer { margin-top:10px; font-size:24px; font-weight:700; color:#64d2ff; font-variant-numeric:tabular-nums; min-height:30px; }
-        .sep { width:100%; height:1px; background:rgba(255,255,255,.12); margin:18px 0; }
-        .label { font-size: var(--fs-lg); opacity:.7; margin-bottom:12px; align-self:flex-start; }
-        .btn { border:none; cursor:pointer; font-weight:700; border-radius:14px; padding:12px 18px; font-size: var(--fs-2xl); background:linear-gradient(135deg,#309cff,#0a84ff); color:#fff; width:100%; }
-        .btn2 { margin-top:10px; background:rgba(255,255,255,.12); font-size: var(--fs-lg); padding:10px; }
+        body { margin:0; font-family: 'HarmonyOS Sans', 'HarmonyOS Sans SC', system-ui, 'Microsoft YaHei', sans-serif; background:#141413; color:#f5f4f1; height:100vh; display:flex; flex-direction:column; align-items:center; padding:22px 18px; box-sizing:border-box; user-select:none; }
+        .clock { font-size:52px; font-weight:700; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
+        .timer { margin-top:10px; font-size:24px; font-weight:600; color:#f5f4f1; font-variant-numeric:tabular-nums; min-height:30px; }
+        .sep { width:100%; height:1px; background:#302f2c; margin:18px 0; }
+        .label { font-size: var(--fs-lg); color:#a8a6a0; margin-bottom:12px; align-self:flex-start; }
+        .btn { border:none; cursor:pointer; font-weight:600; border-radius:12px; padding:12px 18px; font-size: var(--fs-2xl); background:#e5484d; color:#fbfaf8; width:100%; }
+        .btn:active { opacity:.86; }
+        .btn2 { margin-top:10px; background:transparent; border:1px solid #4a4844; color:#f5f4f1; font-size: var(--fs-lg); padding:10px; }
         .roll { margin-top:18px; text-align:center; min-height:80px; }
-        .roll b { display:block; font-size:34px; color:#ffd60a; }
-        .roll span { font-size:15px; opacity:.85; }
+        .roll b { display:block; font-size:34px; color:#f5f4f1; }
+        .roll span { font-size:15px; color:#a8a6a0; }
       </style>
       <div class="clock" id="c">--:--</div>
       <div class="timer" id="t"></div>
       <div class="sep"></div>
       <div class="label">课堂快捷工具（实时同步大屏工具箱）</div>
-      <button class="btn" id="rollBtn">🎲 随机点名一位</button>
-      <button class="btn btn2" id="timerBtn">⏱ 3 分钟倒计时</button>
+      <button class="btn" id="rollBtn">随机点名一位</button>
+      <button class="btn btn2" id="timerBtn">3 分钟倒计时</button>
       <div class="roll" id="r"></div>
     `
     const rollBtn = win.document.getElementById('rollBtn')
@@ -951,9 +952,8 @@ onBeforeUnmount(() => {
   margin-top: var(--g3);
 }
 .set-card.flash {
-  box-shadow: 0 0 0 3px var(--accent), var(--glass-shadow);
-  border-color: var(--accent);
-  transition: box-shadow var(--dur-4) ease, border-color var(--dur-3) ease;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  transition: box-shadow var(--dur-3) var(--ease-out) 0s, color var(--dur-3) var(--ease-out) 0s;
 }
 .set-head {
   display: flex;
@@ -977,16 +977,13 @@ onBeforeUnmount(() => {
   font-size: var(--t-caption);
   line-height: 1;
   font-weight: var(--fw-semibold);
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
-  color: var(--orange);
+  background: var(--paper-3);
+  color: var(--ink-2);
   white-space: nowrap;
 }
 .state-pill.on {
-  background: color-mix(in srgb, var(--green) 18%, transparent);
-  color: #1d8a3e;
-}
-[data-theme='dark'] .state-pill.on {
-  color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-text);
 }
 
 .avatar-setting {
@@ -996,8 +993,8 @@ onBeforeUnmount(() => {
   gap: var(--g3);
   padding: var(--g3);
   border-radius: var(--r-xl);
-  background: var(--surface-inset);
-  border: 1px solid var(--line);
+  background: var(--paper);
+  border: 1px solid var(--rule);
 }
 .avatar-meta {
   display: flex;
@@ -1164,15 +1161,12 @@ onBeforeUnmount(() => {
   font-weight: var(--fw-semibold);
 }
 .test-result.ok {
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-  color: #1d8a3e;
-}
-[data-theme='dark'] .test-result.ok {
-  color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-text);
 }
 .test-result.err {
-  background: color-mix(in srgb, var(--red) 12%, transparent);
-  color: var(--red);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .tr-reply,
 .tr-err-msg {
@@ -1203,8 +1197,10 @@ onBeforeUnmount(() => {
   color: var(--text-2);
   transition: transform var(--dur-2) var(--ease-apple), color var(--dur-2) ease, background var(--dur-2) ease;
 }
-.choice:hover {
-  color: var(--text-1);
+@media (hover: hover) {
+  .choice:hover {
+    color: var(--text-1);
+  }
 }
 .choice:active {
   transform: scale(var(--press-scale));
@@ -1222,14 +1218,13 @@ onBeforeUnmount(() => {
   height: 18px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .choice-ind::after {
   content: '';
   position: absolute;
   inset: 5px;
   border-radius: 1px;
-  border: 2px solid #fff;
+  border: 2px solid var(--on-accent);
   border-top: 0;
   border-right: 0;
   transform: rotate(-45deg) translate(-1px, -1px);
@@ -1249,14 +1244,14 @@ onBeforeUnmount(() => {
 .mini-bar {
   height: 6px;
   border-radius: var(--r-pill);
-  background: var(--surface-inset);
+  background: var(--paper-4);
   overflow: hidden;
 }
 .mini-bar span {
   display: block;
   height: 100%;
   border-radius: var(--r-pill);
-  background: linear-gradient(90deg, var(--accent), var(--teal));
+  background: var(--accent);
 }
 
 .about {

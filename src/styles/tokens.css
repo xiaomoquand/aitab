@@ -1,21 +1,80 @@
 /* ============================================================
-   设计令牌 · 班级 AI 工具箱
+   设计令牌 · 班级 AI 工具箱 — 瑞士国际主义 × iOS 18 扁平
    ------------------------------------------------------------
+   五个零：零阴影 · 零渐变 · 零模糊 · 零 3D · 零装饰
+   结构取瑞士国际主义（网格 / 发丝线 / 左对齐 / 单一信号色），
+   控件取 iOS 18 扁平（连续圆角 / 色调分层 / 44pt 触控）。
+
    三条硬规则（「视觉对齐」的来源）：
-   1. 间距只取 4pt 栅格：4/8/12/16/20/24/32/40/48（--g1…--g8）；
+   1. 间距只取 4pt 栅格：4/8/12/16/20/24/32/40/48（--g1…--g9）；
       2px 半步（--gh）只允许出现在 hairline、图标与文字的间隙。
-   2. 字号与行高成对出现（--t-*），行高都是 2 的倍数，保证同一行内
-      不同字号的文字基线可对齐、同一列的行距节奏一致。
+   2. 字号与行高成对出现（--t-*）。
    3. 控件高度只有四档（--ctl-*），所有可点击元素的高度必须命中其中一档。
 
-   设计稿口径：窗口 640×853，经 .window-stage 的 transform: scale() 等比放大
-   （1080p 下约 1.22 倍），因此 36px 设计稿 ≈ 44px 屏幕（Apple 最小点击目标）。
+   兼容层：旧令牌名（--glass-* / --shadow-* / --orb-* / --text-* / --line …）
+   全部保留并重指向纸面与发丝线，使未迁移的页面自动扁平化。
+   设计稿口径：窗口 640×853，经 .window-stage 的 transform: scale() 等比放大。
    ============================================================ */
 
 :root {
   color-scheme: light;
 
-  /* ---------- 间距（4pt 栅格） ---------- */
+  /* ---------- 0. 原色（OKLCH，中性色带极轻微暖调，拒绝纯黑纯白纯灰） ---------- */
+  --n-98: oklch(98.6% 0.004 70);
+  --n-96: oklch(96.2% 0.005 70);
+  --n-93: oklch(93.2% 0.006 70);
+  --n-89: oklch(89.5% 0.007 70);
+  --n-72: oklch(72% 0.01 70);
+  --n-58: oklch(58% 0.012 70);
+  --n-45: oklch(45% 0.012 70);
+  --n-30: oklch(30% 0.011 70);
+  --n-24: oklch(24% 0.01 70);
+  --n-19: oklch(19.5% 0.009 70);
+  --n-15: oklch(15.5% 0.008 70);
+
+  /* 信号红（瑞士海报传统）· 语义原色 */
+  --red-62: oklch(62% 0.21 27);
+  --red-66: oklch(66% 0.2 27);
+  --blue: oklch(58% 0.19 255);
+  --green: oklch(72% 0.19 145);
+  --orange: oklch(75% 0.16 65);
+  --yellow: oklch(85% 0.16 95);
+  --indigo: oklch(52% 0.2 285);
+  --teal: oklch(72% 0.12 200);
+  --pink: oklch(65% 0.22 5);
+
+  /* ---------- 1. 语义表面：纸面四级，靠明度台阶分层（不用阴影） ---------- */
+  --paper: var(--n-98);   /* L0 基底 */
+  --paper-2: var(--n-96); /* L1 分组 / 卡片底 */
+  --paper-3: var(--n-93); /* L2 控件轨道 / 骨架 / 按下 */
+  --paper-4: var(--n-89); /* L3 禁用 / 深压 */
+
+  /* 墨色四级 + 结构线 */
+  --ink: var(--n-15);     /* 主文字 / 强结构线 */
+  --ink-2: var(--n-45);   /* 次要文字 · 占位符（≥4.5:1） */
+  --ink-3: var(--n-58);   /* 三级 · 仅非必要信息 */
+  --ink-4: var(--n-72);   /* 四级 · 禁用 / 装饰 */
+  --rule: var(--n-89);    /* 发丝线 */
+  --rule-strong: var(--ink); /* 2px 强线（瑞士签名） */
+
+  /* 强调色：全视图只允许一个 */
+  --accent: var(--red-62);
+  --on-accent: oklch(99% 0.003 70);
+  --accent-deep: oklch(52% 0.2 27);
+  --accent-text: oklch(50% 0.19 27); /* 文字链 · 纸面 ≥4.5:1 */
+  --accent-soft: color-mix(in oklch, var(--accent) 12%, var(--paper));
+
+  --focus-ring: var(--accent);
+  --scrim: oklch(15.5% 0.008 70 / 0.42);
+  --body-weight: 400;
+
+  --red: var(--red-62);
+  --purple: var(--indigo);
+  --green-text: oklch(46% 0.12 150);
+  --green-soft: color-mix(in oklch, var(--green) 16%, var(--paper));
+  --orange-text: oklch(50% 0.13 65);
+
+  /* ---------- 2. 间距（4pt 栅格） ---------- */
   --gh: 2px; /* half step：仅 hairline / 图标间隙 */
   --g1: 4px;
   --g2: 8px;
@@ -41,7 +100,7 @@
   --sp-9: 24px;
   --sp-10: 32px;
 
-  /* ---------- 外壳几何：所有浮层共用一条栅格 ----------
+  /* ---------- 3. 外壳几何：所有浮层共用一条栅格 ----------
      窗口内边距 16 → 顶栏 44 高 → 间距 12 → 内容顶 72（与侧栏顶边同线）
      侧栏 56 宽 → 间距 16 → 内容左 88（页面标题左缘 = 所有卡片左缘） */
   --shell-pad: 16px;
@@ -53,24 +112,26 @@
   --dock-w: 56px;
   --content-w: 536px; /* 640 - 88 - 16 */
 
-  /* ---------- 控件高度（四档） ---------- */
+  /* ---------- 4. 控件高度（四档） ---------- */
   --ctl-sm: 28px;
   --ctl-md: 32px;
   --ctl-lg: 36px; /* 默认按钮 / 输入框 ≈ 屏幕 44px */
   --ctl-xl: 44px;
   --touch: 36px;
+  --hit: 44px;
 
-  /* ---------- 字号 / 行高配对（设计稿 px） ---------- */
-  --t-caption: 10px;   --lh-caption: 14px; /* Caption 1 · 辅助角标 */
-  --t-footnote: 11px;  --lh-footnote: 16px; /* Footnote · 次要说明 */
-  --t-subhead: 12px;   --lh-subhead: 16px; /* Subhead · 表单标签 */
-  --t-callout: 13px;   --lh-callout: 18px; /* Callout · 紧凑正文 */
-  --t-body: 14px;      --lh-body: 20px; /* Body / Headline · 默认正文 */
-  --t-title3: 16px;    --lh-title3: 20px; /* Title 3 · 卡片标题 */
-  --t-title2: 18px;    --lh-title2: 22px; /* Title 2 */
-  --t-title1: 22px;    --lh-title1: 28px; /* Title 1 · 页面标题 */
-  --t-large: 28px;     --lh-large: 34px; /* Large Title */
-  --t-display: 40px;   --lh-display: 44px; /* 数字展示 */
+  /* ---------- 5. 字号 / 行高配对（设计稿 px） ---------- */
+  --t-micro: 10px;    --lh-micro: 12px; /* Swiss 标签 · 大写小字 */
+  --t-caption: 10px;  --lh-caption: 14px; /* Caption 1 · 辅助角标 */
+  --t-footnote: 11px; --lh-footnote: 16px; /* Footnote · 次要说明 */
+  --t-subhead: 12px;  --lh-subhead: 16px; /* Subhead · 表单标签 */
+  --t-callout: 13px;  --lh-callout: 18px; /* Callout · 紧凑正文 */
+  --t-body: 14px;     --lh-body: 20px; /* Body / Headline · 默认正文 */
+  --t-title3: 16px;   --lh-title3: 20px; /* Title 3 · 卡片标题 */
+  --t-title2: 18px;   --lh-title2: 22px; /* Title 2 */
+  --t-title1: 22px;   --lh-title1: 28px; /* Title 1 · 页面标题 */
+  --t-large: 28px;    --lh-large: 34px; /* Large Title */
+  --t-display: 40px;  --lh-display: 44px; /* 数字展示 */
 
   /* 旧字号别名（兼容） */
   --fs-2xs: var(--t-caption);
@@ -84,107 +145,100 @@
   --fs-4xl: var(--t-title1);
   --fs-5xl: var(--t-large);
 
-  /* 字重：只用四档 */
+  /* 字重 */
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
 
-  /* ---------- 圆角（与控件高度联动） ---------- */
+  /* ---------- 6. 圆角（iOS 连续圆角 · 瑞士刻度） ---------- */
+  --r-0: 0px;
   --r-xs: 4px;
-  --r-sm: 6px;
+  --r-sm: 6px;  /* 徽标 */
   --r-md: 8px;
-  --r-lg: 10px;
+  --r-lg: 10px; /* 按钮 · 输入 */
   --r-xl: 12px;
-  --r-2xl: 16px;
-  --r-3xl: 20px;
-  --r-4xl: 26px;
+  --r-2xl: 16px; /* 卡片 · 列表组 */
+  --r-3xl: 20px; /* 浮层 */
+  --r-4xl: 26px; /* 大容器 */
   --r-pill: 999px;
-  --r-window: 26px;
+  --r-window: 20px;
 
-  /* ---------- 颜色 · 浅色（Apple 系统色为基准） ---------- */
-  --desktop-bg: #dfe5ee;
-  --window-bg: #eef1f7;
-  --window-tint-1: #f8fafd;
-  --window-tint-2: #e8eef7;
-  --surface: #ffffff; /* 内容层实色 */
-  --surface-2: #f2f4f8; /* 内容层次级底 */
-  --surface-inset: rgba(118, 130, 152, 0.12);
-  --card: rgba(255, 255, 255, 0.58);
-  --card-solid: #ffffff;
-  --float-bg: rgba(255, 255, 255, 0.86);
-  --menu-bg: rgba(250, 250, 252, 0.95); /* 菜单/气泡：内容背后常有文字透出，比浮层更实 */
-  --drawer-bg: rgba(246, 248, 252, 0.86);
-  --inset: rgba(118, 130, 152, 0.12);
+  /* ---------- 7. 颜色语义（兼容层） ---------- */
+  --desktop-bg: oklch(91% 0.006 70);
+  --window-bg: var(--paper);
+  --window-tint-1: var(--paper);
+  --window-tint-2: var(--paper);
+  --surface: var(--paper);
+  --surface-2: var(--paper-2);
+  --surface-inset: var(--paper-2);
+  --card: var(--paper-2);
+  --card-solid: var(--paper);
+  --float-bg: var(--paper);
+  --menu-bg: var(--paper);
+  --drawer-bg: var(--paper);
+  --inset: var(--paper-2);
 
-  --text-1: #1d1d1f; /* primary */
-  --text-2: #5b5f66; /* secondary · 白底 6.4:1 */
-  --text-3: #6e6e73; /* tertiary · 白底 4.9:1 */
-  --text-4: #a1a1a8; /* placeholder / 装饰 */
+  --text-1: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --text-4: var(--ink-4);
 
-  --accent: #0a84ff;
-  --accent-deep: #0066d6;
-  --accent-soft: rgba(10, 132, 255, 0.12);
-  --accent-text: #0071e3; /* 文字链接近似色 · 白底 4.6:1 */
-  --green: #30d158;
-  --orange: #ff9f0a;
-  --red: #ff3b30;
-  --purple: #bf5af2;
-  --pink: #ff375f;
-  --teal: #64d2ff;
-  --yellow: #ffd60a;
+  --line: var(--rule);
+  --line-strong: var(--rule-strong);
+  --fill-1: var(--paper-2);
+  --fill-2: var(--paper-3);
+  --fill-3: var(--paper-4);
 
-  --line: rgba(60, 60, 67, 0.10);
-  --line-strong: rgba(60, 60, 67, 0.18);
-  --fill-1: rgba(120, 120, 128, 0.12);
-  --fill-2: rgba(120, 120, 128, 0.20);
-  --fill-3: rgba(120, 120, 128, 0.30);
+  /* 旧材质令牌：全部落到纸面 / 发丝线，不再有玻璃 */
+  --glass-bg: var(--paper);
+  --glass-bg-strong: var(--paper);
+  --glass-border: var(--rule);
+  --glass-rim: transparent;
+  --glass-shadow: none;
+  --glass-shadow-hover: none;
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --sidebar-top: var(--paper);
+  --sidebar-bottom: var(--paper);
+  --widget-top: var(--paper-2);
+  --widget-bottom: var(--paper-2);
+  --quick-bg: var(--paper-2);
+  --quick-bg-hover: var(--paper-3);
 
-  /* ---------- Liquid Glass 材质 ---------- */
-  --glass-bg: rgba(255, 255, 255, 0.5);
-  --glass-bg-strong: rgba(255, 255, 255, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.62);
-  --glass-rim: rgba(255, 255, 255, 0.92);
-  --glass-shadow: inset 0 1px 0 var(--glass-rim), 0 10px 30px rgba(31, 56, 102, 0.10),
-    0 2px 6px rgba(31, 56, 102, 0.05);
-  --glass-shadow-hover: inset 0 1px 0 var(--glass-rim), 0 18px 42px rgba(31, 56, 102, 0.16),
-    0 4px 12px rgba(31, 56, 102, 0.08);
-  --glass-blur: 20px;
-  --glass-saturate: 180%;
-  --sidebar-top: rgba(255, 255, 255, 0.72);
-  --sidebar-bottom: rgba(255, 255, 255, 0.36);
-  --widget-top: rgba(255, 255, 255, 0.70);
-  --widget-bottom: rgba(255, 255, 255, 0.40);
-  --quick-bg: rgba(255, 255, 255, 0.44);
-  --quick-bg-hover: rgba(255, 255, 255, 0.68);
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-pop: none;
+  --shadow-menu: none;
+  --orb-1: transparent;
+  --orb-2: transparent;
+  --orb-3: transparent;
+  --orb-4: transparent;
+  --backdrop: var(--scrim);
 
-  --shadow-card: var(--glass-shadow);
-  --shadow-hover: var(--glass-shadow-hover);
-  --shadow-pop: 0 18px 48px rgba(20, 30, 50, 0.22);
-  --shadow-menu: 0 12px 32px rgba(20, 30, 50, 0.2), 0 2px 8px rgba(20, 30, 50, 0.08);
-  --orb-1: rgba(56, 150, 255, 0.34);
-  --orb-2: rgba(96, 220, 255, 0.30);
-  --orb-3: rgba(176, 120, 255, 0.22);
-  --orb-4: rgba(255, 180, 110, 0.20);
-  --backdrop: rgba(245, 245, 247, 0.62);
+  /* 主按钮：纯色信号红，无渐变无阴影 */
+  --btn-primary-bg: var(--accent);
+  --btn-primary-shadow: none;
 
-  /* ---------- 动效 token（与 src/animation/presets.js 保持一致） ---------- */
-  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --dur-1: 100ms;
+  /* ---------- 8. 动效 token（与 src/animation/presets.js 保持一致） ----------
+     四档时长 120 / 240 / 400 / 600，退场 = 入场 75%（180ms）。
+     只用 expo / quart 减速曲线，禁用回弹与过冲。 */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-apple: var(--ease-out);
+  --dur-1: 120ms; /* 即时反馈：按下 / 变色 */
   --dur-2: 160ms;
-  --dur-3: 200ms;
-  --dur-4: 260ms;
-  --dur-5: 320ms;
-  --dur-6: 400ms;
+  --dur-3: 240ms; /* 状态变化：悬停 / 显隐 / 开关 */
+  --dur-4: 240ms;
+  --dur-5: 400ms; /* 布局变化：浮层 / 抽屉 */
+  --dur-6: 600ms; /* 入场揭示 */
+  --dur-exit: 180ms;
+  --stagger: 40ms;
   --press-scale: 0.97;
 
-  /* ---------- 主按钮风格开关（设置 → 外观） ---------- */
-  --btn-primary-bg: linear-gradient(180deg, #3aa5ff 0%, #0a84ff 55%, #0066d6 100%);
-  --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 18px rgba(10, 132, 255, 0.32);
-
-  /* ---------- 层级 ---------- */
+  /* ---------- 9. 层级 ---------- */
   --z-content: 1;
   --z-chrome: 30; /* 顶栏 / 侧栏 */
   --z-dock-fab: 32;
@@ -197,54 +251,46 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --desktop-bg: #14161c;
-  --window-bg: #17181d;
-  --window-tint-1: #23242b;
-  --window-tint-2: #17181e;
-  --surface: #2c2c2e;
-  --surface-2: #232326;
-  --surface-inset: rgba(255, 255, 255, 0.075);
-  --card: rgba(48, 50, 58, 0.62);
-  --card-solid: #2c2c2e;
-  --float-bg: rgba(48, 49, 56, 0.9);
-  --menu-bg: rgba(44, 46, 53, 0.95);
-  --drawer-bg: rgba(32, 33, 39, 0.88);
-  --inset: rgba(255, 255, 255, 0.075);
-  --text-1: #f5f5f7;
-  --text-2: #a8adb6;
-  --text-3: #8e8e96;
-  --text-4: #636369;
-  --accent: #309cff;
-  --accent-deep: #0a84ff;
-  --accent-soft: rgba(48, 156, 255, 0.18);
-  --accent-text: #409cff;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --fill-1: rgba(255, 255, 255, 0.08);
-  --fill-2: rgba(255, 255, 255, 0.16);
-  --fill-3: rgba(255, 255, 255, 0.24);
-  --glass-bg: rgba(52, 54, 64, 0.5);
-  --glass-bg-strong: rgba(52, 54, 64, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-rim: rgba(255, 255, 255, 0.16);
-  --glass-shadow: inset 0 1px 0 var(--glass-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
-  --glass-shadow-hover: inset 0 1px 0 var(--glass-rim), 0 18px 42px rgba(0, 0, 0, 0.5);
-  --sidebar-top: rgba(66, 68, 80, 0.62);
-  --sidebar-bottom: rgba(38, 40, 48, 0.42);
-  --widget-top: rgba(64, 66, 78, 0.58);
-  --widget-bottom: rgba(40, 42, 50, 0.4);
-  --quick-bg: rgba(255, 255, 255, 0.06);
-  --quick-bg-hover: rgba(255, 255, 255, 0.11);
-  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.6);
-  --shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --orb-1: rgba(48, 140, 255, 0.32);
-  --orb-2: rgba(72, 190, 230, 0.18);
-  --orb-3: rgba(160, 100, 255, 0.24);
-  --orb-4: rgba(255, 160, 80, 0.12);
-  --backdrop: rgba(20, 20, 22, 0.66);
+  --paper: var(--n-15);
+  --paper-2: var(--n-19);
+  --paper-3: var(--n-24);
+  --paper-4: var(--n-30);
+  --ink: var(--n-98);
+  --ink-2: var(--n-72);
+  --ink-3: var(--n-58);
+  --ink-4: var(--n-45);
+  --rule: var(--n-30);
+  --accent: var(--red-66);
+  --on-accent: var(--n-15);
+  --accent-deep: var(--red-62);
+  --accent-text: oklch(72% 0.17 27);
+  --accent-soft: color-mix(in oklch, var(--accent) 18%, var(--paper));
+  --scrim: oklch(8% 0.006 70 / 0.62);
+  --body-weight: 350;
+
+  --blue: oklch(66% 0.17 255);
+  --green: oklch(76% 0.17 145);
+  --orange: oklch(78% 0.15 65);
+  --yellow: oklch(86% 0.15 95);
+  --indigo: oklch(62% 0.18 285);
+  --teal: oklch(76% 0.11 200);
+  --pink: oklch(68% 0.2 5);
+  --red: var(--red-66);
+  --green-text: oklch(78% 0.16 148);
+  --green-soft: color-mix(in oklch, var(--green) 18%, var(--paper));
+  --orange-text: oklch(80% 0.14 70);
+
+  --desktop-bg: oklch(11% 0.006 70);
+  --surface-inset: var(--paper-2);
+  --inset: var(--paper-2);
+  --text-4: var(--ink-4);
+  --fill-1: var(--paper-2);
+  --fill-2: var(--paper-3);
+  --fill-3: var(--paper-4);
 }
 
+/* 兼容旧的「主按钮纯色」开关：现在主按钮本来就是纯色 */
 [data-btn-style='solid'] {
   --btn-primary-bg: var(--accent);
-  --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 6px 16px rgba(10, 132, 255, 0.28);
+  --btn-primary-shadow: none;
 }

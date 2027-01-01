@@ -7,12 +7,6 @@
     <div class="dial-card card" :class="{ warn: isWarn, done: finished }">
       <div class="dial-wrap">
         <svg class="dial-svg" viewBox="0 0 240 240">
-          <defs>
-            <linearGradient id="tmGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#ff9f0a" />
-              <stop offset="100%" stop-color="#0a84ff" />
-            </linearGradient>
-          </defs>
           <circle cx="120" cy="120" :r="radius" class="dial-track" />
           <circle
             cx="120" cy="120" :r="radius"
@@ -25,7 +19,7 @@
         <div class="dial-center">
           <div class="time-text" :class="{ 'small-h': displayText.length > 5 }">{{ displayText }}</div>
           <p class="dial-state">
-            <span v-if="finished" class="st-done">⏰ 时间到！</span>
+            <span v-if="finished" class="st-done">时间到！</span>
             <span v-else-if="running" class="st-run">{{ mode === 'countdown' ? '倒计时进行中…' : '正计时进行中…' }}</span>
             <span v-else-if="active">已暂停</span>
             <span v-else>{{ mode === 'countdown' ? '请选择预设或设定时间' : '点击开始计时' }}</span>
@@ -97,7 +91,7 @@
             </svg>
             <div class="tm-fs-time-wrap">
               <div class="tm-fs-time" :class="{ 'long-t': displayText.length > 5 }">{{ displayText }}</div>
-              <p class="tm-fs-state">{{ finished ? '⏰ 时间到啦！' : (running ? (isWarn ? '最后 30 秒，加油！' : '时间流逝中…') : '已暂停 · 点击继续') }}</p>
+              <p class="tm-fs-state">{{ finished ? '时间到啦！' : (running ? (isWarn ? '最后 30 秒，加油！' : '时间流逝中…') : '已暂停 · 点击继续') }}</p>
             </div>
           </div>
         </div>
@@ -199,24 +193,24 @@ const modeTabs = [
 .tm-root { display: flex; flex-direction: column; gap: var(--g3); }
 
 .dial-card { padding: var(--g4) var(--g3); display: flex; justify-content: center; }
-.dial-card.warn { border-color: rgba(255, 59, 48, 0.4); background: linear-gradient(155deg, rgba(255, 59, 48, 0.08), rgba(255, 59, 48, 0.03)); }
-.dial-card.done { border-color: var(--red); }
+.dial-card.warn { border-color: var(--accent); background: var(--accent-soft); }
+.dial-card.done { border-color: var(--accent); }
 .dial-wrap { position: relative; width: 238px; height: 238px; }
 .dial-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.dial-track { fill: none; stroke: var(--inset); stroke-width: 11; }
-.fs-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 6; }
-.dial-arc { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease; }
-.warnArc { stroke: var(--red) !important; }
-.doneArc { stroke: var(--red) !important; }
+.dial-track { fill: none; stroke: var(--paper-4); stroke-width: 11; }
+.fs-track { fill: none; stroke: var(--n-30); stroke-width: 6; }
+.dial-arc { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 0.24s linear, stroke var(--dur-1) var(--ease-out-quart); }
+.warnArc { stroke: var(--accent) !important; }
+.doneArc { stroke: var(--accent) !important; }
 .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.time-text { font-size: 52px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.time-text { font-size: 52px; font-weight: var(--fw-bold); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .time-text.small-h { font-size: 42px; }
-.warn .time-text, .done .time-text { color: var(--red); animation: breatheRed 1s ease-in-out infinite; }
+.warn .time-text, .done .time-text { color: var(--accent-text); animation: warnPulse 1.2s ease-in-out infinite; }
 .done .time-text { animation: none; }
-@keyframes breatheRed { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.05); } }
+@keyframes warnPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 .dial-state { margin-top: 8px; font-size: var(--fs-lg); color: var(--text-3); font-weight: 600; }
-.st-run { color: var(--orange); }
-.st-done { color: var(--red); font-weight: 800; font-size: 15px; }
+.st-run { color: var(--ink-2); }
+.st-done { color: var(--accent-text); font-weight: var(--fw-bold); font-size: 15px; }
 
 .ctrl-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--g3); }
 .main-ctrl { height: var(--ctl-xl); font-size: var(--t-body); border-radius: var(--r-xl); }
@@ -234,34 +228,39 @@ const modeTabs = [
 .hms-item span { font-size: var(--fs-md); color: var(--text-3); flex: none; }
 .set-btn { flex: none; height: var(--ctl-xl); padding: 0 var(--g3); font-size: var(--t-body); margin-left: var(--gh); }
 
-.bg-tip { display: flex; align-items: flex-start; gap: var(--g2); padding: var(--g3); border-radius: var(--r-xl); background: var(--accent-soft); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); }
+.bg-tip { display: flex; align-items: flex-start; gap: var(--g2); padding: var(--g3); border-radius: var(--r-xl); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--ink-2); }
 .bg-tip .icon-bi { flex: none; margin-top: var(--gh); }
 .fs-entry { height: var(--ctl-xl); font-size: var(--t-body); }
 
 /* 全屏计时 */
 .tm-fs { align-items: center; justify-content: space-between; padding: 32px 44px 40px; transition: background 0.4s ease; }
-.tm-fs.warn { background: radial-gradient(1000px 700px at 50% 20%, #5c1418 0%, #1c080b 65%, #0b0506 100%); }
-.tm-fs.done { background: radial-gradient(1000px 700px at 50% 20%, #7a1014 0%, #24080a 70%); }
+.tm-fs.warn,
+.tm-fs.done { background: var(--n-15); }
 .tm-fs-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
-.tm-fs-pill { font-size: 22px; font-weight: 600; padding: 10px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
-.tm-fs-exit { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: var(--fs-3xl); font-weight: 600; cursor: pointer; }
+.tm-fs-pill { font-size: 22px; font-weight: 600; padding: 10px 22px; border-radius: var(--r-pill); background: var(--n-24); color: var(--n-98); }
+.tm-fs-exit { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: var(--r-pill); background: var(--n-24); color: var(--n-98); font-size: var(--fs-3xl); font-weight: 600; cursor: pointer; transition: background var(--dur-1) var(--ease-out-quart); }
+@media (hover: hover) {
+  .tm-fs-exit:hover { background: var(--n-30); }
+}
 .tm-fs-mid { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
 .tm-fs-ring-box { position: relative; width: min(76vh, 82vw, 640px); aspect-ratio: 1 / 1; }
 .tm-fs-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.tm-fs-svg .dial-arc { stroke-width: 6; stroke: #64d2ff; }
+.tm-fs-svg .dial-arc { stroke-width: 6; stroke: var(--n-98); }
+.tm-fs-svg .warnArc, .tm-fs-svg .doneArc { stroke: var(--accent) !important; }
 .tm-fs-time-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.tm-fs-time { font-size: clamp(76px, 13vw, 150px); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
+.tm-fs-time { font-size: clamp(76px, 13vw, 150px); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; color: var(--n-98); }
 .tm-fs-time.long-t { font-size: clamp(64px, 11vw, 125px); }
-.tm-fs.warn .tm-fs-time { color: #ff6961; animation: fsPulse 1s ease-in-out infinite; }
-.tm-fs.done .tm-fs-time { color: #ff453a; }
-@keyframes fsPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(1.05); } }
-.tm-fs-state { margin-top: 22px; font-size: 26px; color: rgba(255, 255, 255, 0.78); font-weight: 600; }
+.tm-fs.warn .tm-fs-time { color: var(--accent); animation: fsPulse 1.2s ease-in-out infinite; }
+.tm-fs.done .tm-fs-time { color: var(--accent); animation: none; }
+@keyframes fsPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.tm-fs-state { margin-top: 22px; font-size: 26px; color: var(--n-72); font-weight: 600; }
 .tm-fs-bottom { width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .tm-fs-presets { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.tm-fs-chip { padding: 10px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 20px; font-weight: 600; cursor: pointer; border: 1.5px solid transparent; }
-.tm-fs-chip.active { border-color: #64d2ff; background: rgba(100, 210, 255, 0.22); color: #64d2ff; }
+.tm-fs-chip { padding: 10px 22px; border-radius: var(--r-pill); background: var(--n-19); color: var(--n-98); font-size: 20px; font-weight: 600; cursor: pointer; border: 1px solid var(--n-30); transition: background var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart), border-color var(--dur-1) var(--ease-out-quart); }
+.tm-fs-chip.active { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .tm-fs-btns { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; width: 100%; }
-.tm-fs-btn { height: 82px; border-radius: 24px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: var(--fs-5xl); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; }
-.tm-fs-btn.primary { background: linear-gradient(180deg, #3aa5ff, #0a84ff); box-shadow: 0 16px 40px rgba(10, 132, 255, 0.4); }
+.tm-fs-btn { height: 82px; border-radius: var(--r-3xl); background: var(--n-24); color: var(--n-98); font-size: var(--fs-5xl); font-weight: var(--fw-bold); display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; transition: opacity var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart); }
+.tm-fs-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
+.tm-fs-btn.primary { background: var(--accent); color: var(--on-accent); }
 .tm-fs-btn:disabled { opacity: 0.4; }
 </style>

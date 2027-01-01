@@ -1,5 +1,6 @@
 /* ============================================================
    基础样式：重置 / 字体 / 排版 / 对齐工具 / 无障碍
+   瑞士国际主义 × iOS 18 扁平 — 零阴影 · 零渐变 · 零模糊
    ============================================================ */
 
 @font-face {
@@ -34,11 +35,14 @@ body {
 body {
   font-family: var(--font-sans);
   font-size: var(--t-body);
+  font-weight: var(--body-weight, 400);
   line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  color: var(--text-1);
+  color: var(--ink);
+  background: var(--paper);
+  text-wrap: pretty;
   user-select: none;
 }
 
@@ -84,14 +88,24 @@ a:hover {
   text-decoration: underline;
 }
 
-/* 键盘焦点环：只在 :focus-visible 时出现（鼠标点击不显示） */
+/* 选中文字：信号色块反白 */
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 键盘焦点环：全站统一 2px 强调色 + 2px 外偏移（鼠标点击不显示） */
+:focus {
+  outline: none;
+}
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
 
 /* ---------- 排版：字号 + 行高成对 ---------- */
+.t-micro { font-size: var(--t-micro); line-height: var(--lh-micro); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; }
 .t-caption { font-size: var(--t-caption); line-height: var(--lh-caption); }
 .t-footnote { font-size: var(--t-footnote); line-height: var(--lh-footnote); }
 .t-subhead { font-size: var(--t-subhead); line-height: var(--lh-subhead); }
@@ -101,24 +115,49 @@ a:hover {
 .t-title2 { font-size: var(--t-title2); line-height: var(--lh-title2); }
 .t-title1 { font-size: var(--t-title1); line-height: var(--lh-title1); }
 .t-large { font-size: var(--t-large); line-height: var(--lh-large); }
+.t-headline { font-size: var(--t-body); line-height: var(--lh-body); font-weight: var(--fw-semibold); }
 
-/* 页面标题块：所有页面共用同一高度（28 + 4 + 18 = 50px），下方统一留 16px */
+/* 瑞士标签：大写小字、字距拉开，用于页头眉标 / 分节标 */
+.eyebrow {
+  font-size: var(--t-micro);
+  line-height: var(--lh-micro);
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+/* 序号：等宽 + 强调色 */
+.idx {
+  font-family: var(--font-mono, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  font-size: var(--t-micro);
+  line-height: var(--lh-micro);
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+/* 瑞士结构线：2px 墨线（签名）/ 1px 发丝线 */
+.rule-strong { height: 2px; background: var(--rule-strong); border: 0; }
+.rule-hair { height: 1px; background: var(--rule); border: 0; }
+
+/* 页面标题块：iOS Large Title + 左对齐；下方统一留 16px */
 .page-head {
   flex: none;
   margin-bottom: var(--g4);
 }
 .page-title {
-  font-size: var(--t-title1);
-  line-height: var(--lh-title1);
+  font-size: var(--t-large);
+  line-height: var(--lh-large);
   font-weight: var(--fw-bold);
   letter-spacing: -0.02em;
-  color: var(--text-1);
+  color: var(--ink);
+  text-wrap: balance;
 }
 .page-sub {
   margin-top: var(--gh);
   font-size: var(--t-callout);
   line-height: var(--lh-callout);
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 
 /* 区块标题：图标 16 + 间隙 6 + 文字 16/20，图标与文字光学居中对齐 */
@@ -129,7 +168,7 @@ a:hover {
   font-size: var(--t-title3);
   line-height: var(--lh-title3);
   font-weight: var(--fw-semibold);
-  color: var(--text-1);
+  color: var(--ink);
 }
 .section-title .icon-bi {
   color: var(--accent);
@@ -185,19 +224,19 @@ a:hover {
   vertical-align: -0.125em;
 }
 
-/* ---------- 滚动条 ---------- */
+/* ---------- 滚动条（发丝线风格，无轨道底色） ---------- */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--fill-2);
+  background: var(--rule);
   border-radius: var(--r-pill);
   border: 1px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--fill-3);
+  background: var(--ink-4);
   background-clip: padding-box;
   border: 1px solid transparent;
 }
@@ -206,10 +245,10 @@ a:hover {
 }
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--fill-2) transparent;
+  scrollbar-color: var(--rule) transparent;
 }
 
-/* ---------- 无障碍：减少动效 / 降低透明度 / 增强对比 ---------- */
+/* ---------- 无障碍：减少动效 / 增强对比 ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -220,25 +259,20 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .card {
-    --glass-bg: var(--surface);
-    --glass-bg-strong: var(--surface);
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-}
 @media (prefers-contrast: more) {
   :root {
-    --line: rgba(0, 0, 0, 0.4);
-    --text-2: #3a3d42;
-    --text-3: #44464b;
+    --line: var(--ink-3);
+    --rule: var(--ink-3);
+    --text-2: var(--ink);
+    --text-3: var(--ink-2);
+    --ink-2: var(--ink);
   }
   [data-theme='dark'] {
-    --line: rgba(255, 255, 255, 0.5);
-    --text-2: #d0d3d9;
-    --text-3: #c0c3c9;
+    --line: var(--n-58);
+    --rule: var(--n-58);
+    --text-2: var(--n-89);
+    --text-3: var(--n-72);
+    --ink-2: var(--n-89);
   }
 }
 

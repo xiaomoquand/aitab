@@ -190,12 +190,9 @@ export function isOffEffort(level) {
   return flat === 'off' || flat === 'none' || flat === '关闭'
 }
 export function effortTextColor(level, pct) {
-  if (isOffEffort(level)) return '#76756f'
-  const energy = clamp01((clamp01(pct) - 1 / 3) / (2 / 3))
-  const r = Math.round(COLOR_BLUE[0] + (COLOR_TEXT_VIOLET[0] - COLOR_BLUE[0]) * energy)
-  const g = Math.round(COLOR_BLUE[1] + (COLOR_TEXT_VIOLET[1] - COLOR_BLUE[1]) * energy)
-  const b = Math.round(COLOR_BLUE[2] + (COLOR_TEXT_VIOLET[2] - COLOR_BLUE[2]) * energy)
-  return `rgb(${r},${g},${b})`
+  /* 瑞士风格：不用蓝→紫的强度渐变，档位只靠文字名与位置表达，统一用墨色 */
+  void pct
+  return isOffEffort(level) ? 'var(--ink-3)' : 'var(--ink)'
 }
 export function effortColorAt(level, index, total) {
   const pct = total > 1 ? index / (total - 1) : 0

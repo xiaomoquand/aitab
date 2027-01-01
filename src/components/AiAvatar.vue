@@ -1,12 +1,12 @@
 <template>
   <span class="ai-avatar-box" :style="boxStyle">
     <img v-if="avatar" class="aa-img" :src="avatar" alt="AI 头像" draggable="false" />
-    <Icon v-else name="bot" :size="iconSize" color="#fff" />
+    <Icon v-else name="bot" :size="iconSize" color="var(--paper)" />
   </span>
 </template>
 
 <script setup>
-/* AI 助手头像：设置里可自定义上传图片，未设置时显示默认渐变机器人图标 */
+/* AI 助手头像：设置里可自定义上传图片，未设置时显示墨色方块机器人图标 */
 import { computed } from 'vue'
 import Icon from './Icon.vue'
 import { useSettings } from '../composables/useSettings.js'
@@ -34,8 +34,7 @@ const boxStyle = computed(() => ({
   justify-content: center;
   flex: none;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--accent), var(--teal));
-  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.28);
+  background: var(--ink);
 }
 .aa-img {
   width: 100%;

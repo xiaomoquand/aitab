@@ -43,7 +43,7 @@
       <p>正在从和风天气拉取全量气象数据…</p>
     </div>
     <div v-else-if="error && !data" class="card wt-state-box">
-      <Icon name="warning" :size="28" color="var(--orange)" />
+      <Icon name="warning" :size="28" color="var(--orange-text)" />
       <p class="err-text">{{ error }}</p>
       <button class="btn btn-primary" @click="manualRefresh">重新获取</button>
     </div>
@@ -72,8 +72,8 @@
             <p class="wt-hero-sub">体感 {{ data.feels }}° · 湿度 {{ data.humidity }}% · {{ data.windScale != null ? data.windScale + '级风' : '' }}</p>
           </div>
           <div class="wt-hero-right">
-            <WeatherIcon :name="data.icon" :size="78" color="#fff" />
-            <div v-if="data.aqi != null" class="aqi-pill" :style="{ background: aqiColor(data) }">
+            <WeatherIcon :name="data.icon" :size="78" color="var(--paper)" />
+            <div v-if="data.aqi != null" class="aqi-pill">
               AQI {{ data.aqi }} · {{ data.aqiCategory }}
             </div>
           </div>
@@ -99,12 +99,12 @@
           <span class="wt-sec-sub">{{ data.alerts.length ? data.alerts.length + ' 条生效预警' : '当前无预警' }}</span>
         </div>
         <div v-if="!data.alerts.length" class="card wt-safe-card">
-          <Icon name="check-circle" :size="18" color="var(--green)" />
+          <Icon name="check-circle" :size="18" color="var(--green-text)" />
           <span>当前位置暂无生效中的气象灾害预警</span>
         </div>
-        <div v-for="(a, i) in data.alerts" :key="a.id || i" class="card wt-alert-card" :style="{ borderLeftColor: alertColor(a) }">
+        <div v-for="(a, i) in data.alerts" :key="a.id || i" class="card wt-alert-card">
           <div class="alert-head">
-            <span class="alert-tag" :style="{ background: alertColor(a) }">{{ a.eventType?.name || '气象' }}预警</span>
+            <span class="alert-tag">{{ a.eventType?.name || '气象' }}预警</span>
             <strong>{{ a.headline || a.senderName }}</strong>
           </div>
           <p class="alert-meta">{{ a.senderName }} · 发布时间 {{ fmtIso(a.issuedTime || a.effectiveTime) }} · 解除时间 {{ fmtIso(a.expireTime) }}</p>
@@ -223,7 +223,7 @@
         </div>
         <template v-if="data.airQuality">
           <div class="card aq-summary">
-            <div class="aq-badge" :style="{ background: aqiColor(data) }">
+            <div class="aq-badge">
               <strong>{{ primaryAqi?.aqi ?? '--' }}</strong>
               <span>{{ primaryAqi?.category || primaryAqi?.name }}</span>
             </div>
@@ -521,15 +521,6 @@ function dayLabel(iso, i) {
   const d = new Date(String(iso))
   return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()] || ''
 }
-function aqiColor(d) {
-  const c = d?.airQuality?.indexes?.find((i) => i.code === 'cn-mee')?.color || d?.airQuality?.indexes?.[0]?.color
-  if (c && c.red != null) return `rgba(${c.red}, ${c.green}, ${c.blue}, 0.92)`
-  return '#22b14c'
-}
-function alertColor(a) {
-  const map = { blue: '#2563eb', yellow: '#d97706', orange: '#ea580c', red: '#dc2626' }
-  return map[a?.color?.code] || (a?.color?.blue != null ? `rgb(${a.color.red},${a.color.green},${a.color.blue})` : '#ea580c')
-}
 
 async function loadData(force = false) {
   if (loading.value) return
@@ -657,7 +648,7 @@ onBeforeUnmount(() => {
 .city-result-item { display: flex; align-items: center; justify-content: space-between; padding: var(--g2) var(--g3); border-radius: var(--r-lg); background: var(--fill-1); cursor: pointer; text-align: left; color: var(--text-1); }
 .cr-name { font-size: var(--t-callout); font-weight: var(--fw-semibold); }
 .cr-coord { font-size: var(--fs-sm); color: var(--text-3); }
-.city-msg { margin: 0; font-size: var(--t-footnote); color: var(--orange); }
+.city-msg { margin: 0; font-size: var(--t-footnote); color: var(--orange-text); }
 
 .wt-state-box { padding: var(--g8) var(--g5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--g3); font-size: var(--t-callout); color: var(--text-2); text-align: center; }
 .err-text { margin: 0; color: var(--red); line-height: 1.5; }
@@ -665,23 +656,23 @@ onBeforeUnmount(() => {
 .wt-nav-chips { display: flex; gap: var(--g2); overflow-x: auto; padding-bottom: var(--gh); scrollbar-width: none; position: sticky; top: calc(var(--g4) * -1); z-index: 3; background: var(--window-tint-1); padding-top: var(--g2); margin-top: calc(var(--g2) * -1); }
 .wt-nav-chips::-webkit-scrollbar { display: none; }
 .wt-nav-chips .chip { flex: none; display: inline-flex; align-items: center; gap: var(--gap-icon-sm); cursor: pointer; }
-.nav-badge { font-style: normal; background: var(--red); color: #fff; font-size: var(--t-caption); line-height: var(--lh-caption); border-radius: var(--r-pill); padding: 0 var(--g1); }
+.nav-badge { font-style: normal; background: var(--accent); color: var(--on-accent); font-size: var(--t-caption); line-height: var(--lh-caption); border-radius: var(--r-pill); padding: 0 var(--g1); }
 
-.wt-hero { border-radius: var(--r-3xl); padding: var(--g5) var(--g5) var(--g4); background: linear-gradient(135deg, #0a84ff, #30b0c7); color: #fff; box-shadow: 0 12px 28px rgba(10, 132, 255, 0.28); }
+.wt-hero { border-radius: var(--r-3xl); padding: var(--g5) var(--g5) var(--g4); background: var(--ink); color: var(--paper); }
 .wt-hero-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .wt-hero-city { margin: 0 0 var(--g2); font-size: var(--t-callout); opacity: 0.92; font-weight: var(--fw-semibold); }
 .wt-hero-temp-row { display: flex; align-items: center; gap: var(--g4); }
-.wt-big-temp { font-size: 58px; line-height: 1; font-weight: 800; letter-spacing: -2px; }
+.wt-big-temp { font-size: 58px; line-height: 1; font-weight: var(--fw-bold); letter-spacing: -0.03em; }
 .wt-cond-col { display: flex; flex-direction: column; gap: var(--g1); }
 .wt-cond-col strong { font-size: 19px; }
 .wt-cond-col span { font-size: var(--fs-lg); opacity: 0.92; }
 .wt-hero-sub { margin: var(--g3) 0 0; font-size: var(--t-footnote); opacity: 0.92; }
 .wt-hero-right { display: flex; flex-direction: column; align-items: center; gap: var(--g3); }
-.aqi-pill { font-size: var(--t-footnote); font-weight: var(--fw-bold); padding: var(--gh) var(--g3); border-radius: var(--r-pill); color: #fff; }
-.wt-hero-meta { margin-top: var(--g4); padding-top: var(--g3); border-top: 1px solid rgba(255,255,255,0.24); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--g2); font-size: var(--t-footnote); opacity: 0.95; }
-.wt-hero-meta a { color: #fff; text-decoration: underline; }
+.aqi-pill { font-size: var(--t-footnote); font-weight: var(--fw-semibold); padding: var(--gh) var(--g3); border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; }
+.wt-hero-meta { margin-top: var(--g4); padding-top: var(--g3); border-top: 1px solid color-mix(in oklch, var(--paper) 24%, transparent); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--g2); font-size: var(--t-footnote); opacity: 0.95; }
+.wt-hero-meta a { color: var(--paper); text-decoration: underline; }
 
-.wt-error-banner { display: flex; gap: var(--g2); align-items: flex-start; padding: var(--g3); border-radius: var(--r-xl); background: rgba(255, 159, 10, 0.12); color: var(--text-1); font-size: var(--t-footnote); line-height: var(--lh-footnote); }
+.wt-error-banner { display: flex; gap: var(--g2); align-items: flex-start; padding: var(--g3); border-radius: var(--r-xl); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); font-size: var(--t-footnote); line-height: var(--lh-footnote); }
 .wt-error-banner p { margin: 2px 0 0; color: var(--text-2); }
 
 .wt-section { scroll-margin-top: 44px; display: flex; flex-direction: column; gap: var(--g3); }
@@ -691,10 +682,10 @@ onBeforeUnmount(() => {
 .wt-sub-chips { display: flex; gap: var(--g2); flex-wrap: wrap; }
 
 .wt-safe-card { padding: var(--g3) var(--g4); display: flex; align-items: center; gap: var(--g2); font-size: var(--t-callout); color: var(--text-2); }
-.wt-alert-card { padding: var(--g4); border-left: 4px solid var(--orange); display: flex; flex-direction: column; gap: var(--g3); }
+.wt-alert-card { padding: var(--g4); border-left: 4px solid var(--accent); display: flex; flex-direction: column; gap: var(--g3); }
 .alert-head { display: flex; align-items: center; gap: var(--g2); flex-wrap: wrap; }
 .alert-head strong { font-size: var(--t-body); }
-.alert-tag { color: #fff; font-size: var(--t-caption); line-height: var(--lh-caption); font-weight: var(--fw-bold); padding: var(--gh) var(--g2); border-radius: var(--r-sm); }
+.alert-tag { background: var(--accent); color: var(--on-accent); font-size: var(--t-caption); line-height: var(--lh-caption); font-weight: var(--fw-semibold); padding: var(--gh) var(--g2); border-radius: var(--r-sm); }
 .alert-meta { margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
 .alert-body { margin: var(--gh) 0 0; font-size: var(--t-body); line-height: var(--lh-body); color: var(--text-1); }
 .alert-extra { font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); background: var(--fill-1); padding: var(--g2) var(--g3); border-radius: var(--r-lg); }
@@ -708,7 +699,7 @@ onBeforeUnmount(() => {
   flex: none;
   width: 14px;
   height: 14px;
-  background: var(--accent);
+  background: var(--ink-2);
   opacity: 0.9;
 }
 .idx-ico { width: 16px; height: 16px; }
@@ -747,7 +738,7 @@ onBeforeUnmount(() => {
 .day-extra-line { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
 
 .aq-summary { padding: var(--g4); display: flex; gap: var(--g4); align-items: center; }
-.aq-badge { flex: none; width: 80px; height: 80px; border-radius: var(--r-3xl); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.aq-badge { flex: none; width: 80px; height: 80px; border-radius: var(--r-3xl); background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .aq-badge strong { font-size: var(--fs-5xl); line-height: 1.1; }
 .aq-badge span { font-size: var(--t-footnote); margin-top: var(--gh); }
 .aq-health { flex: 1; min-width: 0; font-size: var(--fs-md); line-height: 1.6; color: var(--text-2); }
@@ -757,7 +748,7 @@ onBeforeUnmount(() => {
 .pollutant-card { padding: var(--g3); display: flex; flex-direction: column; gap: var(--g1); }
 .poll-top { display: flex; flex-direction: column; gap: var(--gh); }
 .poll-top strong { font-size: var(--fs-md); }
-.poll-top span { font-size: var(--fs-lg); font-weight: 700; color: var(--accent); }
+.poll-top span { font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--ink); }
 .poll-full { margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
 .poll-sub { font-size: var(--fs-xs); color: var(--text-2); }
 
@@ -766,13 +757,13 @@ onBeforeUnmount(() => {
 .idx-top { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-icon); flex-wrap: wrap; }
 .idx-top strong { font-size: var(--fs-lg); }
 .idx-level { font-size: var(--t-footnote); font-weight: var(--fw-medium); padding: var(--gh) var(--g2); border-radius: var(--r-pill); background: var(--fill-1); color: var(--text-2); }
-.idx-level.lv-1 { background: rgba(48, 209, 88, 0.15); color: #1ea846; }
-.idx-level.lv-2 { background: rgba(10, 132, 255, 0.14); color: var(--accent); }
-.idx-level.lv-3 { background: rgba(255, 159, 10, 0.16); color: #d97706; }
-.idx-level.lv-4, .idx-level.lv-5 { background: rgba(255, 59, 48, 0.14); color: var(--red); }
+.idx-level.lv-1 { background: var(--green-soft); color: var(--green-text); }
+.idx-level.lv-2 { background: var(--paper-3); color: var(--ink); }
+.idx-level.lv-3 { background: color-mix(in oklch, var(--orange) 18%, var(--paper)); color: var(--orange-text); }
+.idx-level.lv-4, .idx-level.lv-5 { background: var(--accent-soft); color: var(--accent-text); }
 .idx-text { margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--text-2); }
 
-.raw-json-box { margin: 0; max-height: 320px; overflow: auto; background: rgba(20, 24, 35, 0.92); color: #d6e4ff; font-size: var(--t-footnote); line-height: 1.5; padding: var(--g3); border-radius: var(--r-xl); white-space: pre; font-family: var(--font-sans); }
+.raw-json-box { margin: 0; max-height: 320px; overflow: auto; background: var(--n-15); color: var(--n-96); font-size: var(--t-footnote); line-height: 1.5; padding: var(--g3); border-radius: var(--r-xl); white-space: pre; font-family: var(--font-sans); }
 
 @media (max-width: 560px) {
   .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

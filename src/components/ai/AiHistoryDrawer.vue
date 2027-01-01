@@ -199,8 +199,8 @@ onUnmounted(() => clearTimeout(clearTimer))
   justify-self: end;
 }
 .clear-btn.confirm {
-  color: var(--red);
-  background: rgba(255, 59, 48, 0.12);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 .history-body {
   flex: 1;
@@ -217,32 +217,34 @@ onUnmounted(() => clearTimeout(clearTimer))
   gap: var(--g3);
   padding: var(--g3);
   border-radius: var(--r-2xl);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--paper-2);
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background var(--dur-2) ease, border-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
+  transition: background var(--dur-1) var(--ease-out-quart), border-color var(--dur-1) var(--ease-out-quart);
 }
-.history-item:hover {
-  box-shadow: var(--shadow-hover);
+@media (hover: hover) {
+  .history-item:hover {
+    background: var(--paper-3);
+  }
 }
 .history-item.active {
-  border-color: rgba(10, 132, 255, 0.42);
-  background: linear-gradient(145deg, rgba(10, 132, 255, 0.1), rgba(10, 132, 255, 0.03)), var(--widget-top);
+  border-color: var(--rule-strong);
+  background: var(--paper-3);
 }
 .hi-icon {
   width: 32px;
   height: 32px;
   border-radius: var(--r-md);
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--paper-3);
+  color: var(--ink-2);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
 .history-item.active .hi-icon {
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  color: #fff;
+  background: var(--ink);
+  color: var(--paper);
 }
 .hi-main { flex: 1; min-width: 0; }
 .hi-title-row { display: flex; align-items: center; gap: var(--g2); min-width: 0; }
@@ -295,9 +297,11 @@ onUnmounted(() => clearTimeout(clearTimer))
   margin: calc(var(--g1) * -1) calc(var(--g1) * -1) calc(var(--g1) * -1) 0;
   color: var(--text-3);
 }
-.hi-del:hover {
-  background: rgba(255, 59, 48, 0.12);
-  color: var(--red);
+@media (hover: hover) {
+  .hi-del:hover {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
 }
 .hi-empty {
   flex: 1;
@@ -317,7 +321,7 @@ onUnmounted(() => clearTimeout(clearTimer))
   width: 64px;
   height: 64px;
   border-radius: var(--r-3xl);
-  background: var(--accent-soft);
+  background: var(--paper-3);
   display: flex;
   align-items: center;
   justify-content: center;

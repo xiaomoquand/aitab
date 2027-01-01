@@ -45,7 +45,7 @@
 
             <div v-else-if="kind === 'audio'" class="audio-box card">
               <div class="preview-tile audio-tile" :style="{ background: meta.color }">
-                <Icon name="file-audio" :size="40" color="#fff" />
+                <Icon name="file-audio" :size="40" color="var(--paper)" />
               </div>
               <p class="audio-name t-body">{{ file.name }}</p>
               <audio :key="url" controls :src="url" style="width: 100%"></audio>
@@ -70,7 +70,7 @@
 
             <div v-else class="fallback-box card">
               <div class="preview-tile" :style="{ background: meta.color }">
-                <Icon :name="meta.icon" :size="52" color="#fff" />
+                <Icon :name="meta.icon" :size="52" color="var(--paper)" />
               </div>
               <p class="fallback-tip t-body">该格式暂不支持在线预览，可下载后打开</p>
             </div>
@@ -110,7 +110,7 @@
           <motion.div v-if="lightbox" class="img-lightbox" v-bind="variants.overlay" @click="lightbox = false">
             <motion.img :src="url" :alt="file.name" :initial="{ scale: 0.92 }" :animate="{ scale: 1, transition: spring.bouncy }" />
             <button class="lightbox-close" title="关闭" aria-label="关闭" @click="lightbox = false">
-              <Icon name="x" :size="22" color="#fff" />
+              <Icon name="x" :size="22" color="var(--n-98)" />
             </button>
             <p class="lightbox-tip">点击任意处或按 ESC 关闭</p>
           </motion.div>
@@ -455,7 +455,6 @@ async function shareFile() {
   margin: 0 auto;
   border-radius: var(--r-xl);
   cursor: zoom-in;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
 }
 .zoom-btn {
   position: absolute;
@@ -466,11 +465,12 @@ async function shareFile() {
   width: 100%;
   border: none;
   border-radius: var(--r-xl);
-  background: #000;
+  background: var(--n-15);
 }
 .preview-media.pdf {
   height: 280px;
-  background: #fff;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 .preview-tile {
   width: 88px;
@@ -479,7 +479,6 @@ async function shareFile() {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
 }
 .fallback-box {
   width: 100%;
@@ -591,7 +590,7 @@ async function shareFile() {
   margin-top: var(--g4);
 }
 .preview-actions .starred :deep(.icon-bi) {
-  color: var(--orange);
+  color: var(--accent-text);
 }
 .action-row {
   display: flex;
@@ -608,7 +607,7 @@ async function shareFile() {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.92);
+  background: oklch(15% 0.006 70 / 0.95);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -627,7 +626,8 @@ async function shareFile() {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--n-24);
+  color: var(--n-98);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -638,7 +638,7 @@ async function shareFile() {
   left: 0;
   right: 0;
   text-align: center;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--n-72);
   font-size: 13px;
 }
 </style>

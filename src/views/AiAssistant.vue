@@ -95,7 +95,7 @@
               <!-- 错误卡片 -->
               <div v-if="m.error && !m.loading" class="error-card">
                 <div class="err-head">
-                  <Icon name="warning" :size="16" color="#ff453a" />
+                  <Icon name="warning" :size="16" color="var(--accent)" />
                   <b>回复生成失败</b>
                 </div>
                 <p class="err-msg">{{ m.error }}</p>
@@ -848,7 +848,7 @@ function handleClearHistory() {
   padding: 0 var(--g1);
   border-radius: var(--r-pill);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: var(--t-caption);
   line-height: 1;
   font-weight: var(--fw-bold);
@@ -856,7 +856,6 @@ function handleClearHistory() {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
   pointer-events: none;
 }
 
@@ -880,9 +879,11 @@ function handleClearHistory() {
   color: var(--text-2);
   transition: background 0.18s ease, color 0.18s ease, transform 0.2s ease;
 }
-.gi-inline-btn:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+@media (hover: hover) {
+  .gi-inline-btn:hover {
+    background: var(--paper-3);
+    color: var(--ink);
+  }
 }
 .gi-inline-btn.open {
   transform: rotate(45deg);
@@ -904,19 +905,27 @@ function handleClearHistory() {
   height: var(--ctl-sm);
   padding: 0 var(--g2);
   border-radius: var(--r-pill);
-  background: linear-gradient(135deg, rgba(77, 147, 248, 0.12), rgba(168, 85, 247, 0.16));
-  border: 1px solid rgba(139, 92, 246, 0.22);
-  color: #7c5cf5;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
   font-family: var(--font-sans, system-ui);
   font-size: var(--t-footnote);
   line-height: 1;
   font-weight: var(--fw-semibold);
-  transition: background 0.18s ease, border-color 0.18s ease;
+  transition: background var(--dur-1) var(--ease-out-quart), border-color var(--dur-1) var(--ease-out-quart),
+    color var(--dur-1) var(--ease-out-quart);
 }
-.gi-effort-btn:hover,
+@media (hover: hover) {
+  .gi-effort-btn:hover {
+    border-color: var(--rule-strong);
+    background: var(--paper-3);
+    color: var(--ink);
+  }
+}
 .gi-effort-btn.open {
-  border-color: rgba(139, 92, 246, 0.48);
-  background: linear-gradient(135deg, rgba(77, 147, 248, 0.2), rgba(168, 85, 247, 0.24));
+  border-color: var(--rule-strong);
+  background: var(--paper-3);
+  color: var(--ink);
 }
 .gi-effort-btn em {
   font-style: normal;
@@ -986,13 +995,16 @@ function handleClearHistory() {
   border: 1px solid transparent;
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
-.eff-model-chip:hover {
-  color: var(--text-1);
+@media (hover: hover) {
+  .eff-model-chip:hover {
+    background: var(--paper-3);
+    color: var(--ink);
+  }
 }
 .eff-model-chip.selected {
   background: var(--accent-soft);
   color: var(--accent-text);
-  border-color: rgba(10, 132, 255, 0.32);
+  border-color: color-mix(in oklch, var(--accent) 40%, var(--paper));
 }
 .eff-model-tier {
   flex: none;
@@ -1036,9 +1048,9 @@ function handleClearHistory() {
   color: var(--text-2);
   flex: none;
 }
-.model-badge.free { background: rgba(48, 209, 88, 0.14); color: #1da447; }
-.model-badge.vision { background: rgba(191, 90, 242, 0.15); color: var(--purple); }
-.model-badge.reason { background: rgba(255, 159, 10, 0.16); color: var(--orange); }
+.model-badge.free { background: var(--green-soft); color: var(--green-text); }
+.model-badge.vision { background: var(--paper-3); color: var(--ink-2); }
+.model-badge.reason { background: color-mix(in oklch, var(--orange) 18%, var(--paper)); color: var(--orange-text); }
 .menu-empty {
   padding: var(--g2);
   font-size: var(--t-callout);
@@ -1080,6 +1092,13 @@ function handleClearHistory() {
 .ai-welcome-title :deep(.te-tabs) {
   display: none;
 }
+/* 瑞士规范：高亮词不用渐变填充，改为信号红纯色 */
+.ai-welcome-title :deep(.te-acc) {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--accent);
+}
 .ai-suggest {
   display: block;
   width: 100%;
@@ -1094,6 +1113,35 @@ function handleClearHistory() {
 }
 .ai-suggest :deep(.sg-cs) {
   min-height: 0;
+}
+/* 瑞士规范：建议气泡改纸面胶囊 + 发丝线，去掉投影、悬停放大与回弹，选中反白 */
+.ai-suggest :deep(.c-suggest-chips) {
+  --sg-a: var(--accent);
+  --sg-s: var(--paper-2);
+  --sg-t: var(--ink);
+  --sg-r: var(--rule);
+  --sg-g: transparent;
+  --sg-sh: inset 0 0 0 1px var(--rule);
+  --sg-sp: var(--ease-out);
+}
+.ai-suggest :deep(.sg-c) {
+  border-radius: var(--r-pill);
+  transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out), background var(--dur-1) var(--ease-out-quart), box-shadow var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart);
+}
+.ai-suggest :deep(.c-suggest-chips.r .sg-c:hover) {
+  transform: none;
+  background: var(--paper-3);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+.ai-suggest :deep(.c-suggest-chips.r .sg-c:active),
+.ai-suggest :deep(.c-suggest-chips.r .sg-c.pr) {
+  transform: scale(var(--press-scale));
+  transition: transform var(--dur-1) var(--ease-out-quart);
+}
+.ai-suggest :deep(.c-suggest-chips .sg-c.ac) {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
 }
 .ai-thinking {
   width: 100%;
@@ -1134,10 +1182,9 @@ function handleClearHistory() {
 }
 .user-bubble {
   max-width: 82%;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color: var(--on-accent);
+  background: var(--accent);
   border-bottom-right-radius: var(--r-sm);
-  box-shadow: 0 6px 16px rgba(10, 132, 255, 0.3);
   display: flex;
   flex-direction: column;
   gap: var(--g2);
@@ -1155,8 +1202,8 @@ function handleClearHistory() {
   height: 80px;
   object-fit: cover;
   border-radius: var(--r-lg);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid color-mix(in oklch, var(--on-accent) 35%, var(--accent));
+  background: color-mix(in oklch, var(--on-accent) 12%, var(--accent));
 }
 .u-file-chip {
   display: inline-flex;
@@ -1165,10 +1212,10 @@ function handleClearHistory() {
   max-width: 100%;
   padding: var(--g1) var(--g2);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in oklch, var(--on-accent) 20%, var(--accent));
   font-size: var(--t-footnote);
   line-height: var(--lh-footnote);
-  color: #fff;
+  color: var(--on-accent);
 }
 .u-file-chip .icon-bi {
   flex: none;
@@ -1199,17 +1246,14 @@ function handleClearHistory() {
   min-width: 0;
 }
 .ai-bubble {
-  background: linear-gradient(155deg, var(--widget-top), var(--widget-bottom));
-  backdrop-filter: blur(22px) saturate(1.6);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-border);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
   border-bottom-left-radius: var(--r-sm);
-  box-shadow: var(--glass-shadow);
-  color: var(--text-1);
+  color: var(--ink);
   width: fit-content;
 }
 .ai-bubble.streaming {
-  border-color: rgba(10, 132, 255, 0.32);
+  border-color: var(--accent);
 }
 .ai-bubble.streaming :deep(p:last-child)::after {
   content: '▍';
@@ -1241,8 +1285,8 @@ function handleClearHistory() {
 .error-card {
   margin-top: var(--g2);
   width: 100%;
-  background: linear-gradient(145deg, rgba(255, 59, 48, 0.11), rgba(255, 159, 10, 0.07)), var(--widget-top);
-  border: 1px solid rgba(255, 59, 48, 0.26);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in oklch, var(--accent) 32%, var(--paper));
   border-radius: var(--r-2xl);
   padding: var(--g3);
   box-sizing: border-box;
@@ -1279,7 +1323,7 @@ function handleClearHistory() {
 }
 .msg-actions .ui-iconbtn {
   position: relative;
-  color: var(--text-3);
+  color: var(--ink-2);
 }
 /* 触控热区：视觉 32px + 间距 4px → 可点区域 36px（≈屏幕 44px），相邻按钮不重叠 */
 .msg-actions .ui-iconbtn::after {
@@ -1321,11 +1365,8 @@ function handleClearHistory() {
   max-width: 192px;
   padding: var(--gh);
   border-radius: var(--r-xl);
-  background: var(--float-bg);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  background: var(--paper);
+  border: 1px solid var(--rule);
 }
 .ac-thumb {
   width: 32px;
@@ -1366,7 +1407,7 @@ function handleClearHistory() {
   flex: none;
 }
 .ac-remove:hover {
-  background: rgba(255, 59, 48, 0.15);
+  background: var(--accent-soft);
   color: var(--red);
 }
 .attach-loading {
@@ -1385,38 +1426,163 @@ function handleClearHistory() {
   width: var(--ctl-xl);
   height: var(--ctl-xl);
   border-radius: var(--r-xl);
-  background: var(--float-bg);
-  backdrop-filter: blur(24px) saturate(1.6);
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  color: var(--text-1);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  transition: transform var(--dur-3) var(--ease-apple), background var(--dur-3) ease;
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
 }
-.mic-btn:hover {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .mic-btn:hover {
+    background: var(--paper-2);
+  }
 }
 .mic-btn:active {
   transform: scale(var(--press-scale));
 }
+/* 正在听写：整块信号红反白（静态状态，不做循环脉冲） */
 .mic-btn.listening {
-  background: rgba(255, 59, 48, 0.16) !important;
-  color: var(--red);
-  animation: micPulse 1.5s ease-in-out infinite;
+  background: var(--accent) !important;
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
-@keyframes micPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.35); }
-  50% { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0); }
+@keyframes blink {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
 }
 .dock-tip {
   text-align: center;
   font-size: var(--t-caption);
   line-height: var(--lh-caption);
-  color: var(--text-3);
+  color: var(--ink-3);
   margin-top: var(--g2);
+}
+
+/* ---------- 组件库 #12 流光输入框：外层扁平化覆写（不改 GlowInput.vue 本体） ----------
+   去掉旋转光斑 / 光晕 / 彩色渐变 / 发送回弹，只留 1px 发丝线外壳 + 纸面输入区，
+   生成中状态以 1px 信号红描边表达，发送钮为信号红方块 */
+.dock-row :deep(.c-ai-glow-input) {
+  --ag-acc: var(--accent);
+  --ag-sp: var(--ease-out);
+}
+.dock-row :deep(.ag-halo),
+.dock-row :deep(.ag-beam),
+.dock-row :deep(.ag-wash) {
+  display: none !important;
+}
+.dock-row :deep(.ag-wrap),
+.dock-row :deep(.c-ai-glow-input input:checked + .ag-wrap) {
+  transform: none !important;
+  transition: none !important;
+}
+.dock-row :deep(.ag-shell) {
+  padding: 1px;
+  border-radius: var(--r-3xl);
+  background: var(--rule);
+  box-shadow: none;
+  transition: background var(--dur-1) var(--ease-out-quart);
+}
+.dock-row :deep(.c-ai-glow-input input:checked + .ag-wrap .ag-shell) {
+  background: var(--accent);
+  box-shadow: none;
+}
+.dock-row :deep(.ag-inner) {
+  border-radius: calc(var(--r-3xl) - 1px);
+  background: var(--paper);
+  box-shadow: none;
+}
+.dock-row :deep(.glow-input.is-contracting .ag-wrap),
+.dock-row :deep(.glow-input.is-contracting .ag-halo) {
+  animation: none !important;
+}
+.dock-row :deep(.gi-thinking) {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--ink-2);
+  -webkit-text-fill-color: var(--ink-2);
+  animation: blink 1.2s ease-in-out infinite;
+}
+/* 发送 / 停止按钮：方块 + 纯色，无投影无回缩 */
+.dock-row :deep(.glow-input .c-ai-glow-input .ag-act),
+.dock-row :deep(.glow-input .c-ai-glow-input > input:checked ~ .ag-wrap .ag-act) {
+  border-radius: var(--r-xl) !important;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background var(--dur-1) var(--ease-out-quart), opacity var(--dur-1) var(--ease-out-quart) !important;
+}
+.dock-row :deep(.glow-input.is-stop .c-ai-glow-input .ag-act),
+.dock-row :deep(.glow-input.is-stop .c-ai-glow-input > input:checked ~ .ag-wrap .ag-act) {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  transform: none !important;
+}
+.dock-row :deep(.glow-input.is-disabled .c-ai-glow-input .ag-act),
+.dock-row :deep(.glow-input.is-disabled .c-ai-glow-input > input:checked ~ .ag-wrap .ag-act) {
+  background: var(--paper-3) !important;
+  color: var(--ink-3) !important;
+  box-shadow: none !important;
+}
+.dock-row :deep(.glow-input .c-ai-glow-input .ag-act:active) {
+  transform: scale(var(--press-scale)) !important;
+}
+
+/* ---------- 思考档位滑杆：外层扁平化覆写（不改 ThinkingSlider.vue 本体） ----------
+   去掉紫色能量渐变、星点、流光扫过与光晕，只用「墨色进度 + 纸面滑块」 */
+.effort-pop :deep(.ts-track) {
+  background: var(--paper-4);
+  border-radius: var(--r-xl);
+  box-shadow: none !important;
+}
+.effort-pop :deep(.ts-root) {
+  --ts-energy: 0 !important;
+}
+.effort-pop :deep(.ts-energy),
+.effort-pop :deep(.ts-stars),
+.effort-pop :deep(.ts-effects),
+.effort-pop :deep(.ts-star) {
+  display: none !important;
+}
+.effort-pop :deep(.ts-fill) {
+  background: var(--ink) !important;
+  border-radius: var(--r-xl) 0 0 var(--r-xl);
+}
+.effort-pop :deep(.ts-tick) {
+  background: color-mix(in oklch, var(--ink) 24%, transparent);
+}
+.effort-pop :deep(.ts-tick[data-on='1']) {
+  background: var(--paper);
+}
+.effort-pop :deep(.ts-knob) {
+  background: var(--paper);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong) !important;
+}
+.effort-pop :deep(.ts-scale-item) {
+  color: var(--ink-3);
+  border-radius: var(--r-sm);
+  transition: color var(--dur-1) var(--ease-out-quart);
+}
+.effort-pop :deep(.ts-scale-item:hover) {
+  color: var(--ink);
+}
+.effort-pop :deep(.ts-scale-item.active) {
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+  transform: none;
+}
+.effort-pop :deep(.ts-desc) {
+  color: var(--ink-2);
 }
 </style>

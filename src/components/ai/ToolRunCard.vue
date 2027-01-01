@@ -3,7 +3,7 @@
     <!-- 计时卡片 -->
     <div v-if="cardType === 'timer'" class="tool-card timer-card">
       <div class="tc-head">
-        <span class="tc-icon"><Icon name="timer" :size="16" color="#fff" /></span>
+        <span class="tc-icon"><Icon name="timer" :size="16" color="var(--paper)" /></span>
         <span class="tc-title">{{ isCountdown ? '课堂倒计时' : '课堂正计时' }}</span>
         <span class="tc-state" :class="{ running: timerRunning, done: timerDone }">{{ stateLabel }}</span>
       </div>
@@ -30,7 +30,7 @@
     <!-- 随机点名卡片 -->
     <div v-else-if="cardType === 'roll-call'" class="tool-card roll-card">
       <div class="tc-head">
-        <span class="tc-icon roll-icon"><Icon name="dice" :size="16" color="#fff" /></span>
+        <span class="tc-icon roll-icon"><Icon name="dice" :size="16" color="var(--paper)" /></span>
         <span class="tc-title">随机点名结果</span>
         <span v-if="card.refilled" class="refill-tag">新一轮已开启</span>
       </div>
@@ -64,7 +64,7 @@
     <!-- 课程表卡片 -->
     <div v-else-if="cardType === 'schedule'" class="tool-card schedule-card">
       <div class="tc-head">
-        <span class="tc-icon sched-icon"><Icon name="calendar" :size="15" color="#fff" /></span>
+        <span class="tc-icon sched-icon"><Icon name="calendar" :size="15" color="var(--paper)" /></span>
         <span class="tc-title">{{ card.label }}课程安排</span>
         <span class="sched-count">共 {{ (card.courses || []).length }} 节</span>
       </div>
@@ -83,14 +83,14 @@
 
     <!-- 打开工具卡片 -->
     <div v-else-if="cardType === 'open-tool'" class="tool-card tc-control-card">
-      <Icon name="check-circle" :size="17" color="#30d158" />
+      <Icon name="check-circle" :size="17" color="var(--green-text)" />
       <span class="tc-ctrl-text">已打开「{{ card.name }}」</span>
       <UiButton v-if="card.toolId" size="sm" variant="secondary" @click="openTool(card.toolId)">再次打开</UiButton>
     </div>
 
     <!-- 无卡片 / 未知卡片：执行摘要 -->
     <div v-else class="tr-summary" :class="{ failed: run.ok === false }">
-      <Icon :name="run.ok === false ? 'warning' : 'check-circle'" :size="15" :color="run.ok === false ? '#ff9f0a' : '#30d158'" />
+      <Icon :name="run.ok === false ? 'warning' : 'check-circle'" :size="15" :color="run.ok === false ? 'var(--orange-text)' : 'var(--green-text)'" />
       <span>{{ run.text || '操作已执行' }}</span>
     </div>
   </div>
@@ -145,13 +145,10 @@ function openTool(id) {
   min-width: 0;
 }
 .tool-card {
-  background: linear-gradient(155deg, var(--widget-top), var(--widget-bottom));
-  backdrop-filter: blur(20px) saturate(1.5);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  border: 1px solid var(--glass-border);
+  background: var(--paper);
+  border: 1px solid var(--rule);
   border-radius: var(--r-2xl);
   padding: var(--g3);
-  box-shadow: var(--glass-shadow);
   margin-bottom: var(--g2);
   max-width: 100%;
   box-sizing: border-box;
@@ -165,14 +162,15 @@ function openTool(id) {
   width: 28px;
   height: 28px;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  background: var(--ink);
+  color: var(--paper);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
-.roll-icon { background: linear-gradient(135deg, #bf5af2, #8e4de8); }
-.sched-icon { background: linear-gradient(135deg, var(--teal), #2fb8a8); }
+.roll-icon,
+.sched-icon { background: var(--ink); }
 .tc-title {
   font-size: var(--t-body);
   line-height: var(--lh-body);
@@ -187,11 +185,11 @@ function openTool(id) {
   font-weight: var(--fw-semibold);
   padding: 0 var(--g2);
   border-radius: var(--r-pill);
-  background: var(--fill-1);
-  color: var(--text-2);
+  background: var(--paper-3);
+  color: var(--ink-2);
 }
-.tc-state.running { background: rgba(48, 209, 88, 0.14); color: #1da447; }
-.tc-state.done { background: rgba(255, 59, 48, 0.13); color: var(--red); }
+.tc-state.running { background: var(--green-soft); color: var(--green-text); }
+.tc-state.done { background: var(--accent-soft); color: var(--accent-text); }
 .tc-body {
   margin-top: var(--g2);
   display: flex;
@@ -207,7 +205,7 @@ function openTool(id) {
   letter-spacing: -0.02em;
   color: var(--text-1);
 }
-.tc-clock.urgent { color: var(--red); }
+.tc-clock.urgent { color: var(--accent-text); }
 .tc-meta {
   display: flex;
   gap: var(--g2);
@@ -235,8 +233,8 @@ function openTool(id) {
 .refill-tag {
   font-size: var(--t-footnote);
   line-height: var(--lh-footnote);
-  color: var(--purple);
-  background: rgba(191, 90, 242, 0.14);
+  color: var(--accent-text);
+  background: var(--accent-soft);
   padding: 0 var(--g2);
   border-radius: var(--r-pill);
   font-weight: var(--fw-semibold);
@@ -253,16 +251,16 @@ function openTool(id) {
   gap: var(--g2);
   padding: var(--gh) var(--g3) var(--gh) var(--g1);
   border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  border: 1px solid rgba(10, 132, 255, 0.16);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
 }
 .stu-num {
   min-width: 20px;
   height: 20px;
   padding: 0 var(--g1);
-  border-radius: var(--r-pill);
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  color: #fff;
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--paper);
   font-size: var(--t-footnote);
   line-height: 1;
   font-weight: var(--fw-bold);
@@ -290,7 +288,7 @@ function openTool(id) {
   display: flex;
   align-items: center;
   gap: var(--g3);
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.12), rgba(50, 200, 230, 0.1)), var(--widget-top);
+  background: var(--paper);
 }
 .w-icon { flex: none; display: flex; align-items: center; justify-content: center; }
 .w-main { flex: 1; min-width: 0; }
@@ -298,7 +296,7 @@ function openTool(id) {
 .w-top b { font-size: var(--t-body); color: var(--text-1); }
 .w-top span { font-size: var(--t-callout); color: var(--text-2); }
 .w-temp-row { display: flex; align-items: baseline; gap: var(--g3); margin-top: var(--gh); flex-wrap: wrap; }
-.w-temp-row strong { font-size: var(--t-large); font-weight: var(--fw-bold); color: var(--accent); line-height: 1; }
+.w-temp-row strong { font-size: var(--t-large); font-weight: var(--fw-bold); color: var(--ink); line-height: 1; }
 .w-hl { font-size: var(--t-footnote); color: var(--text-3); }
 .sched-count { font-size: var(--t-footnote); color: var(--text-3); }
 .course-chips {
@@ -317,9 +315,8 @@ function openTool(id) {
   color: var(--text-2);
 }
 .course-chip.current {
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(10, 132, 255, 0.25);
+  background: var(--ink);
+  color: var(--paper);
 }
 .empty-courses { margin: var(--g2) 0 0; font-size: var(--t-callout); color: var(--text-3); }
 .tr-summary {
@@ -330,11 +327,11 @@ function openTool(id) {
   font-size: var(--t-callout);
   line-height: var(--lh-callout);
   color: var(--text-2);
-  background: rgba(48, 209, 88, 0.06);
+  background: var(--green-soft);
   border-radius: var(--r-lg);
   margin-bottom: var(--g2);
   word-break: break-word;
 }
 .tr-summary .icon-bi { flex: none; margin-top: 2px; }
-.tr-summary.failed { background: rgba(255, 159, 10, 0.08); }
+.tr-summary.failed { background: var(--accent-soft); }
 </style>

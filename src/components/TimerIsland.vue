@@ -5,7 +5,6 @@
       v-if="visible"
       class="timer-island"
       :class="{ 'is-open': expanded, 'is-countdown': isCountdown, 'is-warn': isWarn, 'is-finished': isFinished, 'is-paused': !running && !isFinished }"
-      :style="{ '--ti-acc': accent }"
     >
       <div class="ti-shell" :class="{ open: expanded }">
         <!-- 紧凑胶囊 -->
@@ -27,7 +26,7 @@
         <div v-else class="ti-full" @click="onPanelClick">
           <div class="ti-head">
             <span class="ti-badge">
-              <Icon :name="isCountdown ? 'hourglass' : 'timer'" :size="16" color="#fff" />
+              <Icon :name="isCountdown ? 'hourglass' : 'timer'" :size="16" color="currentColor" />
             </span>
             <div class="ti-titles">
               <span class="ti-title">{{ titleText }}</span>
@@ -93,12 +92,6 @@ const isWarn = computed(
     remainingSec.value <= 30,
 )
 
-const accent = computed(() => {
-  if (isCountdown.value && finished.value) return '#ff453a'
-  if (isWarn.value) return '#ff9f0a'
-  return '#0a84ff'
-})
-
 /* 进度：倒计时显示剩余比例，正计时显示当前一分钟内进度 */
 const progress = computed(() => {
   if (isCountdown.value) {
@@ -163,22 +156,31 @@ watch(visible, (v) => {
 
 <style scoped>
 .timer-island {
-  --ti-acc: #0a84ff;
+  /* 墨色胶囊：平时纸色图文；最后 30 秒与到点整颗切成信号红 + 反白图文 */
+  --ti-acc: var(--paper);
+  --ti-fg: var(--paper);
   width: 148px;
   height: var(--bar-h);
   position: relative;
   pointer-events: none;
 }
+.timer-island.is-warn,
+.timer-island.is-finished {
+  --ti-acc: var(--on-accent);
+  --ti-fg: var(--on-accent);
+}
 
-/* 出现 / 消失：从顶栏上方轻微落下并淡入 */
-.island-pop-enter-active,
+/* 出现 / 消失：上浮淡入，退场 75% 时长 */
+.island-pop-enter-active {
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
 .island-pop-leave-active {
-  transition: opacity 0.26s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--dur-exit) var(--ease-in), transform var(--dur-exit) var(--ease-in);
 }
 .island-pop-enter-from,
 .island-pop-leave-to {
   opacity: 0;
-  transform: translateY(-12px) scale(0.92);
+  transform: translateY(-6px);
 }
 
 /* 胶囊外壳：展开时从顶边向下对称生长 */
@@ -190,23 +192,22 @@ watch(visible, (v) => {
   width: 148px;
   height: var(--bar-h);
   box-sizing: border-box;
-  border-radius: 999px;
-  background: var(--float-bg, rgba(255, 255, 255, 0.78));
-  backdrop-filter: blur(22px) saturate(1.6);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.6));
-  box-shadow: var(--glass-shadow, 0 8px 24px -8px rgba(0, 0, 0, 0.22));
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  border: 0;
   pointer-events: auto;
   overflow: hidden;
-  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.36s ease, box-shadow 0.3s ease;
+  transition: width var(--dur-3) var(--ease-out), height var(--dur-3) var(--ease-out),
+    border-radius var(--dur-3) var(--ease-out), background var(--dur-1) var(--ease-out-quart);
+}
+.timer-island.is-warn .ti-shell,
+.timer-island.is-finished .ti-shell {
+  background: var(--accent);
 }
 .ti-shell.open {
   width: 256px;
   height: 138px;
-  border-radius: 24px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 16px 36px -12px rgba(0, 0, 0, 0.34),
-    0 0 0 0.5px color-mix(in srgb, var(--ti-acc) 26%, transparent);
+  border-radius: var(--r-3xl);
 }
 
 /* ── 紧凑态 ── */
@@ -220,7 +221,7 @@ watch(visible, (v) => {
   box-sizing: border-box;
   background: transparent;
   border: none;
-  color: var(--color-text, #141413);
+  color: var(--ti-fg);
   cursor: pointer;
   font-family: var(--font-sans, system-ui);
 }
@@ -250,8 +251,7 @@ watch(visible, (v) => {
 }
 .ti-chevron {
   flex: none;
-  color: var(--color-muted, #76756f);
-  opacity: 0.75;
+  color: color-mix(in oklch, var(--ti-fg) 68%, transparent);
   display: inline-flex;
   align-items: center;
 }
@@ -288,12 +288,12 @@ watch(visible, (v) => {
 .ti-badge {
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   flex: none;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--ti-acc) 86%, #fff), var(--ti-acc));
-  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--ti-acc) 55%, transparent);
+  background: color-mix(in oklch, var(--ti-acc) 18%, transparent);
+  color: var(--ti-acc);
 }
 .ti-titles {
   flex: 1;
@@ -303,15 +303,15 @@ watch(visible, (v) => {
   gap: 2px;
 }
 .ti-title {
-  font: 700 var(--fs-lg)/1.2 var(--font-sans, system-ui);
-  color: var(--color-text, #141413);
+  font: 600 var(--fs-lg)/1.2 var(--font-sans, system-ui);
+  color: var(--ti-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ti-sub {
   font: 500 var(--fs-xs)/1.25 var(--font-sans, system-ui);
-  color: var(--color-muted, #76756f);
+  color: color-mix(in oklch, var(--ti-fg) 68%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,32 +320,34 @@ watch(visible, (v) => {
 .ti-state {
   flex: none;
   padding: 3px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ti-acc) 14%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in oklch, var(--ti-acc) 18%, transparent);
   color: var(--ti-acc);
-  font: 700 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
+  font: 600 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
   white-space: nowrap;
 }
 .ti-state.paused {
-  background: var(--inset, rgba(120, 120, 128, 0.14));
-  color: var(--color-muted, #76756f);
+  background: color-mix(in oklch, var(--ti-acc) 12%, transparent);
+  color: color-mix(in oklch, var(--ti-acc) 72%, transparent);
 }
 .ti-fold {
   flex: none;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   border: none;
-  background: var(--inset, rgba(120, 120, 128, 0.12));
-  color: var(--color-muted, #76756f);
+  background: color-mix(in oklch, var(--ti-acc) 14%, transparent);
+  color: color-mix(in oklch, var(--ti-acc) 72%, transparent);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background var(--dur-1) var(--ease-out-quart), color var(--dur-1) var(--ease-out-quart);
 }
-.ti-fold:hover {
-  background: color-mix(in srgb, var(--ti-acc) 16%, transparent);
-  color: var(--ti-acc);
+@media (hover: hover) {
+  .ti-fold:hover {
+    background: color-mix(in oklch, var(--ti-acc) 24%, transparent);
+    color: var(--ti-acc);
+  }
 }
 
 .ti-main {
@@ -357,7 +359,7 @@ watch(visible, (v) => {
   min-height: 46px;
 }
 .ti-clock {
-  font: 800 34px/1 var(--font-sans, system-ui);
+  font: 700 34px/1 var(--font-sans, system-ui);
   color: var(--ti-acc);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -381,7 +383,7 @@ watch(visible, (v) => {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(var(--ti-acc) calc(var(--ti-p, 0) * 1%), color-mix(in srgb, var(--ti-acc) 16%, transparent) 0);
+  background: conic-gradient(var(--ti-acc) calc(var(--ti-p, 0) * 1%), color-mix(in oklch, var(--ti-acc) 20%, transparent) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
   transition: background 0.3s linear;
@@ -394,7 +396,7 @@ watch(visible, (v) => {
 }
 .ti-ring-cap {
   font: 500 var(--fs-2xs)/1 var(--font-sans, system-ui);
-  color: var(--color-muted, #76756f);
+  color: color-mix(in oklch, var(--ti-acc) 68%, transparent);
   transform: scale(0.95);
 }
 
@@ -409,7 +411,7 @@ watch(visible, (v) => {
   flex: 1;
   min-width: 0;
   font: 500 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
-  color: var(--color-muted, #76756f);
+  color: color-mix(in oklch, var(--ti-acc) 68%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -421,17 +423,19 @@ watch(visible, (v) => {
   align-items: center;
   gap: 2px;
   padding: 3px 6px 3px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: none;
-  background: color-mix(in srgb, var(--ti-acc) 13%, transparent);
+  background: color-mix(in oklch, var(--ti-acc) 16%, transparent);
   color: var(--ti-acc);
-  font: 700 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
+  font: 600 var(--fs-2xs)/1.2 var(--font-sans, system-ui);
   cursor: pointer;
   white-space: nowrap;
-  transition: transform var(--dur-2) var(--ease-apple);
+  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
 }
-.ti-open:hover {
-  background: color-mix(in srgb, var(--ti-acc) 22%, transparent);
+@media (hover: hover) {
+  .ti-open:hover {
+    background: color-mix(in oklch, var(--ti-acc) 26%, transparent);
+  }
 }
 .ti-open:active {
   transform: scale(var(--press-scale));

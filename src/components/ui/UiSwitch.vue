@@ -8,15 +8,15 @@
     @update:model-value="model = $event"
   >
     <SwitchThumb class="ui-switch-thumb" as-child>
-      <motion.span :animate="{ x: model ? thumbTravel : 0, width: model ? 26 : 22 }" :transition="spring.bouncy" />
+      <motion.span :animate="{ x: model ? thumbTravel : 0 }" :transition="spring.snappy" />
     </SwitchThumb>
   </SwitchRoot>
 </template>
 
 <script setup>
 /**
- * 开关：reka-ui SwitchRoot（键盘 / 读屏 / 表单）+ motion-v 弹簧驱动滑块。
- * 滑块从当前值起播，可随时被下一次切换打断——不会从头重放。
+ * 开关：reka-ui SwitchRoot（键盘 / 读屏 / 表单）+ motion-v 驱动滑块。
+ * 只位移 transform（不改宽度），曲线取瑞士风缓出、无回弹。
  */
 import { computed } from 'vue'
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
@@ -29,7 +29,8 @@ const props = defineProps({
   disabled: Boolean,
   sm: Boolean,
 })
-const thumbTravel = computed(() => (props.sm ? 14 : 18))
+/* 容器 44/36、内边距 2、滑块定宽 22（只做 transform 位移，不做宽度动画）：默认档 40-22 留 2px 余量取 16，小号档 32-22=10 */
+const thumbTravel = computed(() => (props.sm ? 10 : 16))
 </script>
 
 <style scoped>
