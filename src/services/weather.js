@@ -46,6 +46,30 @@ const CACHE_PREFIX = 'aitab-weather-cache:'
 export const WEATHER_REFRESH_INTERVAL = 15 * 60 * 1000 // 默认 15 分钟刷新一次
 const TTL = WEATHER_REFRESH_INTERVAL
 
+/** 主页天气卡「未来一段时间降水概率」的统计时长（小时） */
+export const RAIN_POP_HOURS = 6
+
+/* 逐小时降水概率统一成 0–100 的整数（和风 / Open-Meteo 都可能给 0–1 或 0–100） */
+function probabilityPct(v) {
+  const n = Number(v)
+  if (!Number.isFinite(n) || n <= 0) return 0
+  return Math.round(Math.min(100, n <= 1 ? n * 100 : n))
+}
+
+/* 取接下来 count 小时里的最大降水概率；整段没有概率字段时返回 null（界面据此隐藏该行） */
+function maxPopNextHours(hours, count = RAIN_POP_HOURS) {
+  if (!Array.isArray(hours) || !hours.length) return null
+  let seen = false
+  let max = 0
+  for (const h of hours.slice(0, count)) {
+    const p = h?.precipitation?.probability
+    if (p === undefined || p === null) continue
+    seen = true
+    max = Math.max(max, probabilityPct(p))
+  }
+  return seen ? max : null
+}
+
 export function wmoInfo(code) {
   return WMO_MAP[code] || { text: '多云', icon: 'cloud-sun' }
 }
@@ -312,9 +336,14 @@ async function fetchQWeather({ city, lat, lon, signal }) {
   const cached = readCache(cacheKey)
   if (cached) return cached
 
-  const [cur, daily] = await Promise.all([
+  const [cur, daily, hourly] = await Promise.all([
     qweatherGet('/weather/v1/current/' + lat2 + '/' + lon2 + '?localTime=true&lang=zh', signal),
     qweatherGet('/weather/v1/daily/' + lat2 + '/' + lon2 + '?days=3&localTime=true&lang=zh', signal),
+    // 逐小时预报仅用于「未来 6 小时降水概率」，接口未开通或失败时不影响实时天气
+    qweatherGet('/weather/v1/hourly/' + lat2 + '/' + lon2 + '?hours=24&localTime=true&lang=zh', signal).catch((e) => {
+      if (e?.name === 'AbortError') throw e
+      return null
+    }),
   ])
 
   const day0 = Array.isArray(daily.days) ? daily.days[0] : null
@@ -338,6 +367,7 @@ async function fetchQWeather({ city, lat, lon, signal }) {
     wind: Math.round(Number(cur.wind?.speed?.value ?? 0)), // m/s
     windScale: cur.wind?.scale ?? null,
     precip: Number(cur.precipitation?.amount?.value ?? 0),
+    pop6h: maxPopNextHours(hourly?.hours),
     code: codeNum,
     text: cur.condition?.text || wmoInfo(codeNum).text,
     icon: qweatherIcon(codeNum),
@@ -360,13 +390,27 @@ async function fetchOpenMeteo({ city, lat, lon, fallbackNote = '', signal }) {
     const found = await searchOpenMeteoCity(city)
     coords = { lat: found.lat, lon: found.lon, city: found.city, fullName: found.fullName }
   }
-  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + coords.lat + '&longitude=' + coords.lon + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1'
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + coords.lat + '&longitude=' + coords.lon + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&hourly=precipitation_probability&timezone=auto&forecast_days=2'
   const res = await fetch(url, { signal })
   if (!res.ok) throw new Error('备用天气服务 Open-Meteo 暂时不可用')
   const j = await res.json()
   const cur = j.current || {}
   const daily = j.daily || {}
   const meta = wmoInfo(cur.weather_code)
+  // 未来 6 小时降水概率：Open-Meteo 的 hourly 从当天 0 点起，按 current.time 找到当前小时再取 6 个
+  let pop6h = null
+  {
+    const times = Array.isArray(j.hourly?.time) ? j.hourly.time : []
+    const probs = Array.isArray(j.hourly?.precipitation_probability) ? j.hourly.precipitation_probability : []
+    const curHour = String(cur.time || '').slice(0, 13)
+    let start = curHour ? times.findIndex((t) => String(t).slice(0, 13) >= curHour) : 0
+    if (start < 0) start = 0
+    const seg = probs
+      .slice(start, start + RAIN_POP_HOURS)
+      .map((p) => (p === null || p === undefined ? null : Number(p)))
+      .filter((p) => p !== null && Number.isFinite(p))
+    if (seg.length) pop6h = Math.round(Math.max(...seg))
+  }
   const data = {
     city: coords.city || city || '本地',
     fullName: coords.fullName || coords.city || city,
@@ -378,6 +422,7 @@ async function fetchOpenMeteo({ city, lat, lon, fallbackNote = '', signal }) {
     feels: Math.round(cur.apparent_temperature ?? cur.temperature_2m ?? 0),
     humidity: cur.relative_humidity_2m ?? 0,
     wind: Math.round(cur.wind_speed_10m ?? 0),
+    pop6h,
     code: cur.weather_code ?? 0,
     text: meta.text,
     icon: meta.icon,
@@ -501,6 +546,7 @@ export async function fetchWeatherFull({ city, lat, lon, force = false, signal }
     wind: Number(cur.wind?.speed?.value ?? 0),
     windScale: cur.wind?.scale ?? null,
     precip: Number(cur.precipitation?.amount?.value ?? 0),
+    pop6h: maxPopNextHours(raw.hourly?.hours),
     code: codeNum,
     text: cur.condition?.text || wmoInfo(codeNum).text,
     icon: qweatherIcon(codeNum),

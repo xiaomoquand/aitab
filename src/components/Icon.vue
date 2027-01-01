@@ -95,6 +95,7 @@ const BI_MAP = {
   'cloud-snow': 'cloud-snow-fill',
   'cloud-lightning': 'cloud-lightning-fill',
   'cloud-fog': 'cloud-fog2-fill',
+  droplet: 'droplet-fill',
   key: 'key-fill',
   'folder-plus': 'folder-plus',
   upload: 'upload',

@@ -122,8 +122,23 @@
           </span>
           <div class="wx-hero-r">
             <strong class="wx-cond">{{ weather ? weather.text : (weatherLoading ? '加载中' : '--') }}</strong>
-            <span v-if="weather" class="wx-range">{{ fmtTemp(weather.high) }}°<em>/</em>{{ fmtTemp(weather.low) }}°</span>
+            <span v-if="weather" class="wx-range">
+              <template v-if="weatherOneRow">
+                <span class="wx-range-long"><span class="wx-k">最高 </span>{{ fmtTemp(weather.high) }}°<em>·</em><span class="wx-k">最低 </span>{{ fmtTemp(weather.low) }}°</span>
+                <span class="wx-range-short"><span class="wx-k">高 </span>{{ fmtTemp(weather.high) }}°<em>·</em><span class="wx-k">低 </span>{{ fmtTemp(weather.low) }}°</span>
+              </template>
+              <template v-else>{{ fmtTemp(weather.high) }}°<em>/</em>{{ fmtTemp(weather.low) }}°</template>
+            </span>
             <span v-else class="wx-range-sub">{{ weatherSourceLabel }}</span>
+            <span
+              v-if="weather && weatherOneRow && weather.pop6h != null"
+              class="wx-pop"
+              :title="`未来 ${rainPopHours} 小时降水概率最高 ${weather.pop6h}%`"
+            >
+              <Icon name="droplet" :size="11" />
+              <span class="wx-pop-long">未来 {{ rainPopHours }} 小时降水概率 {{ weather.pop6h }}%</span>
+              <span class="wx-pop-short">{{ rainPopHours }} 小时降水 {{ weather.pop6h }}%</span>
+            </span>
           </div>
         </div>
 
@@ -251,7 +266,7 @@ import CountdownCard from '../components/CountdownCard.vue'
 import { useToast } from '../composables/useToast.js'
 import { useSettings } from '../composables/useSettings.js'
 import {
-  fetchWeather, fetchWeatherFull, searchCity, searchCities, isQWeatherConfigured, qweatherIcon,
+  fetchWeather, fetchWeatherFull, searchCity, searchCities, isQWeatherConfigured, qweatherIcon, RAIN_POP_HOURS,
 } from '../services/weather.js'
 import { navigateTo } from '../services/toolBus.js'
 import { requestTool } from '../composables/useToolIntent.js'
@@ -745,6 +760,10 @@ const alertHeadline = computed(() => {
   if (!a) return ''
   return (a.headline || a.senderName || '气象预警') + ' · ' + (a.eventType?.name || '气象') + '预警'
 })
+
+/* 1 行高形态：显示「高/低」标注与未来 6 小时降水概率（其它形态保持原排版） */
+const weatherOneRow = computed(() => currentRows('weather') === 1)
+const rainPopHours = RAIN_POP_HOURS
 
 /* 按 iOS 天气小组件的尺寸取舍：
    - 小尺寸（2 列）：只留城市、温度、图标与状况
@@ -1377,6 +1396,24 @@ onUnmounted(() => {
   color: var(--ink-3);
   white-space: nowrap;
 }
+/* 1 行高形态的「未来 6 小时降水概率」：水滴图标 + 小字；2 列窄卡换短文案 */
+.wx-pop {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--t-caption);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wx-pop .icon-bi {
+  color: var(--ink-3);
+}
+.wx-pop-short {
+  display: none;
+}
 
 /* 错误 / 预警提示（仅大尺寸显示） */
 .wx-error {
@@ -1577,6 +1614,18 @@ onUnmounted(() => {
   gap: var(--gh);
   padding-top: 0;
 }
+.w-weather[data-cols='2'] .wx-pop-long {
+  display: none;
+}
+.w-weather[data-cols='2'] .wx-pop-short {
+  display: inline;
+}
+.w-weather[data-cols='2'] .wx-range-long {
+  display: none;
+}
+.w-weather[data-cols='2'] .wx-range-short {
+  display: inline;
+}
 .w-weather[data-cols='2'] .wx-hour {
   gap: var(--gh);
 }
@@ -1689,6 +1738,16 @@ onUnmounted(() => {
 }
 .w-weather[data-rows='1'] .wx-hero-r {
   padding-top: 0;
+  gap: 2px;
+}
+.w-weather[data-rows='1'] .wx-range em {
+  margin: 0 3px;
+}
+.wx-k {
+  color: var(--ink-3);
+}
+.wx-range-short {
+  display: none;
 }
 .w-weather[data-rows='1'] .wx-temp {
   font-size: 44px;
@@ -1813,7 +1872,9 @@ onUnmounted(() => {
 .bento.editing .w-weather[data-rows='1'] .wx-top,
 .bento.editing .w-weather[data-rows='1'] .wx-details,
 .bento.editing .w-weather[data-rows='1'] .wx-hourly,
-.bento.editing .w-weather[data-rows='1'] .wx-daily {
+.bento.editing .w-weather[data-rows='1'] .wx-daily,
+.bento.editing .w-weather[data-rows='1'] .wx-pop,
+.bento.editing .w-weather[data-rows='1'] .wx-k {
   display: none;
 }
 .bento.editing .w-weather[data-rows='1'] .wx-hero {
