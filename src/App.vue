@@ -30,7 +30,7 @@
         </AnimatePresence>
 
         <!-- 640 × 853 设计稿画布：随视口大小整体等比缩放 -->
-        <div class="window-stage" :style="{ '--fit': fitScale, '--ui-scale': uiScale }">
+        <div class="window-stage" :style="{ '--fit': fitScale, '--ui-scale': uiScale, '--stage-w': (640 / uiScale) + 'px' }">
           <div class="app-window" :class="{ 'is-closed': closed || minimized, 'is-home': homeBackdrop }">
             <!-- 一体页面：切换时仅内容模糊淡出 / 聚焦淡入，底面保持不动 -->
             <main class="content">

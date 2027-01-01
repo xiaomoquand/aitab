@@ -849,9 +849,15 @@ function handleClearHistory() {
   font-weight: var(--fw-bold);
 }
 
-/* 模型与思考档位面板（内容在 .ui-popper 内） */
+/* 模型与思考档位面板（内容在 .ui-popper 内）：宽度对齐主内容区（软件宽度去掉侧边栏）
+   触发按钮在输入框右侧（.gi-effort right: 52px），面板 align=end 贴按钮右缘；
+   .ui-popper 自身有 4px 内边距 + 1px 描边，用相对位移 +58px 把面板整体右移，
+   正好落在内容区 [shell-left, 右内边距] 之间 */
 .effort-pop {
-  width: 324px;
+  position: relative;
+  left: 58px;
+  width: calc(var(--stage-w, 640px) - var(--shell-left) - var(--shell-right));
+  max-width: calc(100vw - 32px);
   padding: var(--g1) var(--g2) var(--g2);
 }
 .effort-pop .eff-cap {
