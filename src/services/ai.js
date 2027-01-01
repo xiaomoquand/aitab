@@ -6,6 +6,7 @@ import { formatSeconds } from '../composables/useTimer.js'
 import { TOOL_DEFINITIONS, executeToolboxTool } from './toolBus.js'
 import { speak } from './sound.js'
 import { effortHintFor, parseUpstreamEfforts } from './efforts.js'
+import { estimateTokens, parseUsage, parseContextWindow } from './usage.js'
 
 const { settings } = useSettings()
 
@@ -129,10 +130,31 @@ function historyToApiMessages(history) {
   return out
 }
 
+/**
+ * 估算一次请求实际发送的上下文 token 数（系统提示词 + 最近 20 条消息 + 附件文字）。
+ * 上游返回 usage 时以 usage 为准，这里只作为未返回 usage / 发送前的兜底估算。
+ */
+export function estimateContextTokens(history) {
+  let total = 0
+  for (const msg of historyToApiMessages(history)) {
+    total += 4
+    if (typeof msg.content === 'string') {
+      total += estimateTokens(msg.content)
+    } else if (Array.isArray(msg.content)) {
+      for (const part of msg.content) {
+        if (part?.type === 'text') total += estimateTokens(part.text)
+        else if (part?.type === 'image_url') total += 1000 // 图片按常见视觉模型单图折算
+      }
+    }
+  }
+  return total
+}
+
 async function consumeCompletionStream(res, onToken) {
   const contentType = res.headers.get('content-type') || ''
   let turnText = ''
   const toolCalls = []
+  let usageRaw = null
 
   if (contentType.includes('text/event-stream') || contentType.includes('text/plain')) {
     const reader = res.body.getReader()
@@ -154,6 +176,8 @@ async function consumeCompletionStream(res, onToken) {
         let json
         try { json = JSON.parse(dataStr) } catch { continue }
         if (json.error) throw new Error(json.error.message || '模型流式返回错误')
+        // 流式 usage：OpenAI 兼容接口在最后一个 chunk 里返回（choices 为空数组）
+        if (json.usage && typeof json.usage === 'object') usageRaw = json.usage
         const delta = json.choices?.[0]?.delta || json.choices?.[0]?.message || {}
         if (typeof delta.content === 'string' && delta.content) {
           turnText += delta.content
@@ -172,6 +196,7 @@ async function consumeCompletionStream(res, onToken) {
     }
   } else {
     const json = await res.json()
+    if (json.usage && typeof json.usage === 'object') usageRaw = json.usage
     const msg = json.choices?.[0]?.message || {}
     if (msg.content) {
       turnText = msg.content
@@ -181,11 +206,12 @@ async function consumeCompletionStream(res, onToken) {
       msg.tool_calls.forEach((tc, idx) => { toolCalls[idx] = tc })
     }
   }
-  return { turnText, validCalls: toolCalls.filter(Boolean) }
+  return { turnText, validCalls: toolCalls.filter(Boolean), usage: parseUsage(usageRaw) }
 }
 
 /**
  * 远端大模型对话（SSE 流式输出、多模态图片、Function Calling 工具执行循环）。
+ * 返回 { text, stats }，stats 记录本次生成的耗时、token 与缓存命中（用于「会话数据详情」）。
  */
 export async function chatWithRemoteAI(history, { signal, onToken, onToolResult, modelOverride } = {}) {
   const model = modelOverride || settings.ai.model
@@ -195,9 +221,21 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
   const isReasoner = /reasoner/i.test(model)
   let toolsEnabled = !isReasoner
   let retryWithoutToolsDone = false
+  // 部分服务商不识别 stream_options，返回 400 时自动去掉并重试
+  let includeUsage = true
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+  let firstTokenAt = 0
+  const emitToken = (chunk) => {
+    if (!firstTokenAt && chunk) firstTokenAt = now()
+    onToken && onToken(chunk)
+  }
+  const totals = { promptTokens: 0, completionTokens: 0, cachedTokens: null, usageRounds: 0 }
+  let contextTokens = 0
 
-  for (let round = 0; round < 4; round++) {
+  for (let calls = 0; calls < 4; ) {
     const body = { model, messages: apiMessages, stream: true }
+    if (includeUsage) body.stream_options = { include_usage: true }
     if (!isReasoner) body.temperature = Number(settings.ai.temperature) || 0.7
     if (toolsEnabled) {
       body.tools = TOOL_DEFINITIONS
@@ -205,9 +243,13 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
     }
 
     let res = await fetchApi(endpointUrl(), 'POST', authHeaders(), body, signal)
-    if (!res.ok && res.status === 400 && toolsEnabled && !retryWithoutToolsDone) {
+    if (!res.ok && res.status === 400) {
       const errText = await readErrorBody(res)
-      if (/tool|function|tools|choice/i.test(errText)) {
+      if (includeUsage && /stream_options|include_usage|unknown.*(field|parameter)|unrecognized|extra.*field/i.test(errText)) {
+        includeUsage = false
+        continue
+      }
+      if (toolsEnabled && !retryWithoutToolsDone && /tool|function|tools|choice/i.test(errText)) {
         toolsEnabled = false
         retryWithoutToolsDone = true
         continue
@@ -215,9 +257,20 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
       throw new Error(`AI 服务返回错误（400）：${errText}`)
     }
     await ensureOk(res)
+    calls += 1
 
-    const { turnText, validCalls } = await consumeCompletionStream(res, onToken)
+    const { turnText, validCalls, usage } = await consumeCompletionStream(res, emitToken)
     fullText += (fullText && turnText ? '\n\n' : '') + turnText
+    if (usage) {
+      totals.usageRounds += 1
+      totals.promptTokens += usage.promptTokens
+      totals.completionTokens += usage.completionTokens
+      if (typeof usage.cachedTokens === 'number') {
+        totals.cachedTokens = (totals.cachedTokens || 0) + usage.cachedTokens
+      }
+      // 当前上下文大小 = 最后一轮实际发送的 prompt + 该轮输出
+      contextTokens = usage.promptTokens + usage.completionTokens
+    }
 
     if (validCalls.length) {
       const roundToolMessages = []
@@ -250,7 +303,22 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
     break
   }
 
-  return (fullText || toolSummaryText || '已完成操作。').trim()
+  const finalText = (fullText || toolSummaryText || '已完成操作。').trim()
+  const endedAt = now()
+  const hasUsage = totals.usageRounds > 0
+  const stats = {
+    source: 'remote',
+    model,
+    durationMs: Math.max(0, Math.round(endedAt - startedAt)),
+    ttftMs: firstTokenAt ? Math.max(0, Math.round(firstTokenAt - startedAt)) : 0,
+    promptTokens: hasUsage ? totals.promptTokens : 0,
+    completionTokens: hasUsage ? totals.completionTokens : estimateTokens(finalText),
+    cachedTokens: hasUsage ? totals.cachedTokens : null,
+    contextTokens: contextTokens || 0,
+    estimated: !hasUsage,
+    rounds: totals.usageRounds || 1,
+  }
+  return { text: finalText, stats }
 }
 
 /* ==================== 本地智能引擎（未配置 Key 时开箱即用） ==================== */
@@ -512,11 +580,29 @@ async function localSmartReply(question, attachments, { signal, onToken, onToolR
 export async function sendAiMessage(history, { signal, onToken, onToolResult, modelOverride, forceLocal = false } = {}) {
   const lastUser = [...history].reverse().find((m) => m.role === 'user')
   const useLocal = forceLocal || (!settings.ai.apiKey.trim() && settings.ai.preset !== 'ollama')
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
   if (useLocal) {
-    return await localSmartReply(lastUser?.text || '', lastUser?.attachments || [], { signal, onToken, onToolResult })
+    const res = await localSmartReply(lastUser?.text || '', lastUser?.attachments || [], { signal, onToken, onToolResult })
+    const endedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    const text = String(res?.text || '')
+    return {
+      ...res,
+      stats: {
+        source: 'local',
+        model: 'local',
+        durationMs: Math.max(0, Math.round(endedAt - startedAt)),
+        ttftMs: 0,
+        promptTokens: 0,
+        completionTokens: estimateTokens(text),
+        cachedTokens: null,
+        contextTokens: 0,
+        estimated: true,
+        rounds: 1,
+      },
+    }
   }
   const res = await chatWithRemoteAI(history, { signal, onToken, onToolResult, modelOverride })
-  return { aborted: false, text: res }
+  return { aborted: false, text: res.text, stats: res.stats }
 }
 
 export async function testAiConnection({ silentSignal } = {}) {
@@ -552,9 +638,14 @@ export async function fetchRemoteModelCatalog({ signal } = {}) {
     const sid = String(id)
     ids.push(sid)
     const efforts = parseUpstreamEfforts(item)
+    const contextWindow = parseContextWindow(item)
+    const entry = {}
     if (efforts && efforts.length) {
-      catalog[sid] = { efforts, source: 'upstream', updatedAt: Date.now() }
+      entry.efforts = efforts
+      entry.source = 'upstream'
     }
+    if (contextWindow) entry.contextWindow = contextWindow
+    if (Object.keys(entry).length) catalog[sid] = { ...entry, updatedAt: Date.now() }
   }
   ids.sort()
   return { ids, catalog }

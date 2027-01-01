@@ -90,6 +90,14 @@
   - 切换模型时校验档位并按强度映射到新模型可用档位；档位写 `settings.ai.effort` 并持久化；`buildSystemPrompt` 按档位追加系统提示。
   - 模型列表：已拉取上游列表时**只显示上游实际返回的模型**，不再显示 DeepSeek V3（推荐）/ DeepSeek R1（推理）等内置演示占位和「推荐」角标；拉取后若当前模型不在上游列表中自动选用上游第一个模型。设置页与 AI 面板共用合并后的 `modelOptions`；切换服务商清空旧上游模型与档位目录。
 - **设置页拉取模型**：模型名称右侧有「拉取可用列表」按钮，请求当前 Base URL 的 `/models`，将上游模型写入 `settings.ai.remoteModels`、档位写入 `settings.ai.modelCatalog`；下方「上游可用模型」面板显示模型总数、拉取时间、每个模型及其实际档位（如 `4档 · Off / Low / High / Max`、`未返回档位 · 标准四档`），点击即可选用并同步 AI 页。
+- **会话数据详情 `src/components/ai/SessionStats.vue`**（输入框正下方的统计胶囊，2027-01-01 按用户给的参考图新增）：
+  - 两行居中排布（内容列 536px 放不下 5 项单行）：第一行「会话规模 · 上下文容量 · 平均 TPS」，第二行「缓存命中 · 模型累计」；纸面胶囊 + 发丝线 + 项间 1px 分隔线，数据列等宽数字（`tabular-nums`）。
+  - 口径：轮 = 用户提问条数；步 = AI 回复条数 + 工具调用次数；上下文容量 = 最后一轮 `prompt_tokens + completion_tokens` / 模型窗口；平均 TPS = 输出 tokens ÷ 生成耗时（不含未完成的当前轮）；缓存命中 = 缓存 tokens ÷ 提示 tokens；模型累计 = 所有已完成生成耗时之和（生成中实时走表）。
+  - 数据来源：请求体带 `stream_options: { include_usage: true }`（上游 400 报字段不认识时自动去掉并重试），解析 `usage`（兼容 `prompt_tokens_details.cached_tokens`、`prompt_cache_hit_tokens`、`cache_read_input_tokens`）；无 usage / 本地智能模式 / 旧历史会话用 `src/services/usage.js` 的字符估算兜底（标注「估算」），本地模式上下文显示「本地模式」、缓存显示「—」。
+  - 窗口大小：上游 `/models` 的 `context_length` 等字段（写入 `modelCatalog[id].contextWindow`）> 常见模型公开规格表 > 默认 128k（详情里注明为估算）。**不要为了好看写死上下文数值**。
+  - 每条 AI 消息的 `stats` 随会话持久化（`useAiChat.js` 的 `serializeMessage` 白名单字段），历史会话选中后同样能看到；无 `stats` 的旧历史只显示轮/步与估算上下文，TPS/缓存为「—」。
+  - 点击胶囊向上弹出详情浮层（`.ss-pop`，320px）：逐项给出分子分母、上下文进度条（≥70% 橙、≥90% 红）、窗口来源与数据来源说明；与 `+` 菜单、思考档位面板互斥，`messages` 清空时自动收起。
+  - 欢迎页（无消息）不显示统计条。
 
 ---
 

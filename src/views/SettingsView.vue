@@ -737,9 +737,10 @@ async function loadModels() {
       settings.ai.model = ids[0]
     }
     if (ids.length) {
+      const tierCount = entries.filter(([, info]) => Array.isArray(info?.efforts) && info.efforts.length).length
       toast(
-        entries.length
-          ? `已拉取 ${ids.length} 个上游模型，其中 ${entries.length} 个含思考档位`
+        tierCount
+          ? `已拉取 ${ids.length} 个上游模型，其中 ${tierCount} 个含思考档位`
           : '已拉取 ' + ids.length + ' 个上游模型，可在下方列表选用',
         'success',
         3200,

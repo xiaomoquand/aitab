@@ -234,6 +234,12 @@
           </template>
         </GlowInput>
       </div>
+      <SessionStats
+        v-if="messages.length"
+        :open="statsOpen"
+        :stats="sessionStats"
+        @update:open="onStatsOpen"
+      />
       <p class="dock-tip">内容由 AI 生成，请注意甄别 · Enter 发送 / Shift+Enter 换行 · 支持图片与文档提问</p>
     </footer>
 
@@ -276,6 +282,7 @@ import GlowInput from '../components/GlowInput.vue'
 import ThinkingSlider from '../components/ThinkingSlider.vue'
 import AiHistoryDrawer from '../components/ai/AiHistoryDrawer.vue'
 import ToolRunCard from '../components/ai/ToolRunCard.vue'
+import SessionStats from '../components/ai/SessionStats.vue'
 import { useToast } from '../composables/useToast.js'
 import { useSettings } from '../composables/useSettings.js'
 import { resolveEffortLevels, carryEffortId, effortColorAt } from '../services/efforts.js'
@@ -292,6 +299,7 @@ const {
   generating,
   conversations,
   currentConvId,
+  sessionStats,
   send,
   stopGenerate,
   regenerate,
@@ -307,6 +315,7 @@ const scrollEl = ref(null)
 const historyOpen = ref(false)
 const effortOpen = ref(false)
 const plusOpen = ref(false)
+const statsOpen = ref(false)
 const pendingAttachments = ref([])
 const attProcessing = ref(0)
 const stickToBottom = ref(true)
@@ -403,15 +412,32 @@ function badgeClass(m) {
   return ''
 }
 
-/* 两个弹层互斥：打开一个时收起另一个（关闭动作由各自的气泡面板统一处理） */
+/* 三个弹层互斥：打开一个时收起另外两个（关闭动作由各自的气泡面板统一处理） */
 function onEffortOpen(v) {
   effortOpen.value = v
-  if (v) plusOpen.value = false
+  if (v) {
+    plusOpen.value = false
+    statsOpen.value = false
+  }
 }
 function onPlusOpen(v) {
   plusOpen.value = v
-  if (v) effortOpen.value = false
+  if (v) {
+    effortOpen.value = false
+    statsOpen.value = false
+  }
 }
+function onStatsOpen(v) {
+  statsOpen.value = v
+  if (v) {
+    effortOpen.value = false
+    plusOpen.value = false
+  }
+}
+/* 新对话 / 清空历史后统计条会隐藏，顺手收起详情浮层，避免下一条消息时自动弹出 */
+watch(() => messages.value.length, (n) => {
+  if (!n && statsOpen.value) statsOpen.value = false
+})
 
 function selectModelInline(m) {
   if (settings.ai.model === m.id) return
@@ -422,6 +448,7 @@ function selectModelInline(m) {
 function goAiSettings() {
   effortOpen.value = false
   plusOpen.value = false
+  statsOpen.value = false
   navigateTo('settings', 'ai')
 }
 
