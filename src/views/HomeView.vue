@@ -105,6 +105,16 @@
             <span class="wx-city-name">{{ weatherCityLabel }}</span>
             <Icon name="chevron-down" :size="11" />
           </button>
+          <!-- 1 行高形态的预警：底部预警行放不下，顶部用紧凑徽标替代（点击不弹层，悬停看全文） -->
+          <span
+            v-if="weather && weatherOneRow && alertChip"
+            class="wx-alert-chip"
+            :style="{ color: alertColorCss }"
+            :title="alertTip"
+          >
+            <Icon name="warning" :size="11" />
+            <span class="wx-alert-chip-t">{{ alertChip }}</span>
+          </span>
           <div class="wx-top-r">
             <button class="wx-refresh" :class="{ spinning: weatherLoading }" @click="loadWeather(true)" title="刷新天气">
               <Icon name="refresh" :size="12" />
@@ -144,8 +154,8 @@
 
         <p v-if="weatherError" class="wx-error" @click="onWeatherStatusClick">{{ weather ? '刷新失败，正在展示上次数据 · 点击重试' : '天气加载失败 · 点击查看原因' }}</p>
         <p v-else-if="weather?.fallbackNote" class="wx-error" :title="weather.fallbackNote" @click="openCityPicker">备用数据源 · 点此查看原因</p>
-        <p v-if="alertHeadline" class="wx-alert" :title="alertHeadline">
-          <Icon name="bell" :size="12" color="var(--accent)" />
+        <p v-if="alertHeadline" class="wx-alert" :style="{ color: alertColorCss }" :title="alertTip">
+          <Icon name="warning" :size="12" />
           <span>{{ alertHeadline }}</span>
         </p>
 
@@ -755,10 +765,30 @@ const sunTimes = computed(() => {
   const a = weather.value?.daily?.[0]?.astro
   return { sunrise: fmtClock(a?.sunrise), sunset: fmtClock(a?.sunset) }
 })
-const alertHeadline = computed(() => {
-  const a = weather.value?.alerts?.[0]
+/* 天气预警：headline 直接是「xx气象台发布xx预警信号」完整标题；
+   官方 color.code（blue/yellow/amber/orange/red/purple…）映射成本地可读颜色，
+   徽标用「事件+颜色等级」短文案，悬停显示详情全文 */
+const ALERT_COLOR_CSS = {
+  blue: 'oklch(58% 0.14 250)',
+  yellow: 'oklch(70% 0.13 90)',
+  amber: 'oklch(68% 0.15 65)',
+  orange: 'oklch(64% 0.19 50)',
+  red: 'oklch(58% 0.21 27)',
+  purple: 'oklch(55% 0.16 300)',
+}
+const ALERT_COLOR_ZH = { blue: '蓝色', yellow: '黄色', amber: '橙色', orange: '橙色', red: '红色', purple: '紫色', white: '白色', gray: '灰色', green: '绿色', black: '黑色' }
+const alertFirst = computed(() => weather.value?.alerts?.[0] || null)
+const alertColorCss = computed(() => ALERT_COLOR_CSS[alertFirst.value?.color?.code] || 'var(--accent)')
+const alertHeadline = computed(() => alertFirst.value?.headline || '')
+const alertChip = computed(() => {
+  const a = alertFirst.value
   if (!a) return ''
-  return (a.headline || a.senderName || '气象预警') + ' · ' + (a.eventType?.name || '气象') + '预警'
+  return (a.eventType?.name || '天气') + (ALERT_COLOR_ZH[a.color?.code] || '') + '预警'
+})
+const alertTip = computed(() => {
+  const a = alertFirst.value
+  if (!a) return ''
+  return [a.headline, a.description, a.expireTime ? '有效期至 ' + a.expireTime.replace('T', ' ') : ''].filter(Boolean).join('\n')
 })
 
 /* 1 行高形态：显示「高/低」标注与未来 6 小时降水概率（其它形态保持原排版） */
@@ -1443,6 +1473,42 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+}
+.wx-alert .icon-bi {
+  flex: none;
+}
+
+/* 1 行高形态的顶部紧凑预警徽标：颜色随官方预警等级色 */
+.wx-alert-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  min-width: 0;
+  font-size: var(--t-footnote);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: default;
+}
+.wx-alert-chip-t {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.w-weather[data-cols='6'] .wx-alert-chip {
+  font-size: var(--t-body);
+}
+.w-weather[data-cols='6'] .wx-alert-chip-t {
+  max-width: 300px;
+}
+/* 2 列窄卡放不下徽标，隐藏（预警详情在天气工具页仍可看） */
+.w-weather[data-cols='2'] .wx-alert-chip {
+  display: none;
+}
+.bento.editing .w-weather .wx-alert-chip {
+  visibility: hidden;
 }
 
 /* 平铺详情行：次要墨色，仅 2/3 行高大尺寸显示 */

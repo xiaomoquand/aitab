@@ -336,11 +336,16 @@ async function fetchQWeather({ city, lat, lon, signal }) {
   const cached = readCache(cacheKey)
   if (cached) return cached
 
-  const [cur, daily, hourly] = await Promise.all([
+  const [cur, daily, hourly, warning] = await Promise.all([
     qweatherGet('/weather/v1/current/' + lat2 + '/' + lon2 + '?localTime=true&lang=zh', signal),
     qweatherGet('/weather/v1/daily/' + lat2 + '/' + lon2 + '?days=3&localTime=true&lang=zh', signal),
     // 逐小时预报仅用于「未来 6 小时降水概率」，接口未开通或失败时不影响实时天气
     qweatherGet('/weather/v1/hourly/' + lat2 + '/' + lon2 + '?hours=24&localTime=true&lang=zh', signal).catch((e) => {
+      if (e?.name === 'AbortError') throw e
+      return null
+    }),
+    // 天气预警（新版 v1 接口）：失败不影响实时天气展示
+    qweatherGet('/weatheralert/v1/current/' + lat2 + '/' + lon2 + '?lang=zh', signal).catch((e) => {
       if (e?.name === 'AbortError') throw e
       return null
     }),
@@ -368,6 +373,8 @@ async function fetchQWeather({ city, lat, lon, signal }) {
     windScale: cur.wind?.scale ?? null,
     precip: Number(cur.precipitation?.amount?.value ?? 0),
     pop6h: maxPopNextHours(hourly?.hours),
+    // 生效中的官方天气预警（和风 v1 weatheralert 结构，首页天气卡直接消费）
+    alerts: Array.isArray(warning?.alerts) ? warning.alerts : [],
     code: codeNum,
     text: cur.condition?.text || wmoInfo(codeNum).text,
     icon: qweatherIcon(codeNum),
@@ -547,6 +554,7 @@ export async function fetchWeatherFull({ city, lat, lon, force = false, signal }
     windScale: cur.wind?.scale ?? null,
     precip: Number(cur.precipitation?.amount?.value ?? 0),
     pop6h: maxPopNextHours(raw.hourly?.hours),
+    alerts: raw.weatherAlert?.alerts || [],
     code: codeNum,
     text: cur.condition?.text || wmoInfo(codeNum).text,
     icon: qweatherIcon(codeNum),
@@ -571,7 +579,6 @@ export async function fetchWeatherFull({ city, lat, lon, force = false, signal }
     indices: raw.indices?.daily || [],
     indicesUpdateTime: raw.indices?.updateTime || '',
     indicesLink: raw.indices?.fxLink || '',
-    alerts: raw.weatherAlert?.alerts || [],
     alertMeta: raw.weatherAlert?.metadata || null,
     errors,
     raw,
