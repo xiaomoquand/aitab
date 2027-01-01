@@ -257,7 +257,6 @@
               <motion.span class="choice-ind" :animate="{ opacity: settings.general.btnStyle === opt.id ? 1 : 0, scale: settings.general.btnStyle === opt.id ? 1 : 0.5 }" :transition="spring.bouncy" />
             </button>
           </div>
-          <p class="ui-hint">液态玻璃：渐变 + 内高光（现有风格）；纯色：更贴近 iOS 原生按钮观感</p>
         </section>
 
         <!-- 界面缩放 -->
