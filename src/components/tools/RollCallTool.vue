@@ -145,20 +145,19 @@
       </div>
     </div>
 
-    <!-- 学号统计 -->
+    <!-- 学号统计 → 抽中排行（只列被抽中的学号） -->
     <div class="card stats-card">
       <div class="hist-head">
         <span>学号统计 <em class="stats-total">累计抽中 <b>{{ totalDraws }}</b> 次</em></span>
         <button v-if="totalDraws" class="text-btn" @click="onClearStats">清空统计</button>
       </div>
-      <div class="stats-grid">
-        <div v-for="row in statsRows" :key="row.num" class="stat-chip" :class="{ hit: row.count > 0 }">
-          <span class="stat-num">{{ row.num }}号</span>
-          <span v-if="row.name" class="stat-name">{{ row.name }}</span>
-          <b class="stat-count">×{{ row.count }}</b>
+      <div v-if="totalDraws" class="lb-list">
+        <div v-for="row in leaderboard" :key="row.num" class="lb-row">
+          <b class="lb-num num">{{ row.num }}号</b>
+          <span class="lb-detail">被抽中 <b class="num">{{ row.count }}</b> 次 · 概率 <b class="num">{{ pctText(row.count) }}</b></span>
         </div>
-        <span v-if="!statsRows.length" class="hist-empty">当前学号范围内没有可抽取的对象</span>
       </div>
+      <p v-else class="lb-empty">还没有抽中记录，开始点名后会在这里按次数排序统计。</p>
     </div>
 
     <!-- 名单管理弹窗：UiDialog（焦点圈定 / Esc 只关最上层） -->
@@ -297,6 +296,17 @@ function showName(s) {
 function onClearStats() {
   clearStats()
   toast('学号统计已清空', 'info')
+}
+
+/* ---------- 抽中排行：只列被抽中的学号，按次数降序 ---------- */
+const leaderboard = computed(() =>
+  statsRows.value
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count || a.num - b.num)
+)
+function pctText(count) {
+  const pct = (count / totalDraws.value) * 100
+  return (pct >= 100 ? Math.round(pct) : pct.toFixed(1).replace(/\.0$/, '')) + '%'
 }
 /* ---------- 组件库接入：机械键帽 ---------- */
 const keycapPatches = computed(() => [
@@ -615,14 +625,13 @@ onBeforeUnmount(() => {
 
 .stats-total { font-style: normal; font-weight: 400; color: var(--text-3); margin-left: var(--g2); font-size: var(--t-footnote); }
 .stats-total b { color: var(--accent-text); font-size: var(--t-footnote); }
-.stats-grid { display: flex; flex-wrap: wrap; gap: var(--g2); max-height: 148px; overflow-y: auto; padding: var(--gh); }
-.stat-chip { display: inline-flex; align-items: center; gap: var(--g1); padding: var(--g1) var(--g2); border-radius: var(--r-md); background: var(--fill-1); color: var(--text-2); font-size: var(--t-footnote); border: 1px solid transparent; transition: background var(--dur-2) ease, color var(--dur-2) ease, border-color var(--dur-2) ease; }
-.stat-chip .stat-num { font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
-.stat-chip .stat-name { color: var(--text-3); font-size: var(--t-caption); }
-.stat-chip .stat-count { font-size: var(--t-caption); font-weight: var(--fw-bold); color: var(--text-3); font-variant-numeric: tabular-nums; }
-.stat-chip.hit { background: var(--accent-soft); border-color: color-mix(in oklch, var(--accent) 32%, var(--paper)); color: var(--accent-text); }
-.stat-chip.hit .stat-name { color: var(--accent-text); }
-.stat-chip.hit .stat-count { color: var(--accent-text); }
+/* 抽中排行：发丝线行，只列被抽中的学号（Swiss × iOS 扁平） */
+.lb-list { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; padding: var(--gh) 0; }
+.lb-row { display: flex; align-items: baseline; gap: var(--g2); padding: 6px var(--gh); border-top: 1px solid var(--line); font-size: var(--t-body); color: var(--text-2); }
+.lb-row:first-child { border-top: 0; }
+.lb-num { flex: none; min-width: 40px; font-weight: var(--fw-bold); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.lb-detail b { font-weight: var(--fw-semibold); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.lb-empty { padding: var(--g2) var(--gh); font-size: var(--t-footnote); color: var(--text-3); }
 
 /* 名单管理弹窗正文（UiDialog 默认插槽） */
 .mm-body { display: flex; flex-direction: column; }

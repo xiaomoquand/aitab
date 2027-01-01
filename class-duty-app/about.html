@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>关于软件</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 悬浮面板，与主窗口风格一致 */
+  #aboutPanel {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    background: #1e1e2e;
+    border: 1px solid #45475a;
+    border-radius: 10px;
+    padding: 16px 20px 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+    -webkit-app-region: drag;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .about-title {
+    color: #89b4fa;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  .about-version {
+    color: #6c7086;
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-top: 3px;
+    margin-bottom: 12px;
+  }
+
+  .divider {
+    width: 60%;
+    height: 1px;
+    background: #585b70;
+    margin: 10px 0;
+    flex: none;
+  }
+
+  .about-desc {
+    color: #a6adc8;
+    font-size: 12px;
+    line-height: 1.9;
+  }
+
+  .about-credit {
+    color: #6c7086;
+    font-size: 12px;
+    line-height: 1.9;
+  }
+
+  .close-btn {
+    margin-top: auto;
+    padding: 6px 28px;
+    border-radius: 6px;
+    border: 1px solid #45475a;
+    background: #313244;
+    color: #cdd6f4;
+    font-size: 12px;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    transition: background .15s;
+  }
+  .close-btn:hover {
+    background: #45475a;
+  }
+  .close-btn:active {
+    background: #89b4fa;
+    color: #1e1e2e;
+  }
+</style>
+</head>
+<body>
+
+<div id="aboutPanel">
+  <div class="about-title">班级卫生轮值</div>
+  <div class="about-version">版本 1.2.0</div>
+  <div class="divider"></div>
+  <div class="about-desc">
+    桌面常驻悬浮窗<br>
+    每日自动轮换值日小组<br>
+    最后一组 5 人，避免乱号
+  </div>
+  <div class="divider"></div>
+  <div class="about-credit">
+    HTML 构建 by deepseek<br>
+    软件打包 by 豆包<br>
+    细节改进 by Mo.
+  </div>
+  <button class="close-btn" onclick="window.close()">关闭</button>
+</div>
+
+</body>
+</html>

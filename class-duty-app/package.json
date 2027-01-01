@@ -1,0 +1,35 @@
+{
+  "name": "class-duty",
+  "version": "1.1.0",
+  "description": "班级卫生轮值悬浮窗",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.class.duty",
+    "productName": "班级卫生轮值",
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "班级卫生轮值"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "about.html"
+    ]
+  }
+}

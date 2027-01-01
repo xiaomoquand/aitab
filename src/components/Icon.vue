@@ -113,6 +113,8 @@ const BI_MAP = {
   usb: 'usb-drive',
   'hdd-network': 'hdd-network-fill',
   disc: 'disc-fill',
+  duty: 'calendar-check-fill',
+  eraser: 'eraser-fill',
 }
 
 const iconName = computed(() => BI_MAP[props.name] || props.name)

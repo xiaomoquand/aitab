@@ -2,7 +2,7 @@
  * 共享本地桥接中间件（Vite 插件与 Electron 主进程共用）。
  *
  * 原先这四个处理器内联在 vite.config.js 的 dev/preview 插件里；
- * Electron 打包版需要同样的本地能力（AI 中继 / 自动翻页宏 / 小黑桌宠唤醒 / 此电脑只读桥），
+ * Electron 打包版需要同样的本地能力（AI 中继 / 自动翻页宏 / 小黑悬浮球唤醒 / 此电脑只读桥），
  * 因此抽出为独立的 connect 风格 handler 工厂：
  *   - Vite 侧：vite.config.js 把 handler 包成插件挂到 configureServer / configurePreviewServer；
  *   - Electron 侧：electron/main.mjs 把 handler 挂到自建 http 服务器。
@@ -331,14 +331,14 @@ export function makeAiRelayHandler() {
 }
 
 /**
- * 小黑桌宠唤醒桥：aitab 息屏留宠模式的信号中转。
- * 前端息屏时 POST /arm；小黑桌宠补丁（渲染端注入脚本）每秒轮询 /state，
- * 息屏期间保持小黑可见（跳过它的全屏自动隐藏），点中小黑身体后 POST /wake；
- * 前端轮询 /state 发现 wakeTs > armedTs 即恢复界面。
- * POST /__petwake/raise：点小黑唤回工具箱——全屏应用（如 WPS 演示）盖住工具箱时，
- * 小黑仍在桌面上，点它即按「标题包含」把工具箱所在窗口拉回前台。
+ * 小黑桌宠联动桥：aitab 息屏模式与「点桌宠唤回工具箱」的信号中转。
+ * 小黑桌宠（独立软件）补丁渲染端轮询 /state，工具箱「息屏」时 POST /arm，
+ * 桌宠保持可见，点桌宠后 POST /wake，前端轮询 /state 发现 wakeTs > armedTs 即恢复界面。
+ * POST /__petwake/raise：点桌宠唤回工具箱——全屏应用（如 WPS 演示）盖住工具箱时，
+ * 桌宠仍在桌面上，点它即按「标题包含」把工具箱所在窗口拉回前台。
+ * onRaise（可选，Electron 用）：先让主进程把隐藏/最小化的窗口 show 出来，再由 win-macro 拉前台。
  */
-export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle = '班级 AI 工具箱' } = {}) {
+export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle = '班级 AI 工具箱', onRaise = null } = {}) {
   const state = { armed: false, armedTs: 0, wakeTs: 0, raisedAt: 0, lastRaise: null }
   let raising = null
 
@@ -379,7 +379,12 @@ export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle
       return
     }
     if (pathname === '/__petwake/raise' && (req.method === 'POST' || req.method === 'GET')) {
-      const result = await raiseWindow(matchTitle)
+      let pre = null
+      if (typeof onRaise === 'function') {
+        try { pre = await onRaise() } catch (e) { pre = { ok: false, error: String(e?.message || e) } }
+      }
+      let result = await raiseWindow(matchTitle)
+      if ((!result || !result.ok) && pre && pre.ok) result = pre
       state.raisedAt = now
       state.lastRaise = result
       res.setHeader('Content-Type', 'application/json; charset=utf-8')

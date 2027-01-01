@@ -359,7 +359,7 @@ if ($Mode -eq 'follow') {
 }
 
 # 按「标题包含」找到班级 AI 工具箱所在浏览器窗口并拉回前台：
-# 桌宠小黑在全屏应用（如 WPS 演示）期间保持可见，点它即走此模式唤回工具箱。
+# 小黑悬浮球（常驻桌面的独立软件）在全屏应用（如 WPS 演示）期间保持可见，点它即走此模式唤回工具箱。
 # Focus-Target 已含 IsIconic 恢复 + AttachThreadInput 抢前台（与 step 模式同一套，实战可靠）。
 if ($Mode -eq 'raise') {
   $match = ($MatchTitle + '').Trim()

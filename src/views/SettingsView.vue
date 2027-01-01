@@ -315,10 +315,11 @@
         <section class="card set-card about">
           <Icon name="logo" :size="44" />
           <h3>班级 AI 工具箱</h3>
-          <span class="ui-hint">Version 1.1.0 · AI 与本地能力已接入</span>
+          <span class="ui-hint">Version {{ appVersion }} · AI 与本地能力已接入</span>
           <div class="grid two btn-row about-btns">
             <UiButton variant="primary" @click="helpOpen = true"><template #icon><Icon name="message" :size="15" /></template>使用帮助</UiButton>
             <UiButton @click="goAiSettings"><template #icon><Icon name="key" :size="15" /></template>配置 AI 接口</UiButton>
+            <UiButton :loading="updateChecking" @click="checkUpdateNow"><template #icon><Icon name="refresh" :size="15" /></template>检查更新</UiButton>
           </div>
           <p class="ui-hint copyright">Designed for Classroom · 大屏常驻版</p>
         </section>
@@ -339,6 +340,15 @@
       <p class="ui-hint help-tip">提示：在「工具箱」里随机点名、计时器等工具都支持全屏展示；「悬浮置顶小窗」可在批注课件时置顶显示时钟与快捷点名（需 Chrome / Edge）。</p>
       <template #actions>
         <UiButton variant="primary" block @click="helpOpen = false">我知道了</UiButton>
+      </template>
+    </UiDialog>
+
+    <!-- 发现新版本 -->
+    <UiDialog :open="updateOpen" title="发现新版本" :description="`最新版本 v${updateInfo?.latest ?? ''}，当前版本 v${updateInfo?.current ?? ''}`" overlay-id="settings-update" @update:open="updateOpen = $event">
+      <p class="ui-hint">将打开 GitHub Releases 页面下载新安装包；便携版需手动替换 exe。安装版安装时会自动覆盖旧版本，本机数据不受影响。</p>
+      <template #actions>
+        <UiButton variant="plain" @click="updateOpen = false">暂不更新</UiButton>
+        <UiButton variant="primary" @click="goReleasePage"><template #icon><Icon name="download" :size="15" /></template>前往下载页</UiButton>
       </template>
     </UiDialog>
   </div>
@@ -370,6 +380,7 @@ import { onOpenSettingsSection, consumeSettingsSection } from '../services/toolB
 import { speak } from '../services/sound.js'
 import { enterPetSleep as enterPetSleepMode } from '../services/petSleep.js'
 import { isQWeatherConfigured, testQWeatherConnection, generateEd25519KeyPair, clearWeatherCache } from '../services/weather.js'
+import { checkForUpdate, getAppVersion, openReleasePage } from '../services/updater.js'
 
 const props = defineProps({
   theme: String,
@@ -513,6 +524,43 @@ const testResult = ref(null)
 const aiCardRef = ref(null)
 const aiFlash = ref(false)
 const helpOpen = ref(false)
+
+/* ---------- 在线更新检查（仅提示，不自动下载） ---------- */
+const appVersion = ref('1.0.0')
+const updateChecking = ref(false)
+const updateOpen = ref(false)
+const updateInfo = ref(null)
+onMounted(async () => {
+  appVersion.value = await getAppVersion(appVersion.value)
+})
+async function checkUpdateNow() {
+  if (updateChecking.value) return
+  updateChecking.value = true
+  try {
+    const res = await checkForUpdate()
+    if (!res.ok) {
+      const msg = res.reason === 'not-configured'
+        ? '尚未配置更新源（GitHub 仓库）'
+        : res.reason === 'web'
+          ? '浏览器预览不检查更新，请使用桌面版'
+          : '检查更新失败，请检查网络'
+      toast(msg, 'error')
+      return
+    }
+    if (res.hasUpdate) {
+      updateInfo.value = res
+      updateOpen.value = true
+    } else {
+      toast(`已是最新版本（v${res.current}）`, 'success')
+    }
+  } finally {
+    updateChecking.value = false
+  }
+}
+function goReleasePage() {
+  openReleasePage(updateInfo.value?.url)
+  updateOpen.value = false
+}
 
 function selectPreset(id) {
   applyPreset(id)
@@ -734,7 +782,7 @@ function enterFullscreen() {
   }
 }
 
-/* 息屏留宠：界面全黑消失，只剩桌面上的小黑；点小黑唤醒（PetSleep 覆盖层接管后续交互） */
+/* 息屏：界面全黑消失，只剩桌面上的小黑悬浮球；点悬浮球唤醒（PetSleep 覆盖层接管后续交互） */
 function enterPetSleep() {
   enterPetSleepMode()
   toast('已息屏 · 点一下桌面上的小黑即可唤醒')
@@ -1227,7 +1275,7 @@ onBeforeUnmount(() => {
 .btn-row {
   margin-top: var(--gh);
 }
-/* 息屏留宠独占一行 */
+/* 息屏按钮独占一行 */
 .btn-row .sleep-btn {
   grid-column: 1 / -1;
 }

@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级卫生轮值 · 桌面常驻</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 桌面常驻面板：整个面板可拖动窗口 */
+  #panel {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    background: #1e1e2e;
+    border: 1px solid #45475a;
+    border-radius: 10px;
+    padding: 13px 16px 11px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+    -webkit-app-region: drag;
+  }
+
+  /* 所有可点击元素必须排除拖拽区域，否则点不动 */
+  #menuBtn,
+  .menu,
+  .menu-item {
+    -webkit-app-region: no-drag;
+  }
+
+  /* 标题行：标题 + 小按钮 */
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .title {
+    color: #89b4fa;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  /* 打开菜单的小按钮 */
+  #menuBtn {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: 1px solid #45475a;
+    background: #313244;
+    color: #cdd6f4;
+    font-size: 13px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  #menuBtn:hover {
+    background: #45475a;
+    border-color: #585b70;
+  }
+  #menuBtn:active {
+    background: #89b4fa;
+    color: #1e1e2e;
+  }
+
+  .date-row {
+    color: #a6adc8;
+    font-size: 12px;
+    margin-top: 3px;
+    margin-bottom: 10px;
+    min-height: 16px;
+  }
+
+  .cards {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  /* 分组方框：擦黑板 / 公区 */
+  .duty-group {
+    border: 1px solid #45475a;
+    border-radius: 8px;
+    padding: 13px 5px 5px;
+    position: relative;
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .group-label {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: #6c7086;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .card {
+    background: #313244;
+    border-radius: 6px;
+    padding: 5px 2px 4px;
+    width: 54px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .card .num {
+    color: #f9e2af;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 20px;
+    font-weight: bold;
+    line-height: 1.1;
+  }
+
+  .card .name {
+    color: #a6adc8;
+    font-size: 10px;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hint {
+    color: #6c7086;
+    font-size: 10px;
+    margin-top: 6px;
+    letter-spacing: .5px;
+  }
+
+  /* 菜单通用样式 */
+  .menu {
+    position: fixed;
+    background: #313244;
+    border: 1px solid #45475a;
+    border-radius: 6px;
+    padding: 4px 0;
+    z-index: 9999;
+    font-size: 12px;
+    color: #cdd6f4;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    min-width: 140px;
+  }
+  .menu-item {
+    padding: 6px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+  }
+  .menu-item:hover {
+    background: #45475a;
+  }
+  .menu-item .check {
+    display: inline-block;
+    width: 14px;
+    color: #a6e3a1;
+  }
+
+  /* 自定义确认弹窗 */
+  #confirmOverlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 10000;
+    border-radius: 10px;
+    -webkit-app-region: no-drag;
+  }
+  #confirmDialog {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: #1e1e2e;
+    border: 1px solid #45475a;
+    border-radius: 10px;
+    padding: 16px 18px 14px;
+    width: 240px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+    text-align: center;
+  }
+  #confirmMsg {
+    color: #cdd6f4;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-line;
+    margin-bottom: 14px;
+  }
+  .confirm-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .confirm-btns button {
+    padding: 5px 18px;
+    border-radius: 6px;
+    border: 1px solid #45475a;
+    background: #313244;
+    color: #cdd6f4;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .confirm-btns button:hover {
+    background: #45475a;
+  }
+  .confirm-btns .confirm-ok:active {
+    background: #89b4fa;
+    color: #1e1e2e;
+  }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <div class="title-row">
+    <div class="title">今日值日</div>
+    <button id="menuBtn" title="打开菜单">⋯</button>
+  </div>
+  <div class="date-row" id="dateText">--</div>
+  <div class="cards" id="cards"></div>
+  <div class="hint">注:本表按照学校考号表排列,非学号表</div>
+  <div class="hint">号码对不上可以点右上角...手动下一组</div>
+  <div class="hint" id="lastGroupHint" style="display:none;">* 最后一组五人，避免乱号</div>
+  <div class="hint" id="skip25Hint" style="display:none;">* 考号25已绝版，跳过</div>
+</div>
+
+<!-- 自定义确认弹窗 -->
+<div id="confirmOverlay">
+  <div id="confirmDialog">
+    <div id="confirmMsg"></div>
+    <div class="confirm-btns">
+      <button class="confirm-ok" id="confirmOk">确定</button>
+      <button id="confirmCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+ *  配置区（可修改）
+ * ============================================================ */
+const CONFIG = {
+  MIN_ID: 1,
+  MAX_ID: 42,
+  EXCLUDE_IDS: [25],
+  DEFAULT_GROUP_SIZE: 4,    // 常规每组人数
+  LAST_GROUP_SIZE: 5,       // 最后一组人数（避免末尾断号）
+  STORAGE_KEY: 'class_duty_data_v2'
+};
+
+/* ============================================================
+ *  姓名映射（可选）
+ * ============================================================ */
+const NAME_MAP = {
+  // 1: '张三',
+  // 2: '李四',
+};
+
+/* ============================================================
+ *  生成学生名单
+ * ============================================================ */
+const STUDENT_IDS = [];
+for (let i = CONFIG.MIN_ID; i <= CONFIG.MAX_ID; i++) {
+  if (!CONFIG.EXCLUDE_IDS.includes(i)) STUDENT_IDS.push(i);
+}
+const N = STUDENT_IDS.length;  // 41
+
+/* ============================================================
+ *  生成分组：前若干组每组 4 人，最后一组 5 人
+ *  41 人 = 9 × 4 + 5，共 10 组
+ * ============================================================ */
+const GROUPS = [];
+{
+  let idx = 0;
+  while (idx < N) {
+    const remaining = N - idx;
+    // 剩余人数不超过「常规组大小 + 1」时，全部归入最后一组
+    const size = (remaining <= CONFIG.DEFAULT_GROUP_SIZE + 1)
+      ? remaining
+      : CONFIG.DEFAULT_GROUP_SIZE;
+    GROUPS.push({ start: idx, size: size });
+    idx += size;
+  }
+}
+const GROUP_COUNT = GROUPS.length;  // 10
+
+/* ============================================================
+ *  本地存储
+ * ============================================================ */
+function loadData() {
+  try {
+    const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+
+function saveData(data) {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(data));
+  } catch (e) { /* 忽略 */ }
+}
+
+/* ============================================================
+ *  日期工具
+ * ============================================================ */
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDate(d) {
+  const weekMap = ['日', '一', '二', '三', '四', '五', '六'];
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日  星期${weekMap[d.getDay()]}`;
+}
+
+/* ============================================================
+ *  核心轮值逻辑（按组轮换）
+ *  —— currentGroup 存储当前组号（0 ~ GROUP_COUNT-1）
+ *  —— 每天前进一组，最后一组（5人）之后回到第 0 组
+ * ============================================================ */
+function computeDuty() {
+  const data = loadData();
+  const today = todayStr();
+
+  if (data.lastDate !== today || !Number.isInteger(data.currentGroup)) {
+    let g;
+    if (Number.isInteger(data.currentGroup)) {
+      g = (data.currentGroup + 1) % GROUP_COUNT;
+    } else {
+      g = 0;  // 首次运行：从第 0 组开始
+    }
+    data.currentGroup = g;
+    data.lastDate = today;
+    saveData(data);
+  }
+
+  return { group: data.currentGroup, data };
+}
+
+function shiftDuty(delta) {
+  computeDuty();  // 确保今天的组已生成
+  const d = loadData();
+  d.currentGroup =
+    ((d.currentGroup + delta) % GROUP_COUNT + GROUP_COUNT) % GROUP_COUNT;
+  saveData(d);
+  render();
+}
+
+/* ============================================================
+ *  渲染界面
+ * ============================================================ */
+function render() {
+  const { group } = computeDuty();
+  const g = GROUPS[group];
+
+  document.getElementById('dateText').textContent = formatDate(new Date());
+
+  const cardsBox = document.getElementById('cards');
+  cardsBox.innerHTML = '';
+
+  // 前 2 人：擦黑板
+  const bbCount = Math.min(2, g.size);
+  cardsBox.appendChild(createDutyGroup('擦黑板', g.start, 0, bbCount));
+
+  // 剩余人：公区
+  if (g.size > 2) {
+    cardsBox.appendChild(createDutyGroup('公区', g.start, 2, g.size - 2));
+  }
+
+  // 最后一组（5人）时显示提示
+  document.getElementById('lastGroupHint').style.display =
+    (g.size === CONFIG.LAST_GROUP_SIZE) ? 'block' : 'none';
+
+  // 轮到26-29号时（紧接25号之后）显示跳过提示
+  const firstId = STUDENT_IDS[g.start];
+  document.getElementById('skip25Hint').style.display =
+    (firstId === 26) ? 'block' : 'none';
+}
+
+/* 创建一个带标签的分组方框 */
+function createDutyGroup(label, startBase, offset, count) {
+  const group = document.createElement('div');
+  group.className = 'duty-group';
+
+  const lbl = document.createElement('div');
+  lbl.className = 'group-label';
+  lbl.textContent = label;
+  group.appendChild(lbl);
+
+  for (let k = 0; k < count; k++) {
+    const sid = STUDENT_IDS[startBase + offset + k];
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = String(sid).padStart(2, '0');
+
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.textContent = NAME_MAP[sid] || '号';
+
+    card.appendChild(num);
+    card.appendChild(nm);
+    group.appendChild(card);
+  }
+
+  return group;
+}
+
+/* ============================================================
+ *  自定义确认弹窗（替代系统 confirm）
+ * ============================================================ */
+function showConfirm(message) {
+  return new Promise(function (resolve) {
+    var overlay = document.getElementById('confirmOverlay');
+    var msg = document.getElementById('confirmMsg');
+    var okBtn = document.getElementById('confirmOk');
+    var cancelBtn = document.getElementById('confirmCancel');
+
+    msg.textContent = message;
+    overlay.style.display = 'block';
+
+    function cleanup() {
+      overlay.style.display = 'none';
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+    }
+
+    okBtn.onclick = function () { cleanup(); resolve(true); };
+    cancelBtn.onclick = function () { cleanup(); resolve(false); };
+  });
+}
+
+/* ============================================================
+ *  菜单
+ * ============================================================ */
+let rootMenuEl = null;
+let subMenuEl = null;
+let submenuHideTimer = null;
+
+function closeAllMenus() {
+  if (submenuHideTimer) {
+    clearTimeout(submenuHideTimer);
+    submenuHideTimer = null;
+  }
+  if (subMenuEl) {
+    subMenuEl.remove();
+    subMenuEl = null;
+  }
+  if (rootMenuEl) {
+    rootMenuEl.remove();
+    rootMenuEl = null;
+  }
+}
+
+function scheduleHideSubmenu() {
+  if (submenuHideTimer) clearTimeout(submenuHideTimer);
+  submenuHideTimer = setTimeout(function () {
+    if (subMenuEl) {
+      subMenuEl.remove();
+      subMenuEl = null;
+    }
+    submenuHideTimer = null;
+  }, 250);
+}
+
+function showSubmenu(parentEl, items) {
+  if (submenuHideTimer) {
+    clearTimeout(submenuHideTimer);
+    submenuHideTimer = null;
+  }
+  if (subMenuEl) {
+    subMenuEl.remove();
+    subMenuEl = null;
+  }
+
+  const sub = document.createElement('div');
+  sub.className = 'menu';
+  sub.style.visibility = 'hidden';
+
+  items.forEach(function (it) {
+    const el = document.createElement('div');
+    el.className = 'menu-item';
+    el.textContent = it.text;
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeAllMenus();
+      it.action();
+    });
+    sub.appendChild(el);
+  });
+
+  document.body.appendChild(sub);
+
+  const pRect = parentEl.getBoundingClientRect();
+  const sRect = sub.getBoundingClientRect();
+
+  let left = pRect.right - 4;
+  let top = pRect.top;
+
+  if (left + sRect.width > window.innerWidth - 4) {
+    left = pRect.left - sRect.width + 4;
+  }
+  if (top + sRect.height > window.innerHeight - 4) {
+    top = window.innerHeight - sRect.height - 4;
+  }
+  if (top < 4) top = 4;
+  if (left < 4) left = 4;
+
+  sub.style.left = left + 'px';
+  sub.style.top = top + 'px';
+  sub.style.visibility = 'visible';
+
+  subMenuEl = sub;
+
+  sub.addEventListener('mouseenter', function () {
+    if (submenuHideTimer) {
+      clearTimeout(submenuHideTimer);
+      submenuHideTimer = null;
+    }
+  });
+
+  sub.addEventListener('mouseleave', function () {
+    scheduleHideSubmenu();
+  });
+}
+
+function showMenu(x, y, autostartEnabled) {
+  closeAllMenus();
+
+  const menu = document.createElement('div');
+  menu.className = 'menu';
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+
+  const items = [
+    {
+      text: '校准轮换',
+      submenu: [
+        { text: '前进一组 ▶', action: function () { shiftDuty(1); } },
+        { text: '后退一组 ◀', action: function () { shiftDuty(-1); } }
+      ]
+    },
+    { text: '刷新显示', action: function () { render(); } },
+    {
+      text: '重置轮换',
+      action: async function () {
+        var ok = await showConfirm('确定要重置轮换吗？\n下次启动将从第 1 组（1、2、3、4 号）重新开始。');
+        if (ok) {
+          localStorage.removeItem(CONFIG.STORAGE_KEY);
+          render();
+        }
+      }
+    },
+    {
+      /* 开机自启动开关 */
+      html: (autostartEnabled ? '<span class="check">✓</span>' : '<span class="check"></span>') + '开机自启动',
+      action: async function () {
+        closeAllMenus();
+        try {
+          await window.api.setAutostart(!autostartEnabled);
+        } catch (e) { /* 忽略 */ }
+      }
+    },
+    {
+      text: '关于软件',
+      action: function () {
+        try { window.api.openAbout(); } catch (e) { /* 浏览器环境忽略 */ }
+      }
+    },
+    {
+      text: '退出程序',
+      action: async function () {
+        var ok = await showConfirm('确定退出吗？\n（退出后不再显示，需重新打开）');
+        if (ok) {
+          window.api.quit();
+        }
+      }
+    }
+  ];
+
+  items.forEach(function (it) {
+    const el = document.createElement('div');
+    el.className = 'menu-item';
+
+    if (it.html) {
+      el.innerHTML = it.html;
+    } else {
+      el.textContent = it.text;
+    }
+
+    if (it.submenu) {
+      const arrow = document.createElement('span');
+      arrow.textContent = '▸';
+      arrow.style.cssText = 'float:right;margin-left:24px;opacity:.7;';
+      el.appendChild(arrow);
+
+      el.addEventListener('mouseenter', function () {
+        showSubmenu(el, it.submenu);
+      });
+
+      el.addEventListener('mouseleave', function () {
+        scheduleHideSubmenu();
+      });
+    } else {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeAllMenus();
+        it.action();
+      });
+    }
+
+    menu.appendChild(el);
+  });
+
+  document.body.appendChild(menu);
+
+  // 避免菜单超出屏幕
+  const rect = menu.getBoundingClientRect();
+  if (rect.right > window.innerWidth - 4) {
+    menu.style.left = (window.innerWidth - rect.width - 4) + 'px';
+  }
+  if (rect.bottom > window.innerHeight - 4) {
+    menu.style.top = (window.innerHeight - rect.height - 4) + 'px';
+  }
+  if (parseFloat(menu.style.left) < 4) menu.style.left = '4px';
+  if (parseFloat(menu.style.top) < 4) menu.style.top = '4px';
+
+  rootMenuEl = menu;
+}
+
+/* ---- 小按钮点击打开菜单（异步查询自启状态） ---- */
+document.getElementById('menuBtn').addEventListener('click', async function (e) {
+  e.stopPropagation();
+
+  if (rootMenuEl) {
+    closeAllMenus();
+    return;
+  }
+
+  const r = this.getBoundingClientRect();
+  let autostartEnabled = false;
+  try {
+    autostartEnabled = await window.api.getAutostart();
+  } catch (e) { /* 浏览器环境下无 api，保持 false */ }
+
+  showMenu(r.left - 4, r.bottom + 6, autostartEnabled);
+});
+
+/* ---- 点击空白处关闭菜单 ---- */
+document.addEventListener('mousedown', function (e) {
+  if (!rootMenuEl) return;
+  const inRoot = rootMenuEl.contains(e.target);
+  const inSub = subMenuEl && subMenuEl.contains(e.target);
+  const isBtn = e.target.closest('#menuBtn');
+  if (!inRoot && !inSub && !isBtn) {
+    closeAllMenus();
+  }
+});
+
+/* ---- 屏蔽右键菜单 ---- */
+document.addEventListener('contextmenu', function (e) {
+  e.preventDefault();
+});
+
+/* ============================================================
+ *  启动 & 跨天自动刷新
+ * ============================================================ */
+render();
+
+setInterval(function () {
+  const data = loadData();
+  if (data.lastDate !== todayStr()) {
+    render();
+  }
+}, 60000);
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
  * - 挂载与 vite.config.js 相同的共享桥接（server/bridges.mjs）：
  *     /__ai_relay    AI 跨域中继（SSE 透传 + Ed25519 签名回退）
  *     /__autopager/* 外部窗口自动翻页滚轮宏
- *     /__petwake/*   小黑桌宠息屏唤醒桥（含 raise 拉回前台）
+ *     /__petwake/*   小黑悬浮球唤醒桥（含 raise 拉回前台）
  *     /__fsbridge/*  此电脑模式只读磁盘桥
  *     /__dev_credentials  和风天气凭据注入（运行时读本机 .env.local，不进构建产物）
  * - 窗口标题固定「班级 AI 工具箱」（与 tools/win-macro.ps1 的 raise 匹配标题一致）
@@ -14,6 +14,7 @@
 import electron from 'electron'
 const { app, BrowserWindow, Menu, shell, session, dialog, ipcMain, screen } = electron
 import http from 'node:http'
+import { spawn } from 'node:child_process'
 import net from 'node:net'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -36,6 +37,7 @@ if (!gotLock) {
 let mainWin = null
 let server = null
 let autopagerHandler = null
+let petProc = null
 
 /** 汇总运行时凭据：优先环境变量，其次 exe 同目录 / 安装资源目录 / 用户数据目录下的 .env.local */
 async function loadRuntimeCredentials() {
@@ -140,7 +142,17 @@ async function startServer(distDir, cred) {
   const handlers = [
     makeAiRelayHandler(),
     autopagerHandler,
-    makePetWakeHandler({ macroScript: macroScriptPath(app.getAppPath()) }),
+    makePetWakeHandler({
+      macroScript: macroScriptPath(app.getAppPath()),
+      // 点桌宠唤回：窗口若被 × 隐藏或最小化，先 show 出来，再由 win-macro 拉前台
+      onRaise: async () => {
+        if (!mainWin || mainWin.isDestroyed()) return { ok: false, error: 'window-not-found' }
+        const wasVisible = mainWin.isVisible()
+        if (mainWin.isMinimized()) mainWin.restore()
+        if (!wasVisible) mainWin.show()
+        return { ok: true, pre: wasVisible ? 'visible' : 'shown', title: WINDOW_TITLE, proc: '班级AI工具箱' }
+      },
+    }),
     makeFsBridgeHandler(),
     credentialsHandler(cred),
     makeStaticHandler(distDir),
@@ -173,6 +185,45 @@ function floatWindowRect() {
   }
 }
 
+/**
+ * 集成桌宠（小黑桌宠）：工具箱启动时自动拉起，退出时一并结束。
+ * 查找顺序：环境变量 AITAB_PET_EXE → resources/pet → exe 同目录 pet/ → 开发目录 pet/ → exe 同级 xiaohei-pet/。
+ * 设置环境变量 AITAB_PET=0 可关闭自动启动。
+ */
+function findPetExe() {
+  if (process.env.AITAB_PET === '0') return ''
+  const cands = []
+  if (process.env.AITAB_PET_EXE) cands.push(process.env.AITAB_PET_EXE)
+  try { cands.push(nodePath.join(process.resourcesPath, 'pet', 'xiaohei-pet.exe')) } catch {}
+  try { cands.push(nodePath.join(nodePath.dirname(app.getPath('exe')), 'pet', 'xiaohei-pet.exe')) } catch {}
+  try { cands.push(nodePath.join(app.getAppPath(), 'pet', 'xiaohei-pet.exe')) } catch {}
+  try { cands.push(nodePath.join(nodePath.dirname(app.getPath('exe')), 'xiaohei-pet', 'xiaohei-pet.exe')) } catch {}
+  for (const p of cands) {
+    try { if (p && fs.existsSync(p)) return p } catch {}
+  }
+  return ''
+}
+
+function startPet() {
+  if (petProc) return
+  const exe = findPetExe()
+  if (!exe) return
+  try {
+    petProc = spawn(exe, [], { cwd: nodePath.dirname(exe), stdio: 'ignore', windowsHide: false })
+    petProc.on('exit', () => { petProc = null })
+    petProc.on('error', () => { petProc = null })
+  } catch {
+    petProc = null
+  }
+}
+
+function stopPet() {
+  if (!petProc) return
+  const p = petProc
+  petProc = null
+  try { p.kill() } catch {}
+}
+
 function createWindow(port) {
   const rect = floatWindowRect()
   mainWin = new BrowserWindow({
@@ -195,7 +246,7 @@ function createWindow(port) {
       spellcheck: false,
     },
   })
-  // 标题保持固定，供小黑桌宠 raise 按标题找窗口
+  // 标题保持固定，供小黑悬浮球 raise 按标题找窗口
   mainWin.on('page-title-updated', (e) => e.preventDefault())
   mainWin.once('ready-to-show', () => mainWin.show())
   mainWin.on('closed', () => { mainWin = null })
@@ -209,6 +260,64 @@ function createWindow(port) {
 
 ipcMain.handle('aitab-close', () => {
   if (mainWin) mainWin.hide()
+})
+
+/* ---------- 在线更新检查：GitHub Releases，仅提示不自动下载 ---------- */
+function readAppPackage() {
+  try {
+    return JSON.parse(fs.readFileSync(nodePath.join(app.getAppPath(), 'package.json'), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function compareSemver(a, b) {
+  const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0)
+  const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0)
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0)
+  }
+  return 0
+}
+
+ipcMain.handle('aitab-app-info', () => ({ version: app.getVersion(), desktop: true }))
+
+ipcMain.handle('aitab-check-update', async () => {
+  const current = app.getVersion()
+  const pub = readAppPackage()?.build?.publish
+  if (!pub || pub.provider !== 'github' || !pub.owner || !pub.repo) {
+    return { ok: false, reason: 'not-configured', current }
+  }
+  const releasesUrl = `https://github.com/${pub.owner}/${pub.repo}/releases`
+  try {
+    const res = await fetch(`https://api.github.com/repos/${pub.owner}/${pub.repo}/releases/latest`, {
+      headers: { 'User-Agent': 'aitab-update-check', Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(10000),
+    })
+    if (res.status === 404) return { ok: true, hasUpdate: false, current, latest: null, url: releasesUrl }
+    if (!res.ok) throw new Error('GitHub API ' + res.status)
+    const data = await res.json()
+    const latest = String(data.tag_name || '').replace(/^v/i, '')
+    const asset = (data.assets || []).find((a) => /setup.*\.exe$/i.test(a.name) || /便携版\.exe$/.test(a.name)) || null
+    return {
+      ok: true,
+      hasUpdate: Boolean(latest) && compareSemver(latest, current) > 0,
+      current,
+      latest,
+      name: data.name || '',
+      url: asset?.browser_download_url || data.html_url || releasesUrl,
+    }
+  } catch (err) {
+    return { ok: false, reason: 'network', message: String(err?.message || err), current }
+  }
+})
+
+ipcMain.handle('aitab-open-external', (_e, url) => {
+  if (typeof url === 'string' && /^https:\/\/(github\.com|api\.github\.com)\//i.test(url)) {
+    shell.openExternal(url)
+    return true
+  }
+  return false
 })
 
 app.on('second-instance', () => {
@@ -231,6 +340,7 @@ app.whenReady().then(async () => {
     const cred = await loadRuntimeCredentials()
     const port = await startServer(distDir, cred)
     createWindow(port)
+    startPet()
   } catch (err) {
     dialog.showErrorBox('启动失败', String(err?.message || err))
     app.quit()
@@ -242,6 +352,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  stopPet()
   if (autopagerHandler?.stop) autopagerHandler.stop()
   if (server) {
     try { server.close() } catch {}

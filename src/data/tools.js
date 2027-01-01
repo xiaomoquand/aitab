@@ -22,6 +22,11 @@ export const tools = [
     desc: '倒计时到指定日期，支持事件名称并可在主页显示小组件',
   },
   {
+    id: 'class-duty', name: '班级值日', icon: 'duty', category: '班级管理', tag: '主页组件',
+    gradient: ['#34c759', '#30d158'],
+    desc: '按考号轮换值日小组：前 2 人擦黑板，其余公区；每天自动换组并可在主页显示小组件',
+  },
+  {
     id: 'weather', name: '天气实况', icon: 'cloud-sun', category: '天气气象', tag: '15分钟刷新',
     gradient: ['#0a84ff', '#30d158'],
     desc: '查看全部气象数据：实况、逐小时与10天预报、空气质量、指数与预警',

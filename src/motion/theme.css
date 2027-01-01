@@ -13,7 +13,8 @@
   --color-danger: var(--red);
   --color-warning: var(--orange);
   --color-success: var(--green);
-  --font-sans: 'HarmonyOS Sans', 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont,
+  /* 西文 / 数字用 Archivo（Swiss × iOS 规范首选，本地自托管），中文回落 HarmonyOS Sans SC */
+  --font-sans: 'Archivo', 'HarmonyOS Sans', 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont,
     'Microsoft YaHei', 'Segoe UI', sans-serif;
 }
 

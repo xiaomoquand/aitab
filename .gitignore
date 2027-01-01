@@ -32,3 +32,8 @@ dist-ssr
 # Electron 打包产物
 release/
 .cowork-temp/
+
+# 桌宠便携包（大体积二进制，不进仓库）
+xiaohei-pet-*.zip
+# 打包时随工具箱内置的桌宠（来自集成版便携包解压）
+pet/

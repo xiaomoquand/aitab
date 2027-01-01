@@ -1,5 +1,5 @@
 <template>
-  <!-- 息屏层：全黑盖住全部界面，只留桌面上的小黑；点小黑 / 点任意处 / ESC 唤醒 -->
+  <!-- 息屏层：全黑盖住全部界面，只留桌面上的小黑悬浮球；点悬浮球 / 点任意处 / ESC 唤醒 -->
   <div class="pet-sleep" @click="exitPetSleep">
     <Transition name="ps-fade">
       <p v-if="hint" class="ps-tip">已息屏 · 点一下桌面上的小黑即可唤醒</p>

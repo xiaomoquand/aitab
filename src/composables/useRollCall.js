@@ -43,11 +43,13 @@ function loadState() {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null')
     if (raw && Array.isArray(raw.roster) && raw.roster.length) {
       const loaded = raw.roster.filter((s) => s && s.name).map((s, i) => ({ num: Number(s.num) || i + 1, name: String(s.name) }))
+      // 2027-01-01 用户要求：默认就是学号模式。旧数据没有 numberOnlyTouched 标记的视为未动过开关，一律迁移为开
+      const touched = raw.numberOnlyTouched === true
       return {
         roster: loaded,
         noRepeat: raw.noRepeat !== false,
         history: Array.isArray(raw.history) ? raw.history : [],
-        numberOnly: raw.numberOnly === true,
+        numberOnly: touched ? raw.numberOnly === true : true,
         numRange: normalizeRange(raw, loaded),
         pickCounts: normalizeCounts(raw.pickCounts),
       }
@@ -57,7 +59,7 @@ function loadState() {
     roster: defaultRoster(),
     noRepeat: true,
     history: [],
-    numberOnly: false,
+    numberOnly: true,
     numRange: { min: 1, max: DEFAULT_NAMES.length },
     pickCounts: {},
   }
@@ -83,6 +85,7 @@ watch(
           noRepeat: noRepeat.value,
           history: history.value,
           numberOnly: numberOnly.value,
+          numberOnlyTouched: true,
           numRange: numRange.value,
           pickCounts: pickCounts.value,
         }),

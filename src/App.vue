@@ -4,7 +4,7 @@
       <div class="desktop" :class="{ 'is-os-float': isDesktop }">
         <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 语音控屏、真实文件预览与课堂大屏工具</span>
 
-        <!-- 息屏留宠：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑；点小黑 / 点任意处 / ESC 唤醒 -->
+        <!-- 息屏：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑悬浮球；点悬浮球 / 点任意处 / ESC 唤醒 -->
         <PetSleep v-if="petSleep.active" />
 
         <button v-if="closed" class="relaunch" @click="reopen">
@@ -147,6 +147,7 @@ import { useTimer, onTimerFinish } from './composables/useTimer.js'
 import { useSettings } from './composables/useSettings.js'
 import { requestTool } from './composables/useToolIntent.js'
 import { registerAppBridge } from './services/toolBus.js'
+import { checkForUpdate } from './services/updater.js'
 import { variants, spring, tween } from './animation/presets.js'
 
 const { toast } = useToast()
@@ -395,6 +396,7 @@ const miniSubText = computed(() => {
 registerAppBridge({ navigate, setTheme: (t) => setTheme(t, true) })
 
 let unsubTimerFinish = null
+let updateTimer = null
 onMounted(() => {
   applyTheme()
   syncDayNight()
@@ -405,12 +407,20 @@ onMounted(() => {
     document.documentElement.classList.add('has-os-float')
     try { window.aitab.onReopened(() => reopen()) } catch {}
   }
+  // 启动 10 秒后静默检查新版本（仅桌面壳且已配置 GitHub 更新源时生效）
+  updateTimer = setTimeout(async () => {
+    try {
+      const res = await checkForUpdate()
+      if (res?.ok && res.hasUpdate) toast(`发现新版本 v${res.latest}，可在「设置 → 关于」更新`, 'info', 8000)
+    } catch {}
+  }, 10000)
 })
 onUnmounted(() => {
   mql.removeEventListener?.('change', syncDayNight)
   window.removeEventListener('resize', onResize)
   clearInterval(clockT)
   clearTimeout(timerAlertTimer)
+  clearTimeout(updateTimer)
   unsubTimerFinish && unsubTimerFinish()
   dnInput = null
 })

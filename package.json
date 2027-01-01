@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "main": "electron/main.mjs",
+  "description": "面向教室大屏的班级 AI 工具箱（桌面悬浮窗）",
+  "author": "aitab",
   "scripts": {
     "start": "vite",
     "dev": "vite",
@@ -35,12 +37,23 @@
     "directories": {
       "output": "release"
     },
+    "publish": {
+      "provider": "github",
+      "owner": "OWNER",
+      "repo": "REPO"
+    },
     "files": [
       "dist/**",
       "electron/**",
       "server/**",
       "tools/win-macro.ps1",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "pet",
+        "to": "pet"
+      }
     ],
     "win": {
       "target": [

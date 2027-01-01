@@ -200,6 +200,45 @@
           @resize-start="onResizeStart($event, 'weather')"
         />
       </section>
+
+      <section
+        v-show="!isHidden('duty')"
+        class="widget w-duty rise"
+        :class="dragClass('duty')"
+        :style="widgetStyle('duty')"
+        :data-cols="currentCols('duty')"
+        :data-rows="currentRows('duty')"
+        :draggable="editMode"
+        role="button"
+        tabindex="0"
+        aria-label="今日值日，点击打开班级值日"
+        @click="openDutyWidget"
+        @keydown.enter.prevent="openDutyWidget"
+        @dragstart="onDragStart($event, 'duty')"
+        @dragover="onDragOver($event, 'duty')"
+        @drop="onDrop($event, 'duty')"
+        @dragend="onDragEnd"
+      >
+        <WidgetGrabHandle v-if="editMode" :grabbing="movingId === 'duty'" @grab-start="onGrabStart($event, 'duty')" />
+
+        <WidgetEditBar
+          v-if="editMode"
+          :can-left="canMoveWidget('duty', -1)"
+          :can-right="canMoveWidget('duty', 1)"
+          @move="moveWidget('duty', $event)"
+          @hide="hideWidget('duty')"
+        />
+
+        <DutyCard :cols="currentCols('duty')" :rows="currentRows('duty')" />
+
+        <WidgetResizeHandle
+          v-if="editMode"
+          :cols="currentCols('duty')"
+          :rows="currentRows('duty')"
+          :resizing="resizingId === 'duty'"
+          @resize-start="onResizeStart($event, 'duty')"
+        />
+      </section>
     </div>
 
     <!-- 已隐藏组件：自定义模式下可放回 -->
@@ -273,6 +312,7 @@ import WidgetEditBar from '../components/WidgetEditBar.vue'
 import WidgetGrabHandle from '../components/WidgetGrabHandle.vue'
 import WidgetResizeHandle from '../components/WidgetResizeHandle.vue'
 import CountdownCard from '../components/CountdownCard.vue'
+import DutyCard from '../components/DutyCard.vue'
 import { useToast } from '../composables/useToast.js'
 import { useSettings } from '../composables/useSettings.js'
 import {
@@ -307,8 +347,9 @@ const ALLOWED_ROWS = [1, 2, 3]
 const WIDGET_REG = {
   countdown: { title: '日期倒计时', icon: 'hourglass', cols: 3, rows: 1, x: 0, y: 0 },
   weather: { title: '天气', icon: 'cloud-sun', cols: 3, rows: 2, x: 3, y: 0 },
+  duty: { title: '今日值日', icon: 'duty', cols: 3, rows: 2, x: 0, y: 2 },
 }
-const DEFAULT_ORDER = ['countdown', 'weather']
+const DEFAULT_ORDER = ['countdown', 'weather', 'duty']
 
 function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v))
@@ -467,6 +508,12 @@ watch(
 function openCountdownWidget() {
   if (editMode.value) return
   requestTool('date-countdown')
+  navigateTo('tools')
+}
+
+function openDutyWidget() {
+  if (editMode.value) return
+  requestTool('class-duty')
   navigateTo('tools')
 }
 
@@ -1156,6 +1203,11 @@ onUnmounted(() => {
 .bento.editing .w-countdown[data-cols='2'] :deep(.cd-top) {
   visibility: hidden;
 }
+/* 编辑态值日：右上角编辑条与右下角缩放手柄让位 */
+.bento.editing .w-duty :deep(.du-group),
+.bento.editing .w-duty :deep(.du-go) {
+  visibility: hidden;
+}
 
 /* ---------- 已隐藏组件回收区 ---------- */
 .hidden-tray {
@@ -1256,6 +1308,15 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .bento.editing .w-countdown {
+  cursor: default;
+}
+
+/* ---------- 班级值日小组件：视觉在 DutyCard.vue，这里只负责占位与交互 ---------- */
+.w-duty {
+  position: relative;
+  cursor: pointer;
+}
+.bento.editing .w-duty {
   cursor: default;
 }
 

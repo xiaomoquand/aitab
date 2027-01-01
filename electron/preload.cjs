@@ -11,4 +11,10 @@ contextBridge.exposeInMainWorld('aitab', {
   closeWindow: () => ipcRenderer.invoke('aitab-close'),
   /** 窗口被重新唤回（second-instance）时回调 */
   onReopened: (cb) => ipcRenderer.on('aitab-reopened', () => cb()),
+  /** 应用版本信息（package.json version） */
+  getAppInfo: () => ipcRenderer.invoke('aitab-app-info'),
+  /** 在线更新检查（GitHub Releases，仅提示不自动下载） */
+  checkUpdate: () => ipcRenderer.invoke('aitab-check-update'),
+  /** 打开下载页（仅放行 GitHub 域名） */
+  openExternal: (url) => ipcRenderer.invoke('aitab-open-external', url),
 })

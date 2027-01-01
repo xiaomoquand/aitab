@@ -113,6 +113,7 @@ import TimerTool from '../components/tools/TimerTool.vue'
 import AutoPagerTool from '../components/tools/AutoPagerTool.vue'
 import DateCountdownTool from '../components/tools/DateCountdownTool.vue'
 import WeatherTool from '../components/tools/WeatherTool.vue'
+import ClassDutyTool from '../components/tools/ClassDutyTool.vue'
 
 const componentMap = {
   'roll-call': RollCallTool,
@@ -120,6 +121,7 @@ const componentMap = {
   'auto-pager': AutoPagerTool,
   'date-countdown': DateCountdownTool,
   weather: WeatherTool,
+  'class-duty': ClassDutyTool,
 }
 
 const activeCat = ref('全部')
@@ -130,7 +132,7 @@ const searchPatches = [
   {
     sel: 'input',
     attr: {
-      placeholder: '搜索工具或天气，如：点名、计时、天气…',
+      placeholder: '搜索工具或天气，如：点名、计时、值日、天气…',
       'aria-label': '搜索工具',
     },
   },

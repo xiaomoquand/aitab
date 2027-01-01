@@ -17,8 +17,9 @@
    - 新动效/新控件优先从库里找（如 `ai-glow-input`、`ios-pill-tabbar`、`text-effect`、`suggest-chips` 等），按库源码接入，只做文案/变量/实例 API 适配，不要重写一套「简化版」。
    - 用户会直接给参考链接或 zip（如 `dsh-codex-effort-slider`、PIX/鸿蒙天气卡片、MultiWeather、`ai-glow-input`）。**必须对照参考把样式、动效、交互完整移植**，不能只做静态近似；之前做简化版被用户指出「你做的不完全」。
 
-3. **字体统一 HarmonyOS Sans**
-   - 字体文件在 `src/assets/fonts/HarmonyOS_Sans(_SC).woff2`，全局用 `var(--font-sans)`；不要引入其他字体。
+3. **字体：西文 Archivo + 中文 HarmonyOS Sans SC（2027-01-01 用户同意引入 Archivo）**
+   - 西文 / 数字优先 `Archivo`（可变字重 100–900 + 宽度 62–125），字体文件 `src/assets/fonts/Archivo-Variable.woff2` 本地自托管（来自 npm `@fontsource-variable/archivo`，**不走 Google Fonts**，用户访问不了谷歌），`@font-face` 在 `src/styles/base.css`，只含 latin 子集。
+   - 中文回落到 `HarmonyOS Sans` / `HarmonyOS Sans SC`（`src/assets/fonts/HarmonyOS_Sans(_SC).woff2`）；全局用 `var(--font-sans)`（定义在 `src/motion/theme.css`），不要引入其他字体。
 
 4. **语言与沟通**
    - 全程简体中文，回复简洁直接。改完必须汇报「改了什么 + 实测验证结果」，并附上相关文件链接。
@@ -42,20 +43,23 @@
 
 ## 三、视觉、导航与全局交互约定
 
+- **默认设计语言（2027-01-01 用户要求）**：后续修改 / 新增如无用户特别要求，一律按 **Swiss × iOS 18 v2** 规范（`C:/ai project/swiss-ios-ui`，令牌见其 `assets/swiss-ios.css`，合规检查 `python scripts/check_ui.py <路径>`）；设计上下文见项目根 `.impeccable.md`。要点：五个零（零阴影 / 渐变 / 模糊 / 3D / 装饰）、OKLCH 有色中性（禁纯黑纯白纯灰）、全视图单一强调色、Archivo 优先（规范字体栈含 HarmonyOS Sans SC 兜底）、44px 命中区、八态交互、动效只动 `transform` / `opacity` 且禁回弹、按钮「动词+对象」。**例外（用户明确保留，不改）**：左侧竖向悬浮液态导航（`ios-pill-tabbar`）与 Motion Studio 组件库（`src/motion/`，如流光输入框、思考滑块）。既有页面不主动整站推翻，被点名修改的页面 / 组件按此规范落地。
 - 风格：液态玻璃（Liquid Glass）；深浅色跟随 `data-theme`。
 - **左侧竖向悬浮液态导航**：`App.vue` + 组件库 `ios-pill-tabbar`，当前尺寸 62×261，5 个页签：主页 / 文件 / AI / 工具 / 设置；液态高亮滑块跟随页签滑动。旧的顶部/底部横向导航已弃用。
 - **顶栏**：去掉 logo、班级名、全屏按钮；品牌胶囊只保留「班级 AI 工具箱」；状态文字 `.fb-status`（如 `deepseek-flash 在线`）已按用户要求删除，不要加回。
 - **页面切换**：必须在同一底面内完成——旧页面内容模糊淡出、新页面淡入（`App.vue` 的 `MotionPanes`/过渡），不要整页跳转或白屏。注意 `MotionPanes` 每个 pane 只放一个根子节点（设置页头像卡片就是因此放进现有 section 里的）。
 - **图标**：Bootstrap Icons（`Icon.vue`）；新功能不要手绘 SVG。
-- **字体**：HarmonyOS Sans。
+- **字体**：西文 Archivo + 中文 HarmonyOS Sans SC（`--font-sans`，Archivo 已本地自托管，不走 Google）。
 - **计时灵动岛**：`TimerIsland.vue` 是计时器专属样式，**不是播放器样式**——不要出现旋转唱片、均衡器音柱、播放进度条（`.lc-disc/.lc-eq/.lc-rail` 已删）。紧凑胶囊（图标+状态+时间）+ 展开面板（图标徽章、标题、状态胶囊、大号时钟、圆形进度环：倒计时「剩余 %」/ 正计时「本分钟 %」、打开计时器入口）；正常蓝、最后 30 秒橙、到时红并闪烁；点击展开、点空白/收起按钮折叠；未计时自动隐藏。
 - **天气**：主页小组件参照 PIX / 鸿蒙服务卡片重做，图标用 MultiWeather；和风天气 QWeather 严格按新版文档（专属 API Host、API Key 或 JWT、请求头认证、10 分钟缓存、不持久化 GeoAPI、归因链接），未配置或失败降级 Open-Meteo。详见 README 第五节和 `src/services/weather.js`。
 - **主页小组件网格**：`HomeView.vue` 的 `layout`（`order/cols/rows/pos/hidden`，localStorage `aitab-home-layout-v5`，6 列 × 行高 114px）支持编辑模式拖动（顶部把手）、缩放（右下角把手）、隐藏/恢复；卡片固定卡位，不自动补位。现有小组件（默认）：
   - `countdown` 日期倒计时（3×1，可 2/3/4/6 列 × 1/2/3 行）
   - `weather` 天气（3×2，可 2/3/4/6 列 × 1/2/3 行；1 行高显示高/低温与未来 6 小时降水概率）
+  - `duty` 今日值日（3×2，可 2/3/4/6 列 × 1/2/3 行；视觉在 `DutyCard.vue`，点击卡片打开班级值日工具；2 列隐藏姓名、1 行隐藏底栏）
   - **组件宽度最小 2 格**：`ALLOWED_COLS = [2, 3, 4, 6]`（6 = 整行，排除 5 列留空）。任何小组件、任何新增形态的设计都不得窄于 2 列；设计新卡片/新形态时按最小 2 列（约 172px 宽）校验不溢出、不重叠（用户 2027-01-01 明确要求，以后都要遵守）。
   - 新增小组件要注册 `WIDGET_REG`、`DEFAULT_ORDER`、模板与 CSS；旧布局迁移时把缺失的新组件补到前面，保留用户已有顺序/尺寸/隐藏状态。`MotionPanes` 无关，但编辑模式下卡片按钮会被禁用，点击导航要判断 `editMode`。
 - **文件页**：保留文件列表、顶部工具条、右下角悬浮上传、拖拽上传、真实 IndexedDB 存储、预览、搜索等。**不要恢复**已被用户删除的存储概览卡片 `.storage` 和蓝色 `.upload-btn` 按钮（及其上传图标）。
+  - **「我的文件」不放任何演示/种子数据**（2027-01-01 用户要求）：`fileStore.js` 已删除全部种子注入（`buildSeedRecords` / `makePosterSvg` / `SEED_KEY`），初始化时会自动清除旧库里 `isSeed: true` 的演示记录；列表只显示用户真实上传的文件，首次为空显示空状态。`src/data/mock.js` 已删除。「上传文件」按钮走根节点隐藏 `<input ref="fileInput" type="file" multiple>`（此前 ref 缺失导致按钮无效，勿再删掉这个 input）。
 - **设置页**：AI 模型配置、AI 自定义头像、天气接口、主题、缩放、音效、通知、备份等。
   - 自定义头像：`AiAvatar.vue` 读取 `settings.ai.avatar`（空值显示渐变机器人图标）；设置页上传图片居中裁切 192×192、canvas 转 `image/webp` 0.88、限制 8MB，存 localStorage；聊天消息与设置预览共用；支持恢复默认。
 
@@ -98,9 +102,9 @@
 ### 1. 随机点名 `RollCallTool.vue` + `composables/useRollCall.js`
 - 默认 45 人名单，可编辑、批量粘贴、增删、恢复默认；删除学生自动重排学号并同步修正点名历史与统计映射。
 - 设置：
-  - **只抽学号**：隐藏姓名，滚动/结果卡片/全屏/已点记录/提示/AI 工具同步生效；全屏页也有快捷开关。
+  - **只抽学号**：隐藏姓名，滚动/结果卡片/全屏/已点记录/提示/AI 工具同步生效；全屏页也有快捷开关。**默认开启（2027-01-01 用户要求「默认就是学号模式」）**：旧数据无 `numberOnlyTouched` 标记的一律迁移为开；用户手动关闭后（持久化带标记）才保持关。学号统计卡片只显示 `N号 ×次数`，不显示姓名。
   - **学号范围**（min–max，1–999）：只抽学号时直接在该范围生成学号，否则从名单筛选对应学号；非法范围自动修正/交换。
-  - **学号统计卡片**：显示范围内每个学号累计抽中次数（`×0/×1…`）、累计总次数；「清空统计」与「清空本轮记录」分开。
+  - **学号统计 → 抽中排行榜**（2027-01-01 用户要求）：`RollCallTool.vue` 的 `.lb-list`，按次数降序（同次数按学号升序），每行 `序号 | 学号 | 比例条(scaleX ÷ 最高次数) | ×次数 | 相对概率(次数 ÷ 累计抽中)`；累计 0 次时概率显示「—」、清空按钮隐藏。学号统计卡片不显示姓名。
   - 设置、统计、历史持久化 localStorage。
 - **随机必须使用加密安全随机**：`src/services/random.js` 用 `crypto.getRandomValues` + 拒绝采样（避免取模偏差）+ Fisher-Yates。用户专门质疑过随机性，**不要改回 `Math.random()`**。
 
@@ -133,12 +137,36 @@
 - 按本地日历日计算「还有 N 天 / 就是今天 / 已过去 N 天」，每 30 秒检查跨天自动更新；支持快捷选项（明天、一周后、30 天后、100 天后、下一个元旦、期末、清除日期）。
 - 主页小组件（`HomeView.vue` 的 `.w-countdown`）显示事件、日期与星期、剩余天数，点击卡片打开工具；工具页「在主页显示小组件」开关与主页编辑模式隐藏/恢复双向同步（`watch(showOnHome)` 会把隐藏状态里的 countdown 放回）。
 
-### 6. 文件页「此电脑」模式 `FileManager.vue` + `diskFs.js` + `DiskPreview.vue`（2027-01-01）
-- 文件管理页顶栏有「我的文件 / 此电脑」来源切换（持久化键 `aitab-files-source`）：我的文件 = IndexedDB 资料库（原功能不变）；此电脑 = 磁盘 / U 盘**只读**浏览（资源管理器式面包屑 + 行列表）。
+### 6. 文件页「设备与驱动器」磁盘浏览 `FileManager.vue` + `diskFs.js` + `DiskPreview.vue`（2027-01-01）
+- **不分页、不设来源切换**（原「我的文件 / 此电脑」分段开关与 `aitab-files-source` 持久化已按用户要求移除，不要再加回）：页面顶部常驻「设备与驱动器」区块（资源管理器信息结构 + Swiss 风格：2px 墨线标题、2 列卡片、驱动器图标 + 名称如 `本地磁盘 (C:)` + 6px 容量条 `scaleX` 墨色填充 + 「17.6 GB 可用，共 111 GB」文案；当前所在磁盘 `inset 2px` 墨线描边）；下方直接是「我的文件」资料库（面包屑 + 分类页签 + 文件夹/文件 + 空状态），点击磁盘卡片在下方原地切换为只读目录列表，面包屑变为「← 我的文件 | C: > …」+ 刷新钮，点「我的文件」返回资料库。
 - 数据经 `vite.config.js` 的 `fsBridgePlugin`（本地只读桥）：`GET /__fsbridge/drives`（PowerShell `Win32_LogicalDisk` 枚举磁盘类型 2=U 盘 3=本地 4=网络 5=光驱，15s 缓存；PS 失败退回逐盘符探测；**PS 输出中文卷标必须先设 `[Console]::OutputEncoding=UTF8`**，否则 GBK 乱码）、`GET /__fsbridge/ls?path=`、`GET /__fsbridge/raw?path=`（流式 + HTTP Range，`&dl=1` 转下载）。**不要加任何写入 / 删除端点**。
 - 前端 `services/diskFs.js`（listDrives / listDir / rawUrl / extTypeOf）+ `components/files/DiskPreview.vue`（独立轻量预览抽屉：图片/视频/音频/PDF 直读 raw，文本 ≤1MB 取前 3 万字，Teleport 到 body 的 fixed 层）。
-- 踩坑：① 持久化 `source='pc'` 时挂载不触发 `watch(source)`，`onMounted` 里必须补 `reloadDisk()`，否则首次进入白屏；② `isSearching` 只对「我的文件」生效——此电脑模式关键字就地过滤 `diskFiltered`，否则会误切到资料库搜索结果屏。
+- 踩坑：① 磁盘目录只读，`isSearching` 只对「我的文件」生效——磁盘模式关键字就地过滤 `diskFiltered`；② 磁盘目录里的文件夹 `diskMeta()` 必须先判 `ent.isDir` 返回 folder 图标；③ 磁盘名用紧凑标签（`U 盘` / `本地磁盘` / `网络磁盘` / `光盘驱动器` / `RAM 磁盘`，有卷标用卷标）。
 - 测试：`%TEMP%\aitab-refactor\cdp-disk.mjs <out> [dark]`（自建 `.testdisk` 素材，跑完删除；`.testdisk/` 已进 `.gitignore`）。
+
+### 7. 小黑桌宠联动（独立软件，位于 `E:\Xiao hei\xiaohei-pet`，1.0.51）
+- **定位：小黑是工具箱的桌面桌宠 / 悬浮球**：常驻桌面最上层（WPS 演示等全屏应用期间也露在最上面），点一下就把「班级 AI 工具箱」窗口拉回前台（raise）；工具箱「息屏 · 小黑唤醒」时界面全黑只留它，点它唤醒界面。说明文档/注释统一叫「桌宠 / 悬浮球」，不要再写成「养宠物 / 息屏留宠」。
+- 桌宠侧是非侵入补丁：只写 `app.asar.unpacked/node_modules/xh_touch/`（由 `@koromix/koffi-win32-x64/index.js` 先 `require` `install.js` 再导出 koffi），`app.asar` 不动。
+  - 补丁源文件：`reference/xiaohei-touch-patch/`（`xh_touch/` + `koffi-loader/` + `apply-patch.mjs`；给已有便携版打补丁：`node reference/xiaohei-touch-patch/apply-patch.mjs "E:\Xiao hei\xiaohei-pet"`）。
+  - 集成版便携包：项目根 `xiaohei-pet-集成版便携包-20270101.zip`（= 用户原始 `xiaohei-pet-修改版便携包-20270101.zip` + 本次补丁）。说明文档：`reference/小黑桌宠修改版-软件与AI集成说明.md`。
+  - `petwake.js`（新增，渲染端）：每 0.7s 轮询 `/__petwake/state`，自动探测端口 `5173`（dev）与 `5199–5219`（Electron）；`armed` 时点桌宠 POST `/wake`，全屏（`wins` 快照 `fullscreen=true`）时点桌宠 POST `/raise`；点击判定位移 ≤8px 且 ≤650ms，拖动/菜单不触发；桥在时运行时强制 `World.showFull = true`（不写设置文件），桥断还原。
+  - `fs_pause.js`（修改）：全屏隐藏/暂停改为尊重 `World.showFull` 与 `window.__xhPetwakeKeepVisible()`；`window.__xhFsPauseRecheck()` 供 petwake 在保活状态变化时重判；退出暂停时清掉残留 `xh-off`。
+  - `install.js`（修改）：`injectRelay` 在 `quiet_mode.js` 与 `fs_pause.js` 之间注入 `petwake.js`。
+- 工具箱侧：
+  - **桌宠已随安装包 / 便携版内置**（2027-01-01）：`package.json` 的 `build.extraResources` 把项目根 `pet/`（由 `xiaohei-pet-集成版便携包-20270101.zip` 解压得到，含 xh_touch 补丁，`.gitignore` 已忽略）复制到安装目录 `resources/pet/`；`findPetExe()` 第一候选 `process.resourcesPath/pet/xiaohei-pet.exe` 即命中，启动自动拉起、退出一并结束。重打包含桌宠时改 `pet/` 内容即可。
+  - `server/bridges.mjs` 的 `makePetWakeHandler({ macroScript, matchTitle, onRaise })`：`/__petwake/arm | disarm | wake | state | raise`；`raise` 先调 `onRaise`（Electron 把被 × 隐藏/最小化的窗口 `show()` 出来），再 `win-macro.ps1 -Mode raise` 按标题「班级 AI 工具箱」拉前台，失败回退 `onRaise`。
+  - `electron/main.mjs`：`startPet()` 启动时自动拉起桌宠（查找顺序 `AITAB_PET_EXE` → `<resources>/pet/` → `<exe 同目录>/pet/` → `<appPath>/pet/` → `<exe 同目录>/xiaohei-pet/`；`AITAB_PET=0` 关闭），`before-quit` 调 `stopPet()`。
+  - 前端：`src/services/petSleep.js` + `PetSleep.vue` 息屏层（`requestFullscreen` 必须在用户手势内先调用），设置页「息屏 · 小黑唤醒」。
+- 实测（2027-01-01）：5173 与运行中的 Electron 5199 都能自动发现；armed 点击 → `wakeTs` 更新；Edge 全屏前台时桌宠保持可见，点击 → `raise` 成功拉回标题含「班级 AI 工具箱」的窗口；拖动不触发；`state.json` 的 `showInFullscreen` 未被改写。
+- 注意：桌宠自动更新/重装可能覆盖 `xh_touch` 补丁，升级后重跑 `apply-patch.mjs`；独占全屏游戏仍无法覆盖；全屏声音仍按桌宠自己的设置。
+
+### 8. 班级值日 `ClassDutyTool.vue` + `DutyCard.vue` + `useClassDuty.js`（2027-01-01，移植自 `class-duty-app/`）
+- 原软件是独立 Electron 小应用「班级卫生轮值」，现整体做进工具箱（id `class-duty`，分类「班级管理」）并提供主页小组件 `duty`。`class-duty-app/` 目录只读保留，不要再启动或修改它。
+- 规则：按考号排列（非学号表），默认考号 1–42 排除 25（共 41 人），每组 4 人；剩余不超过「每组人数 + 1」时并入最后一组（41 = 9×4 + 5，共 10 组）。每天自动前进一组（`lastDate !== 今天` 时 `(currentGroup + 1) % groupCount`，首次为第 1 组）；每组前 2 人「擦黑板」，其余「公区」；最后一组提示「* 最后一组 N 人，避免乱号」，当前组首人是 26 号时提示「* 考号 25 已跳过，下一组直接从 26 开始」。
+- 数据：轮换沿用原软件 localStorage 键 `class_duty_data_v2`（`{ currentGroup, lastDate }`，0 起组号，与原软件互通）；名单与分组设置单独存 `aitab-class-duty-settings-v1`（`minId / maxId / exclude / groupSize / names`，姓名每行「考号 姓名」）。模块级单例响应式状态 + `storage` 事件跨标签页同步，每 30 秒检查跨天。
+- 工具页 `ClassDutyTool.vue`：顶部 6×2 预览卡片（与主页同一 `DutyCard`）、今日轮换（日期、组号、前进一组 / 后退一组 / 重置轮换带确认弹窗）、全部轮值小组列表（今日高亮）、名单与分组设置（起始/结束/排除考号、每组人数、姓名 textarea，失焦生效，恢复默认名单，前往主页查看小组件）。
+- 主页小组件：`HomeView.vue` 注册 `WIDGET_REG.duty`（3×2，默认位 `x:0, y:2`），模板 `.w-duty` 包 `DutyCard`，编辑态隐藏 `.du-group` / `.du-go` 给编辑条与缩放手柄让位；点击卡片 `requestTool('class-duty')` + 跳工具页。尺寸 2/3/4/6 列 × 1/2/3 行全部实测无溢出；4/6 列与 1 行时擦黑板 / 公区横排并加竖发丝线。
+- 图标：`Icon.vue` 新增语义名 `duty`（`bi-calendar-check-fill`）、`eraser`（`bi-eraser-fill`）。
 
 ---
 
