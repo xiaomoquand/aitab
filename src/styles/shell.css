@@ -181,9 +181,9 @@
 .shell-dock .c-ios-pill-tabbar .pt-row {
   flex-direction: column;
   width: 48px;
-  height: 264px;
-  top: 4px;
-  left: 4px;
+  height: 260px; /* 5 × 52，与滑块步长一致 */
+  top: 5px; /* (270 - 260) / 2，内框上下对称留 5px（外框含 1px 描边共 6px） */
+  left: 3px; /* (54 - 48) / 2 */
   gap: 0;
 }
 .shell-dock .c-ios-pill-tabbar .pt-tab {

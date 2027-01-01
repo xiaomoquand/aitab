@@ -244,7 +244,9 @@ const DOCK_TABS = [
   ['工具', '<i class="bi bi-grid-fill" aria-hidden="true"></i>'],
   ['设置', '<i class="bi bi-gear-fill" aria-hidden="true"></i>'],
 ]
-const DOCK_W = '48'
+/* 竖向侧边导航：W 是每一格在拉伸方向（纵向）的步长，必须等于页签高度 52px，
+   否则滑块越往下越偏（横向底栏里 W = 页签宽 57.5，竖向改成高 52） */
+const DOCK_W = '52'
 const _dockLines = MOTION_LIBRARY['ios-pill-tabbar'].js.split('\n')
 const _dockWLine = _dockLines.find((l) => l.includes('const W = ')) || ''
 const _dockTLine = _dockLines.find((l) => l.trim().startsWith('const T = ')) || ''
@@ -410,9 +412,86 @@ function doClose() {
   transform-origin: center;
 }
 .shell-theme {
+  position: relative;
   height: 100%;
   display: flex;
   align-items: center;
+}
+
+/* 组件库 #5 日夜开关：MotionComp 缩放的 host 在流内仍占 124×64 原始尺寸，
+   会被 flex 居中到外壳上方；改成绝对定位贴住缩放后尺寸（scale 原点 0 0） */
+.shell-theme :deep(.motion-comp__host) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+/* 扁平化：去掉渐变 / 光晕 / 投影 / 星星循环闪烁，保留「太阳 + 云 → 月亮 + 星」的隐喻 */
+.shell-theme :deep(.c-day-night) {
+  --dn-spring: var(--ease-out);
+}
+.shell-theme :deep(.dn-track) {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  transition: background var(--dur-1) var(--ease-out);
+}
+.shell-theme :deep(.c-day-night input:checked + .dn-track) {
+  background: var(--n-15);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.shell-theme :deep(.dn-night) {
+  display: none;
+}
+.shell-theme :deep(.dn-halo) {
+  display: none;
+}
+.shell-theme :deep(.dn-mover) {
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.shell-theme :deep(.dn-orb),
+.shell-theme :deep(.c-day-night input:checked + .dn-track .dn-orb) {
+  background: var(--n-98);
+  box-shadow: none;
+  transition: transform var(--dur-3) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+.shell-theme :deep(.dn-sun-face) {
+  background: transparent;
+  box-shadow: none;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.shell-theme :deep(.c-day-night input:checked + .dn-track .dn-sun-face) {
+  transform: scale(0.62);
+  opacity: 0;
+}
+.shell-theme :deep(.dn-moon-face) {
+  background: transparent;
+  box-shadow: none;
+  transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.shell-theme :deep(.c-day-night input:checked + .dn-track .dn-moon-face) {
+  transform: none;
+  opacity: 1;
+}
+.shell-theme :deep(.dn-moon-face svg) {
+  opacity: 0.55;
+}
+.shell-theme :deep(.dn-clouds) {
+  transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.shell-theme :deep(.c-day-night input:checked + .dn-track .dn-clouds) {
+  transform: translateY(24px);
+  opacity: 0;
+}
+.shell-theme :deep(.dn-star),
+.shell-theme :deep(.c-day-night input:checked + .dn-track .dn-star) {
+  color: var(--n-98);
+  transform: none;
+  animation: none;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.shell-theme :deep(.c-day-night input:checked + .dn-track .dn-star) {
+  opacity: 1;
 }
 .ui-iconbtn.close:hover {
   background: var(--red);
