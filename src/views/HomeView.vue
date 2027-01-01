@@ -4,7 +4,7 @@
       <!-- 自定义提示条与「完成」同处一行，不占用额外高度，避免把卡片底部缩放手柄挤出窗口 -->
       <div v-if="editMode" class="edit-hint">
         <Icon name="wand" :size="14" />
-        <span class="eh-text">拖右下角把手调整大小，或点卡片右上角按钮隐藏</span>
+        <span class="eh-text">拖顶部把手移动，拖右下角调大小，点右上角按钮隐藏</span>
         <button class="reset-layout" @click="resetLayout">
           <Icon name="refresh" :size="12.5" /> 恢复默认
         </button>
@@ -21,6 +21,10 @@
 
     <!-- 主页小组件：日期倒计时 + 天气（计时状态已统一到顶栏灵动岛），尺寸可自定义调节 -->
     <div class="bento" :class="{ editing: editMode }">
+      <!-- 编辑态网格提醒：与卡片同栅格的 6 列虚线底格，标出组件可以放在哪里 -->
+      <div v-if="editMode" class="bento-grid" aria-hidden="true">
+        <span v-for="n in gridCells" :key="n" class="bg-cell" />
+      </div>
       <section
         v-show="dateCountdown.showOnHome && !isHidden('countdown')"
         class="widget w-countdown rise"
@@ -39,6 +43,8 @@
         @drop="onDrop($event, 'countdown')"
         @dragend="onDragEnd"
       >
+        <WidgetGrabHandle v-if="editMode" :grabbing="movingId === 'countdown'" @grab-start="onGrabStart($event, 'countdown')" />
+
         <WidgetEditBar
           v-if="editMode"
           :can-left="canMoveWidget('countdown', -1)"
@@ -80,6 +86,8 @@
         @drop="onDrop($event, 'weather')"
         @dragend="onDragEnd"
       >
+        <WidgetGrabHandle v-if="editMode" :grabbing="movingId === 'weather'" @grab-start="onGrabStart($event, 'weather')" />
+
         <WidgetEditBar
           v-if="editMode"
           :can-left="canMoveWidget('weather', -1)"
@@ -237,6 +245,7 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import Icon from '../components/Icon.vue'
 import WeatherIcon from '../components/WeatherIcon.vue'
 import WidgetEditBar from '../components/WidgetEditBar.vue'
+import WidgetGrabHandle from '../components/WidgetGrabHandle.vue'
 import WidgetResizeHandle from '../components/WidgetResizeHandle.vue'
 import CountdownCard from '../components/CountdownCard.vue'
 import { useToast } from '../composables/useToast.js'
@@ -378,6 +387,7 @@ const editMode = ref(false)
 const draggingId = ref(null)
 const dragOverId = ref(null)
 const resizingId = ref(null)
+const movingId = ref(null)
 
 function saveLayout() {
   try {
@@ -409,6 +419,7 @@ function exitEdit() {
   draggingId.value = null
   dragOverId.value = null
   resizingId.value = null
+  movingId.value = null
 }
 
 const visibleOrder = computed(() =>
@@ -471,12 +482,81 @@ function widgetStyle(id) {
     animationDelay: `${0.04 + Math.max(0, idx) * 0.05}s`,
   }
 }
+/* 编辑态底格：行数取「最靠下的已显示卡片底边」，卡片被拖到更下方时底格随之增多 */
+const gridRows = computed(() => {
+  let maxRow = 1
+  for (const id of visibleOrder.value) {
+    const bottom = currentPos(id).y + currentRows(id)
+    if (bottom > maxRow) maxRow = bottom
+  }
+  return maxRow
+})
+const gridCells = computed(() => gridRows.value * GRID_COLS)
+
 function dragClass(id) {
   return {
     'drag-over': dragOverId.value === id && draggingId.value !== id,
     dragging: draggingId.value === id,
     resizing: resizingId.value === id,
+    moving: movingId.value === id,
   }
+}
+
+/* 拖动顶部把手移动卡片：按网格 列 × 行 吸附，目标格被占或越界时停在最后一个可用位置 */
+function onGrabStart(e, id) {
+  if (!editMode.value) return
+  if (e.button !== undefined && e.button !== 0) return
+  e.preventDefault()
+  const grid = e.currentTarget.closest('.bento')
+  if (!grid) return
+  const gs = getComputedStyle(grid)
+  const gap = parseFloat(gs.columnGap) || 13
+  const rowGap = parseFloat(gs.rowGap) || gap
+  const rowH = parseFloat(gs.gridAutoRows) || 114
+  const rect = grid.getBoundingClientRect()
+  const scale = grid.offsetWidth ? rect.width / grid.offsetWidth : 1
+  const colW = (grid.offsetWidth - gap * (GRID_COLS - 1)) / GRID_COLS
+  const stepX = colW + gap
+  const stepY = rowH + rowGap
+  const startX = e.clientX
+  const startY = e.clientY
+  const start = { ...currentPos(id) }
+  const cols = currentCols(id)
+  const rows = currentRows(id)
+  const placed = placedMap(id)
+  let cur = { x: start.x, y: start.y }
+  movingId.value = id
+  resizingId.value = null
+  draggingId.value = null
+  dragOverId.value = null
+
+  const free = (x, y) =>
+    x >= 0 && y >= 0 && x + cols <= GRID_COLS && spotFree({ x, y, cols, rows }, id, placed)
+
+  function onMove(ev) {
+    const dx = (ev.clientX - startX) / scale
+    const dy = (ev.clientY - startY) / scale
+    const nx = clamp(start.x + Math.round(dx / stepX), 0, GRID_COLS - cols)
+    const ny = Math.max(0, start.y + Math.round(dy / stepY))
+    let next = null
+    if (free(nx, ny)) next = { x: nx, y: ny }
+    else if (nx !== cur.x && free(nx, cur.y)) next = { x: nx, y: cur.y }
+    else if (ny !== cur.y && free(cur.x, ny)) next = { x: cur.x, y: ny }
+    if (next && (next.x !== cur.x || next.y !== cur.y)) {
+      cur = next
+      layout.pos[id] = { ...next }
+    }
+  }
+  function onUp() {
+    movingId.value = null
+    saveLayout()
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
 }
 
 function hideWidget(id) {
@@ -530,7 +610,7 @@ function onResizeStart(e, id) {
   const gs = getComputedStyle(grid)
   const gap = parseFloat(gs.columnGap) || 13
   const rowGap = parseFloat(gs.rowGap) || gap
-  const rowH = parseFloat(gs.gridAutoRows) || 228
+  const rowH = parseFloat(gs.gridAutoRows) || 114
   const rect = grid.getBoundingClientRect()
   const scale = grid.offsetWidth ? rect.width / grid.offsetWidth : 1
   const colW = (grid.offsetWidth - gap * (GRID_COLS - 1)) / GRID_COLS
@@ -675,11 +755,12 @@ const hourItems = computed(() => {
   if (!list.length) return []
   const cols = currentCols('weather')
   const rows = currentRows('weather')
-  // 鸿蒙 2×4 卡片底部固定 6 列；2 列窄卡 4 列；3/4 列 6 列；6 列大尺寸放宽到 8 列
+  // 1 行（114 高）只放城市 + 温度；2 行起才有逐小时；6 列 3 行大卡放宽到 8 列
+  if (rows === 1) return []
   let count
   if (cols === 2) count = 4
   else if (cols <= 4) count = 6
-  else count = rows === 1 ? 6 : 8
+  else count = rows === 2 ? 6 : 8
   return list.slice(0, count).map((h, i) => ({
     time: hourLabel(h.forecastTime, i),
     temp: round0(h.temperature?.value),
@@ -691,11 +772,9 @@ const dayItems = computed(() => {
   if (!list.length) return []
   const cols = currentCols('weather')
   const rows = currentRows('weather')
-  // 鸿蒙 2×4 天气卡片只展示逐小时预报；多日预报仅 2/3 行高的大尺寸追加
-  let count
-  if (rows === 1) count = 0
-  else if (rows === 2) count = cols === 2 ? 5 : 6
-  else count = 10
+  // 多日预报只在 3 行高（366）的大卡追加；2 列窄卡 4 天，其余 5 天
+  if (rows <= 2) return []
+  const count = cols === 4 ? 5 : 4
   const out = list.slice(0, count).map((d, i) => {
     const day = d.daytime || d
     return {
@@ -974,7 +1053,32 @@ onUnmounted(() => {
 
 /* ---------- 编辑模式 ---------- */
 .bento.editing .widget {
+  overflow: visible; /* 让跨上沿的抓取把手露出来 */
   outline: 1.5px dashed var(--ink-3);
+  outline-offset: -1px;
+}
+/* 网格提醒：与卡片同一套 6 列 / 行高 / 间距，画成虚线底格；组件盖住的格子自然被遮住 */
+.bento-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: var(--row-h);
+  gap: var(--g3);
+  pointer-events: none;
+}
+.bg-cell {
+  border-radius: var(--r-3xl);
+  border: 1px dashed var(--rule);
+  background: var(--paper-2);
+}
+.bento.editing > .widget {
+  z-index: 1;
+}
+.bento.editing .widget.moving {
+  z-index: 3;
+  outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
 .bento.editing .widget:hover {
@@ -1074,9 +1178,11 @@ onUnmounted(() => {
 
 /* ---------- Bento 网格：6 列 × 高行高 ---------- */
 .bento {
+  --row-h: 114px; /* 行高：旧版 228 太高，减半后单格接近方形，卡片不再又窄又长 */
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  grid-auto-rows: 228px;
+  grid-auto-rows: var(--row-h);
   gap: var(--g3);
   align-content: start;
   flex: none;
@@ -1567,147 +1673,130 @@ onUnmounted(() => {
   height: 6px;
 }
 
-/* ---- 1 行高：只留温度区 + 逐小时（无详情、无多日） ---- */
+/* ---- 1 行高（114）：只留城市 + 温度（无逐小时 / 详情 / 多日） ---- */
+.w-weather[data-rows='1'] {
+  padding: var(--g3) var(--g4);
+  justify-content: center;
+}
 .w-weather[data-rows='1'] .wx-error,
 .w-weather[data-rows='1'] .wx-alert,
-.w-weather[data-rows='1'] .wx-details {
+.w-weather[data-rows='1'] .wx-details,
+.w-weather[data-rows='1'] .wx-hourly {
   display: none;
 }
-
-/* 6 列 × 1 行：等比放大 */
-.w-weather[data-cols='6'][data-rows='1'] {
-  padding: var(--g5) var(--g5) var(--g4);
-}
-.w-weather[data-cols='6'][data-rows='1'] .wx-hero {
-  margin-top: var(--g2);
-}
-.w-weather[data-cols='6'][data-rows='1'] .wx-hourly {
-  margin-top: auto;
-}
-
-/* 3 列 / 2 列 × 1 行：温度区纵向居中，逐小时贴底 */
-.w-weather[data-cols='3'][data-rows='1'] {
-  padding: var(--g4);
-}
-.w-weather[data-cols='3'][data-rows='1'] .wx-hero {
-  flex: 1;
-  align-items: center;
-  margin-top: var(--gh);
-  padding: var(--g2) 0;
-}
-.w-weather[data-cols='3'][data-rows='1'] .wx-hourly {
+.w-weather[data-rows='1'] .wx-hero {
   margin-top: 0;
+}
+.w-weather[data-rows='1'] .wx-hero-r {
+  padding-top: 0;
+}
+.w-weather[data-rows='1'] .wx-temp {
+  font-size: 44px;
+}
+/* 6 列 × 1 行：横向宽松，温度放大 / 2、3 列各自收一档 */
+.w-weather[data-cols='6'][data-rows='1'] {
+  padding: var(--g3) var(--g5);
+}
+.w-weather[data-cols='6'][data-rows='1'] .wx-temp {
+  font-size: 56px;
+}
+.w-weather[data-cols='6'][data-rows='1'] .wx-now-ico .wico {
+  font-size: 30px !important;
+}
+.w-weather[data-cols='3'][data-rows='1'] .wx-temp {
+  font-size: 42px;
 }
 .w-weather[data-cols='2'][data-rows='1'] {
   padding: var(--g3);
 }
-.w-weather[data-cols='2'][data-rows='1'] .wx-hero {
-  flex: 1;
-  align-items: center;
-  margin-top: 0;
-  padding: var(--g1) 0;
-}
-.w-weather[data-cols='2'][data-rows='1'] .wx-hourly {
-  margin-top: 0;
+.w-weather[data-cols='2'][data-rows='1'] .wx-temp {
+  font-size: 38px;
 }
 
-/* ---- 2 行高：追加平铺详情 + 多日 ---- */
+/* ---- 2 行高（240）：城市 + 温度 + 逐小时（贴底，上发丝线） ---- */
 .w-weather[data-rows='2'] {
-  padding-bottom: var(--g4);
+  padding: var(--g4);
 }
 .w-weather[data-rows='2'] .wx-hero {
   margin-top: var(--g2);
 }
-.w-weather[data-rows='2'] .wx-details {
-  display: flex;
-  margin-top: var(--g2);
-}
 .w-weather[data-rows='2'] .wx-hourly {
-  margin-top: var(--g3);
+  margin-top: auto;
   padding-top: var(--g2);
   border-top: 1px solid var(--rule);
 }
-.w-weather[data-rows='2'] .wx-daily {
-  margin-top: var(--g3);
-  padding-top: var(--g2);
-}
 
-/* ---- 3 行高：更舒展的大尺寸 ---- */
+/* ---- 3 行高（366）：追加平铺详情 + 多日 ---- */
+.w-weather[data-rows='3'] {
+  padding: var(--g4);
+}
 .w-weather[data-rows='3'] .wx-hero {
-  margin-top: var(--g3);
+  margin-top: var(--g2);
 }
 .w-weather[data-rows='3'] .wx-details {
   display: flex;
-  margin-top: var(--g3);
+  margin-top: var(--g2);
 }
 .w-weather[data-rows='3'] .wx-hourly {
-  margin-top: var(--g4);
-  padding-top: var(--g3);
+  margin-top: var(--g2);
+  padding-top: var(--g2);
   border-top: 1px solid var(--rule);
 }
 .w-weather[data-rows='3'] .wx-daily {
-  margin-top: var(--g4);
-  padding-top: var(--g3);
+  margin-top: var(--g2);
+  padding-top: var(--g2);
 }
 .w-weather[data-rows='3'] .wx-hour {
   gap: var(--gh);
 }
 
-/* 6 列 × 2 行：多日预报收紧间距，避免最后一行贴边被裁 */
-.w-weather[data-cols='6'][data-rows='2'] .wx-hourly {
-  margin-top: var(--g2);
-  padding-top: var(--g2);
+/* 6 列 × 2 行（536×240）：整行中卡，温度放大一档 */
+.w-weather[data-cols='6'][data-rows='2'] {
+  padding: var(--g4) var(--g5);
 }
-.w-weather[data-cols='6'][data-rows='2'] .wx-daily {
-  margin-top: var(--g2);
-  padding-top: var(--g2);
-}
-
-/* 各列宽 × 2/3 行高的字号 */
 .w-weather[data-cols='6'][data-rows='2'] .wx-temp {
-  font-size: 72px;
+  font-size: 64px;
 }
+/* 6 列 × 3 行（536×366）：整行大卡 */
 .w-weather[data-cols='6'][data-rows='3'] {
-  padding: var(--g5) var(--g5) var(--g4);
+  padding: var(--g4) var(--g5);
+}
+.w-weather[data-cols='6'][data-rows='3'] .wx-hero {
+  margin-top: var(--g1);
 }
 .w-weather[data-cols='6'][data-rows='3'] .wx-temp {
-  font-size: 82px;
+  font-size: 64px;
 }
 .w-weather[data-cols='6'][data-rows='3'] .wx-now-ico .wico {
-  font-size: 34px !important;
+  font-size: 30px !important;
 }
-.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wh-t {
-  font-size: var(--t-body);
+.w-weather[data-cols='6'][data-rows='3'] .wx-hourly {
+  margin-top: var(--g2);
+  padding-top: var(--g2);
 }
-.w-weather[data-cols='6'][data-rows='3'] .wx-hour .wico {
-  font-size: var(--t-large) !important;
-}
-.w-weather[data-cols='6'][data-rows='3'] .wx-hour b {
-  font-size: var(--t-title2);
+.w-weather[data-cols='6'][data-rows='3'] .wx-daily {
+  margin-top: var(--g2);
+  padding-top: var(--g2);
 }
 .w-weather[data-cols='6'][data-rows='3'] .wx-day {
-  font-size: var(--t-body);
+  font-size: var(--t-callout);
 }
 .w-weather[data-cols='6'][data-rows='3'] .wx-day .wico {
-  font-size: 26px !important;
+  font-size: 20px !important;
 }
-.w-weather[data-cols='6'][data-rows='3'] .wd-bar {
-  height: 7px;
-}
+/* 3 列 × 2/3 行 */
 .w-weather[data-cols='3'][data-rows='2'] .wx-temp {
   font-size: 52px;
 }
-.w-weather[data-cols='3'][data-rows='3'] {
-  padding: var(--g4);
-}
 .w-weather[data-cols='3'][data-rows='3'] .wx-temp {
-  font-size: 58px;
+  font-size: 56px;
 }
 .w-weather[data-cols='3'][data-rows='3'] .wx-hour .wico {
   font-size: 22px !important;
 }
+/* 2 列 × 2/3 行 */
 .w-weather[data-cols='2'][data-rows='2'] .wx-temp {
-  font-size: 42px;
+  font-size: 40px;
 }
 .w-weather[data-cols='2'][data-rows='3'] .wx-temp {
   font-size: 44px;

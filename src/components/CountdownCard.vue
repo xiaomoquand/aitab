@@ -431,52 +431,52 @@ const footText = computed(() => {
    尺寸适配：6 列网格下的 2 / 3 / 4 / 6 列 × 1 / 2 / 3 行
    ============================================================ */
 
-/* ---- 行高放大：2 行（6 列整行基准） ---- */
+/* ---- 行高放大：2 行（114×2+12 = 240 高，6 列整行基准） ---- */
 .cd-card[data-rows='2'] {
-  --cd-num: 148px;
-  --cd-unit: 26px;
+  --cd-num: 104px;
+  --cd-unit: 20px;
+  --cd-unit-lift: -4px;
+  --cd-today: 76px;
+  --cd-unset: 28px;
+  --cd-pad: 16px 20px 16px;
+  --cd-cap: var(--fs-lg);
+  --cd-plate-w: 108px;
+  --cd-plate-d: 50px;
+  --cd-plate-m: var(--fs-xs);
+  --cd-plate-wk: var(--fs-sm);
+}
+.cd-card[data-rows='2'] .cd-body {
+  padding: var(--g2) 0;
+}
+.cd-card[data-rows='2'] .cd-plate {
+  padding: var(--g2) var(--g1);
+  border-radius: var(--r-2xl);
+}
+/* ---- 行高放大：3 行（114×3+24 = 366 高，6 列整行基准） ---- */
+.cd-card[data-rows='3'] {
+  --cd-num: 138px;
+  --cd-unit: 24px;
   --cd-unit-lift: -5px;
-  --cd-today: 104px;
-  --cd-unset: 34px;
-  --cd-pad: 20px 24px 20px;
+  --cd-today: 100px;
+  --cd-unset: 32px;
+  --cd-pad: 18px 24px 18px;
   --cd-cap: var(--fs-xl);
-  --cd-plate-w: 138px;
-  --cd-plate-d: 64px;
+  --cd-name: var(--fs-2xl);
+  --cd-plate-w: 134px;
+  --cd-plate-d: 60px;
   --cd-plate-m: var(--fs-sm);
   --cd-plate-wk: var(--fs-md);
 }
-.cd-card[data-rows='2'] .cd-body {
+.cd-card[data-rows='3'] .cd-body {
   padding: var(--g3) 0;
 }
-.cd-card[data-rows='2'] .cd-plate {
-  padding: var(--g4) var(--g1);
-  border-radius: var(--r-3xl);
-}
-/* ---- 行高放大：3 行（6 列整行基准） ---- */
-.cd-card[data-rows='3'] {
-  --cd-num: 196px;
-  --cd-unit: 32px;
-  --cd-unit-lift: -7px;
-  --cd-today: 144px;
-  --cd-unset: 40px;
-  --cd-pad: 24px 32px 24px;
-  --cd-cap: var(--fs-2xl);
-  --cd-name: var(--fs-3xl);
-  --cd-plate-w: 184px;
-  --cd-plate-d: 88px;
-  --cd-plate-m: var(--fs-md);
-  --cd-plate-wk: var(--fs-lg);
-}
-.cd-card[data-rows='3'] .cd-body {
-  padding: var(--g4) 0;
-}
 .cd-card[data-rows='3'] .cd-plate {
-  padding: var(--g5) var(--g2);
-  border-radius: var(--r-4xl);
+  padding: var(--g3) var(--g1);
+  border-radius: var(--r-3xl);
 }
 /* 3 位数：整行 3 行高时数字降一档，避免顶到日期牌 */
 .cd-card[data-rows='3'].len-3 {
-  --cd-num: 132px;
+  --cd-num: 112px;
 }
 
 /* ---- 4 列（356）：保留日期牌的紧凑版 ---- */
@@ -492,28 +492,28 @@ const footText = computed(() => {
   --cd-plate-d: 38px;
 }
 .cd-card[data-cols='4'][data-rows='2'] {
-  --cd-num: 126px;
-  --cd-unit: 22px;
-  --cd-unit-lift: -4px;
-  --cd-today: 88px;
-  --cd-unset: 28px;
-  --cd-pad: 16px 20px 16px;
-  --cd-plate-w: 108px;
-  --cd-plate-d: 52px;
+  --cd-num: 92px;
+  --cd-unit: 18px;
+  --cd-unit-lift: -3px;
+  --cd-today: 68px;
+  --cd-unset: 24px;
+  --cd-pad: 14px 16px 14px;
+  --cd-plate-w: 96px;
+  --cd-plate-d: 44px;
 }
 .cd-card[data-cols='4'][data-rows='3'] {
-  --cd-num: 120px;
-  --cd-unit: 24px;
-  --cd-unit-lift: -5px;
-  --cd-today: 96px;
-  --cd-unset: 28px;
-  --cd-pad: 24px 24px 16px;
-  --cd-name: var(--fs-2xl);
+  --cd-num: 118px;
+  --cd-unit: 22px;
+  --cd-unit-lift: -4px;
+  --cd-today: 84px;
+  --cd-unset: 26px;
+  --cd-pad: 16px 20px 16px;
+  --cd-name: var(--fs-xl);
   --cd-plate-w: 100px;
-  --cd-plate-d: 56px;
+  --cd-plate-d: 52px;
 }
 .cd-card[data-cols='4'].len-3[data-rows='2'] {
-  --cd-num: 86px;
+  --cd-num: 74px;
 }
 .cd-card[data-cols='4'].len-3[data-rows='3'] {
   --cd-num: 92px;
@@ -548,21 +548,21 @@ const footText = computed(() => {
   height: 22px;
 }
 .cd-card[data-cols='3'][data-rows='2'] {
-  --cd-num: 104px;
-  --cd-unit: 20px;
-  --cd-today: 64px;
-  --cd-unset: 22px;
-  --cd-pad: 16px 16px 12px;
+  --cd-num: 84px;
+  --cd-unit: 17px;
+  --cd-today: 58px;
+  --cd-unset: 20px;
+  --cd-pad: 14px 14px 12px;
 }
 .cd-card[data-cols='3'][data-rows='3'] {
-  --cd-num: 140px;
-  --cd-unit: 24px;
-  --cd-today: 84px;
+  --cd-num: 112px;
+  --cd-unit: 20px;
+  --cd-today: 76px;
   --cd-unset: 24px;
-  --cd-pad: 20px 16px 16px;
+  --cd-pad: 16px 16px 14px;
 }
 .cd-card[data-cols='3'].len-3[data-rows='3'] {
-  --cd-num: 92px;
+  --cd-num: 88px;
 }
 
 /* ---- 2 列（171）：竖向小卡，隐藏日期，日期改到数值下方一行 ---- */
@@ -603,17 +603,102 @@ const footText = computed(() => {
   height: 20px;
 }
 .cd-card[data-cols='2'][data-rows='2'] {
-  --cd-num: 62px;
-  --cd-today: 46px;
+  --cd-num: 68px;
+  --cd-today: 48px;
   --cd-unset: 18px;
   --cd-pad: 12px 12px 12px;
 }
 .cd-card[data-cols='2'][data-rows='3'] {
-  --cd-num: 70px;
-  --cd-today: 54px;
+  --cd-num: 82px;
+  --cd-today: 58px;
   --cd-unset: 18px;
   --cd-name: var(--fs-xl);
-  --cd-pad: 16px 16px 16px;
+  --cd-pad: 14px 14px 14px;
+}
+
+/* ============================================================
+   1 行高（114px）：紧凑横条 —— 只留「顶栏 + 状态/数值」，隐藏底栏提示与副标题，
+   否则 114 高里说明文字会压到数字上
+   ============================================================ */
+.cd-card[data-rows='1'] .cd-foot,
+.cd-card[data-rows='1'] .cd-sub,
+.cd-card[data-rows='1'] .cd-weeks {
+  display: none;
+}
+.cd-card[data-rows='1'] .cd-body {
+  padding: 0;
+}
+.cd-card[data-rows='1'] .cd-hero {
+  gap: var(--gh);
+}
+.cd-card[data-rows='1'] .cd-plate {
+  padding: var(--g1) 0;
+}
+.cd-card[data-rows='1'] .cd-today {
+  font-size: 40px;
+  line-height: 1;
+}
+.cd-card[data-rows='1'] .cd-unset {
+  font-size: 16px;
+}
+/* 6 列 × 1 行：整行横向小条 */
+.cd-card[data-cols='6'][data-rows='1'] {
+  --cd-num: 56px;
+  --cd-unit: 16px;
+  --cd-unit-lift: -3px;
+  --cd-today: 46px;
+  --cd-unset: 18px;
+  --cd-cap: var(--fs-sm);
+  --cd-cap-ls: 0.06em;
+  --cd-ico: 22px;
+  --cd-pad: 10px 20px;
+  --cd-plate-w: 64px;
+  --cd-plate-d: 30px;
+  --cd-plate-m: var(--fs-2xs);
+  --cd-plate-wk: var(--fs-2xs);
+}
+/* 4 列 × 1 行：保留小日期牌 */
+.cd-card[data-cols='4'][data-rows='1'] {
+  --cd-num: 50px;
+  --cd-unit: 14px;
+  --cd-unit-lift: -2px;
+  --cd-today: 40px;
+  --cd-unset: 16px;
+  --cd-cap: var(--fs-sm);
+  --cd-cap-ls: 0.06em;
+  --cd-ico: 20px;
+  --cd-name: var(--fs-lg);
+  --cd-pad: 10px 14px;
+  --cd-plate-w: 58px;
+  --cd-plate-d: 28px;
+  --cd-plate-m: var(--fs-2xs);
+  --cd-plate-wk: var(--fs-2xs);
+}
+/* 3 列 × 1 行：隐藏日期牌，日期回顶栏 */
+.cd-card[data-cols='3'][data-rows='1'] {
+  --cd-num: 50px;
+  --cd-unit: 14px;
+  --cd-unit-lift: -2px;
+  --cd-today: 40px;
+  --cd-unset: 16px;
+  --cd-cap: var(--fs-sm);
+  --cd-cap-ls: 0.06em;
+  --cd-ico: 20px;
+  --cd-name: var(--fs-lg);
+  --cd-pad: 10px 12px;
+}
+/* 2 列 × 1 行 */
+.cd-card[data-cols='2'][data-rows='1'] {
+  --cd-num: 42px;
+  --cd-unit: var(--fs-sm);
+  --cd-unit-lift: -2px;
+  --cd-today: 36px;
+  --cd-unset: 15px;
+  --cd-cap: var(--fs-2xs);
+  --cd-cap-ls: 0.04em;
+  --cd-ico: 20px;
+  --cd-name: var(--fs-md);
+  --cd-pad: 10px 10px;
 }
 
 /* ---------- 减少动态效果 ---------- */

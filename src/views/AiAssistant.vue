@@ -1538,51 +1538,5 @@ function handleClearHistory() {
   transform: scale(var(--press-scale)) !important;
 }
 
-/* ---------- 思考档位滑杆：外层扁平化覆写（不改 ThinkingSlider.vue 本体） ----------
-   去掉紫色能量渐变、星点、流光扫过与光晕，只用「墨色进度 + 纸面滑块」 */
-.effort-pop :deep(.ts-track) {
-  background: var(--paper-4);
-  border-radius: var(--r-xl);
-  box-shadow: none !important;
-}
-.effort-pop :deep(.ts-root) {
-  --ts-energy: 0 !important;
-}
-.effort-pop :deep(.ts-energy),
-.effort-pop :deep(.ts-stars),
-.effort-pop :deep(.ts-effects),
-.effort-pop :deep(.ts-star) {
-  display: none !important;
-}
-.effort-pop :deep(.ts-fill) {
-  background: var(--ink) !important;
-  border-radius: var(--r-xl) 0 0 var(--r-xl);
-}
-.effort-pop :deep(.ts-tick) {
-  background: color-mix(in oklch, var(--ink) 24%, transparent);
-}
-.effort-pop :deep(.ts-tick[data-on='1']) {
-  background: var(--paper);
-}
-.effort-pop :deep(.ts-knob) {
-  background: var(--paper);
-  border-radius: var(--r-md);
-  box-shadow: inset 0 0 0 1.5px var(--rule-strong) !important;
-}
-.effort-pop :deep(.ts-scale-item) {
-  color: var(--ink-3);
-  border-radius: var(--r-sm);
-  transition: color var(--dur-1) var(--ease-out-quart);
-}
-.effort-pop :deep(.ts-scale-item:hover) {
-  color: var(--ink);
-}
-.effort-pop :deep(.ts-scale-item.active) {
-  color: var(--ink);
-  font-weight: var(--fw-semibold);
-  transform: none;
-}
-.effort-pop :deep(.ts-desc) {
-  color: var(--ink-2);
-}
+/* 思考档位滑杆（ThinkingSlider.vue）：按用户要求保留其原有样式（彩色 Lv 标签 / 能量星点），外层不再覆写 */
 </style>
