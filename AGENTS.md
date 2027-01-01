@@ -165,3 +165,18 @@
 4. 项目自带 `scripts/` 测试脚本（`e2e-check.mjs`、`ui-audit.mjs`、`start-test-env.ps1`，默认 `APP_URL=http://127.0.0.1:5188`、`CDP_PORT=9333`，可用环境变量覆盖）；访问 `/?motion=1` 可查看 24 个动效组件。
 5. 测试 AI 相关功能不要调用用户真实 API：用模拟 `/models` 响应、拦截请求或全新无 Key 配置。
 6. 向用户汇报：中文、简洁、列出改动要点 + 实测关键数据（尺寸/文本/状态/零报错等）+ 相关文件链接。
+
+---
+
+## 八、Electron 桌面版打包（2027-01-01）
+
+- 形态：Electron 33 + electron-builder 25，产品名「班级AI工具箱」，产物在 `release/`（已 gitignore）：NSIS 安装包、portable 单文件便携版、win-unpacked 免安装目录。
+- 架构：`server/bridges.mjs` 是共享桥接层（aiRelay / autopager / petWake / fsBridge 四个 connect 风格 handler 工厂 + `parseEnvLocal`）；`vite.config.js` 把它们包成插件（dev/preview 双挂载），`electron/main.mjs` 挂到内置 http 服务器（127.0.0.1，端口从 5199 起自动找空闲）。**改桥接逻辑只改 bridges.mjs，两侧同步生效；不要在 vite.config.js 或 main.mjs 里单独改端点逻辑。**
+- 凭据：打包产物**不含** `.env.local`（密钥不进产物）。Electron 版运行时按顺序读：环境变量 → exe 同目录 `.env.local` → `app.getAppPath()` 下 → `%APPDATA%\班级AI工具箱\.env.local`，经 `/__dev_credentials` 注入；没有则天气走设置页配置/降级 Open-Meteo。
+- 窗口：标题固定「班级 AI 工具箱」（`page-title-updated` 被 preventDefault），与 `win-macro.ps1` raise 的匹配标题一致，已实测 FindWindowW 命中 proc=`班级AI工具箱`；启动即 maximize，菜单隐藏；window.open 全部拦截、站外 URL 交系统浏览器。
+- package.json：`main: electron/main.mjs`；**所有依赖都在 devDependencies（dependencies 为空）**——前端被 vite 全量打进 dist，electron-builder 不再额外打包 node_modules；`files` 只含 dist/electron/server/tools/win-macro.ps1；`asar: false`（PowerShell 要能直接读到 asar 外的 win-macro.ps1）。构建产物用 `npm run dist`（=build+electron-builder）或 `npm run app`（本地跑 Electron 版）。
+- 实测坑：
+  - **WorkBuddy/自动化 shell 环境里 `ELECTRON_RUN_AS_NODE=1` 常驻**：直接 `npx electron .` / 运行 exe 会以纯 Node 模式启动（报 ESM `cjsPreparseModuleExports` 或 `bad option: --enable-logging` 后闪退）。必须 `env -u ELECTRON_RUN_AS_NODE` 再启动，否则误判为代码问题。
+  - electron-builder 解压 winCodeSign 缓存时因 darwin 符号链接无特权失败并无限重试：把解压出的目录完整拷一份为 `Cache/winCodeSign/winCodeSign-2.6.0` 即跳过（两个 dylib 符号链接对 Windows 打包无用）。
+  - 下载二进制走镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`、`ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`；npm 用 `--registry=https://registry.npmmirror.com`。
+  - 已验证：打包版（win-unpacked 真 exe）页面 200、四桥全通、raise 拉回前台成功；`release/` 不进 git。

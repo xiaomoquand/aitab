@@ -1,25 +1,62 @@
 {
   "name": "aitab",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "main": "electron/main.mjs",
   "scripts": {
     "start": "vite",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app": "npm run build && electron .",
+    "electron": "electron .",
+    "dist": "npm run build && electron-builder --win",
+    "dist:dir": "npm run build && electron-builder --win --dir"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
     "@number-flow/vue": "^0.5.2",
+    "@vitejs/plugin-vue": "^6.1.1",
     "bootstrap-icons": "^1.13.2",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
     "mammoth": "^1.13.1",
     "motion-v": "^2.15.0",
     "reka-ui": "^2.13.2",
+    "vite": "^8.4.3",
     "vue": "^3.5.47",
     "vue-sonner": "^2.1.0"
   },
-  "devDependencies": {
-    "@vitejs/plugin-vue": "^6.1.1",
-    "vite": "^8.4.3"
+  "build": {
+    "appId": "cn.classroom.aitab",
+    "productName": "班级AI工具箱",
+    "asar": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "server/**",
+      "tools/win-macro.ps1",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "班级AI工具箱"
+    },
+    "portable": {
+      "artifactName": "班级AI工具箱-便携版.exe"
+    }
   }
 }
