@@ -73,3 +73,8 @@ export async function listDrives() {
 export async function listDir(path) {
   return getJson('/__fsbridge/ls?path=' + encodeURIComponent(path))
 }
+
+/** 索引本机桌面：{ ok, path, entries:[{ name, path, isDir, size, mtimeMs, count? }], missing? }，目录在前 */
+export async function listDesktop() {
+  return getJson('/__fsbridge/desktop')
+}

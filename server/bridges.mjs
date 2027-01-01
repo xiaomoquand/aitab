@@ -13,6 +13,7 @@ import crypto from 'node:crypto'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
+import os from 'node:os'
 import nodePath from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -416,6 +417,7 @@ export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle
  * 本地磁盘只读桥：文件管理页「此电脑」模式的文件系统后端。
  * - GET /__fsbridge/drives   枚举本地磁盘 / U 盘 / 网络磁盘（PowerShell CIM，15s 缓存；失败时退回逐盘符探测）
  * - GET /__fsbridge/ls?path= 列目录（含大小 / 修改时间，目录在前、按中文名排序）
+ * - GET /__fsbridge/desktop  索引本机桌面（自动识别 OneDrive 重定向 / 中文「桌面」，过滤系统文件，目录在前并带项目数）
  * - GET /__fsbridge/raw?path= 流式返回文件内容（支持 HTTP Range，供视频拖动 / 下载 / 新窗口打开）
  * 全部只读，不提供任何写入 / 删除端点。
  */
@@ -483,6 +485,89 @@ export function makeFsBridgeHandler() {
     return drives
   }
 
+  let desktopCache = { ts: 0, path: '' }
+  const DESKTOP_SKIP = /^(desktop\.ini|thumbs\.db|\.ds_store)$/i
+
+  // 解析当前用户桌面目录：优先常见路径（含 OneDrive 重定向与中文「桌面」），找不到再问 PowerShell GetFolderPath
+  async function resolveDesktopPath() {
+    if (desktopCache.ts && Date.now() - desktopCache.ts < 60000) return desktopCache.path
+    const home = os.homedir()
+    const cands = []
+    for (const env of [process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial]) {
+      if (env) cands.push(nodePath.join(env, 'Desktop'), nodePath.join(env, '桌面'))
+    }
+    if (process.platform === 'win32') {
+      cands.push(nodePath.join(home, 'Desktop'), nodePath.join(home, '桌面'))
+    } else {
+      cands.push(nodePath.join(home, 'Desktop'))
+    }
+    let found = ''
+    for (const c of cands) {
+      try {
+        const st = await fsp.stat(c)
+        if (st.isDirectory()) { found = c; break }
+      } catch {}
+    }
+    if (!found) {
+      found = await new Promise((resolve) => {
+        try {
+          const c = spawn(
+            'powershell.exe',
+            ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command',
+              '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; [Environment]::GetFolderPath("Desktop")'],
+            { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+          )
+          let out = ''
+          c.stdout.on('data', (d) => (out += d.toString('utf8')))
+          c.on('error', () => resolve(''))
+          c.on('close', () => resolve(out.trim()))
+          setTimeout(() => { try { c.kill() } catch {}; resolve('') }, 5000)
+        } catch {
+          resolve('')
+        }
+      })
+      if (found) {
+        try {
+          const st = await fsp.stat(found)
+          if (!st.isDirectory()) found = ''
+        } catch {
+          found = ''
+        }
+      }
+    }
+    desktopCache = { ts: Date.now(), path: found || '' }
+    return desktopCache.path
+  }
+
+  async function listDesktop() {
+    const p = await resolveDesktopPath()
+    if (!p) return { ok: true, path: '', entries: [], missing: true }
+    const dirents = await fsp.readdir(p, { withFileTypes: true })
+    const entries = []
+    for (const d of dirents) {
+      if (DESKTOP_SKIP.test(d.name)) continue
+      const full = nodePath.join(p, d.name)
+      let size = 0
+      let mtimeMs = 0
+      try {
+        const s = await fsp.stat(full)
+        size = s.size
+        mtimeMs = s.mtimeMs
+      } catch {}
+      const entry = { name: d.name, path: full, isDir: d.isDirectory(), size, mtimeMs }
+      if (entry.isDir) {
+        try {
+          entry.count = (await fsp.readdir(full)).filter((n) => !DESKTOP_SKIP.test(n)).length
+        } catch {
+          entry.count = 0
+        }
+      }
+      entries.push(entry)
+    }
+    entries.sort((a, b) => (a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : a.name.localeCompare(b.name, 'zh-CN')))
+    return { ok: true, path: p, entries }
+  }
+
   async function handler(req, res, next) {
     if (!req.url || !req.url.startsWith('/__fsbridge/')) return next()
     const u = new URL(req.url, 'http://localhost')
@@ -513,6 +598,11 @@ export function makeFsBridgeHandler() {
         }
         entries.sort((a, b) => (a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : a.name.localeCompare(b.name, 'zh-CN')))
         sendJson(res, 200, { ok: true, path: p, entries })
+        return
+      }
+      if (pathname === '/__fsbridge/desktop' && req.method === 'GET') {
+        const data = await listDesktop()
+        sendJson(res, 200, data)
         return
       }
       if (pathname === '/__fsbridge/raw' && req.method === 'GET') {

@@ -21,7 +21,7 @@
     <div class="head">
       <div class="head-text">
         <BlurText class="page-title" tag="h2" text="文件管理" />
-        <p class="page-sub">我的文件与电脑磁盘、U 盘，一处浏览</p>
+        <p class="page-sub">桌面、我的文件与电脑磁盘，一处浏览</p>
       </div>
       <MotionComp
         class="files-toolbar"
@@ -47,24 +47,49 @@
           <template #icon><Icon name="arrow-left" :size="14" /></template>
           返回
         </UiButton>
-        <span>找到 <b class="num">{{ searchResults.length }}</b> 个与「{{ keyword.trim() }}」相关的项目</span>
+        <span>找到 <b class="num">{{ totalSearchCount }}</b> 个与「{{ keyword.trim() }}」相关的项目</span>
       </motion.div>
-      <div v-if="searchResults.length" class="ui-list">
-        <motion.div v-for="(item, i) in searchResults" :key="item.id" v-bind="rise(i + 1)">
-          <FileRow
-            :item="item"
-            :starred="item.starred"
-            @preview="openPreview"
-            @open-folder="openSearchFolder"
-            @star="onToggleStar"
-            @rename="openRename"
-            @move="openMove"
-            @delete="openDelete"
-            @download="downloadItem"
-            @share="shareItem"
-          />
-        </motion.div>
-      </div>
+      <template v-if="totalSearchCount">
+        <template v-if="desktopSearchResults.length">
+          <p class="section-label search-label">桌面 <span class="num">({{ desktopSearchResults.length }})</span></p>
+          <div class="ui-list">
+            <motion.div v-for="(ent, i) in desktopSearchResults" :key="ent.path" v-bind="rise(Math.min(i + 1, 8))">
+              <button class="disk-row card" @click="onDiskOpen(ent)">
+                <div class="row-tile">
+                  <Icon :name="diskMeta(ent).icon" :size="20" color="var(--paper)" />
+                </div>
+                <span class="row-main">
+                  <span class="row-name t-body">{{ ent.name }}</span>
+                  <span class="row-meta t-footnote num">{{ diskMetaText(ent) }}</span>
+                </span>
+                <UiIconButton v-if="!ent.isDir" size="sm" label="下载" @click.stop="diskDownload(ent)">
+                  <Icon name="download" :size="16" />
+                </UiIconButton>
+                <Icon v-else name="chevron-right" :size="15" color="var(--text-3)" />
+              </button>
+            </motion.div>
+          </div>
+        </template>
+        <template v-if="searchResults.length">
+          <p v-if="desktopSearchResults.length" class="section-label search-label">我的文件 <span class="num">({{ searchResults.length }})</span></p>
+          <div class="ui-list">
+            <motion.div v-for="(item, i) in searchResults" :key="item.id" v-bind="rise(i + 1)">
+              <FileRow
+                :item="item"
+                :starred="item.starred"
+                @preview="openPreview"
+                @open-folder="openSearchFolder"
+                @star="onToggleStar"
+                @rename="openRename"
+                @move="openMove"
+                @delete="openDelete"
+                @download="downloadItem"
+                @share="shareItem"
+              />
+            </motion.div>
+          </div>
+        </template>
+      </template>
       <motion.div v-else class="empty" v-bind="rise(1)">
         <Icon name="search" :size="40" color="var(--text-3)" />
         <p>没有找到相关文件或文件夹</p>
@@ -205,6 +230,100 @@
           </div>
         </motion.div>
 
+      <!-- 桌面索引（只读）：我的文件根目录展示本机桌面，文件夹优先 -->
+      <section v-if="showDesktop" class="desk-sec" aria-labelledby="desk-title">
+        <div class="sec-head desk-head">
+          <div class="desk-head-main">
+            <h3 id="desk-title" class="eyebrow">桌面</h3>
+            <span v-if="desktopPath" class="desk-path num" :title="desktopPath">{{ desktopPath }}</span>
+          </div>
+          <div class="desk-head-side">
+            <span v-if="desktopEntries.length" class="sec-count num">{{ desktopFolders.length }} 个文件夹 · {{ desktopFiles.length }} 个文件</span>
+            <UiIconButton size="sm" label="刷新桌面" @click="reloadDesktop">
+              <Icon name="refresh" :size="14" />
+            </UiIconButton>
+          </div>
+        </div>
+        <div v-if="desktopLoading && !desktopEntries.length" class="drives-state">
+          <MotionComp comp="skeleton-shine" :scale="0.8" />
+          <span>正在索引桌面…</span>
+        </div>
+        <div v-else-if="desktopError && !desktopEntries.length" class="drives-state">
+          <span>无法读取桌面：{{ desktopError }}</span>
+          <UiButton variant="plain" size="sm" @click="reloadDesktop">重试</UiButton>
+        </div>
+        <div v-else-if="desktopMissing" class="drives-state">
+          <span>未找到当前用户的桌面文件夹</span>
+        </div>
+        <template v-else>
+          <!-- 文件夹优先 -->
+          <div v-if="desktopFolders.length" class="folder-grid desk-folders">
+            <motion.button
+              v-for="(folder, i) in desktopFolders"
+              :key="folder.path"
+              type="button"
+              class="folder-card card desk-folder"
+              v-bind="rise(Math.min(i + 1, 8))"
+              :while-press="{ scale: 0.98 }"
+              @click="goDisk(folder.path)"
+            >
+              <div class="folder-tile">
+                <Icon name="folder" :size="22" />
+              </div>
+              <div class="folder-info">
+                <p class="folder-name t-body" :title="folder.name">{{ folder.name }}</p>
+                <span class="folder-count t-footnote num">{{ typeof folder.count === 'number' ? folder.count + ' 个项目' : '文件夹' }}</span>
+              </div>
+              <Icon name="chevron-right" :size="15" color="var(--text-3)" />
+            </motion.button>
+          </div>
+          <div v-if="desktopFiles.length" class="files-section desk-files">
+            <p class="section-label">文件 <span class="num">({{ desktopFiles.length }})</span></p>
+            <div v-if="viewMode === 'list'" class="ui-list">
+              <motion.div v-for="(ent, i) in desktopFiles" :key="ent.path" v-bind="rise(Math.min(i + 1, 8))">
+                <button class="disk-row card" @click="onDiskOpen(ent)">
+                  <div class="row-tile">
+                    <Icon :name="diskMeta(ent).icon" :size="20" color="var(--paper)" />
+                  </div>
+                  <span class="row-main">
+                    <span class="row-name t-body">{{ ent.name }}</span>
+                    <span class="row-meta t-footnote num">{{ diskMetaText(ent) }}</span>
+                  </span>
+                  <UiIconButton size="sm" label="下载" @click.stop="diskDownload(ent)">
+                    <Icon name="download" :size="16" />
+                  </UiIconButton>
+                </button>
+              </motion.div>
+            </div>
+            <div v-else class="file-grid">
+              <motion.button
+                v-for="(ent, i) in desktopFiles"
+                :key="ent.path"
+                type="button"
+                class="file-card card desk-file-card"
+                v-bind="rise(Math.min(i + 1, 8))"
+                :while-press="{ scale: 0.98 }"
+                @click="onDiskOpen(ent)"
+              >
+                <div class="file-card-top">
+                  <div class="file-tile">
+                    <Icon :name="diskMeta(ent).icon" :size="22" color="var(--paper)" />
+                  </div>
+                </div>
+                <p class="file-name t-body" :title="ent.name">{{ ent.name }}</p>
+                <span class="file-meta t-footnote num">{{ formatBytes(ent.size) }} · {{ dateText(ent.mtimeMs) }}</span>
+              </motion.button>
+            </div>
+          </div>
+          <div v-if="!desktopFolders.length && !desktopFiles.length" class="desk-empty t-footnote">
+            {{ category === 'starred' ? '桌面文件不支持收藏，切回「全部」可查看' : category === 'all' ? '桌面暂无文件或文件夹' : '桌面暂无该分类的文件' }}
+          </div>
+        </template>
+      </section>
+
+      <!-- 本机资料库（上传 / 新建的文件夹与文件；根目录时排在桌面之后） -->
+      <p v-if="showDesktop && (visibleFolders.length || visibleFiles.length)" class="section-label lib-label">本机资料库</p>
+
       <!-- 文件夹卡片 -->
       <div v-if="visibleFolders.length" class="folder-grid">
         <motion.div
@@ -305,7 +424,7 @@
       </div>
 
       <!-- 空状态 -->
-      <motion.div v-if="!visibleFolders.length && !visibleFiles.length" class="empty" v-bind="rise(2)">
+      <motion.div v-if="!visibleFolders.length && !visibleFiles.length && !showDesktop" class="empty" v-bind="rise(2)">
         <Icon :name="category === 'starred' ? 'star' : 'folder'" :size="40" color="var(--text-3)" />
         <p>{{ emptyTitle }}</p>
         <span>可点击「新建文件夹」，或直接拖拽文件到本页上传</span>
@@ -448,7 +567,7 @@ import {
   getTypeMeta,
   formatBytes,
 } from '../services/fileStore.js'
-import { listDrives, listDir, rawUrl, extTypeOf, driveTypeLabel, dateText } from '../services/diskFs.js'
+import { listDrives, listDir, listDesktop, rawUrl, extTypeOf, driveTypeLabel, dateText } from '../services/diskFs.js'
 import { useToast } from '../composables/useToast.js'
 
 const {
@@ -540,6 +659,64 @@ const diskError = ref('')
 const diskEntries = ref([]) // 当前磁盘目录条目
 const diskPreview = ref(null)
 let diskSeq = 0
+
+/* ---------------- 桌面索引（只读，我的文件根目录展示，文件夹优先） ---------------- */
+const desktopPath = ref('')
+const desktopEntries = ref([])
+const desktopLoading = ref(false)
+const desktopError = ref('')
+const desktopMissing = ref(false)
+let desktopSeq = 0
+
+async function reloadDesktop() {
+  const seq = ++desktopSeq
+  desktopLoading.value = true
+  desktopError.value = ''
+  desktopMissing.value = false
+  try {
+    const r = await listDesktop()
+    if (seq !== desktopSeq) return
+    if (!r.ok) throw new Error(r.error || '读取失败')
+    desktopPath.value = r.path || ''
+    desktopMissing.value = Boolean(r.missing)
+    desktopEntries.value = Array.isArray(r.entries) ? r.entries : []
+  } catch (e) {
+    if (seq !== desktopSeq) return
+    desktopEntries.value = []
+    desktopPath.value = ''
+    desktopError.value = (e && e.message) || '读取失败'
+  } finally {
+    if (seq === desktopSeq) desktopLoading.value = false
+  }
+}
+
+/** 桌面索引只在「我的文件」根目录展示；进入本机资料库子文件夹或磁盘后隐藏 */
+const showDesktop = computed(() => !inDisk.value && currentId.value === 'root')
+const desktopFolders = computed(() => {
+  if (!showDesktop.value) return []
+  // 收藏分类只属于本机资料库，桌面不参与
+  if (category.value !== 'all') return []
+  return desktopEntries.value.filter((e) => e.isDir)
+})
+const desktopFiles = computed(() => {
+  if (!showDesktop.value) return []
+  if (category.value === 'starred') return []
+  return desktopEntries.value.filter((e) => {
+    if (e.isDir) return false
+    switch (category.value) {
+      case 'all': return true
+      case 'doc': return DOC_TYPES.includes(extTypeOf(e.name))
+      default: return extTypeOf(e.name) === category.value
+    }
+  })
+})
+/** 搜索模式下桌面命中项（文件夹在前） */
+const desktopSearchResults = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw || inDisk.value) return []
+  return desktopEntries.value.filter((e) => e.name.toLowerCase().includes(kw))
+})
+const totalSearchCount = computed(() => searchResults.value.length + desktopSearchResults.value.length)
 
 const inDisk = computed(() => Boolean(diskPath.value))
 const currentDrive = computed(() => {
@@ -1106,7 +1283,7 @@ function onToolbarReady(root) {
     st.textContent = v
       ? inDisk.value
         ? `当前磁盘位置匹配 ${diskFiltered.value.length} 个项目`
-        : `找到 ${searchResults.value.length} 个与「${v}」相关的项目`
+        : `找到 ${totalSearchCount.value} 个与「${v}」相关的项目`
       : '点放大镜，原地展开搜索'
   }
   input.value = keyword.value
@@ -1162,8 +1339,9 @@ function onFabReady(root) {
 
 onMounted(async () => {
   await init()
-  // 设备与驱动器常驻页面上方，挂载即读取磁盘列表
+  // 设备与驱动器常驻页面上方，挂载即读取磁盘列表；同时索引本机桌面
   reloadDrives()
+  reloadDesktop()
 })
 
 onUnmounted(() => {
@@ -1550,6 +1728,61 @@ onUnmounted(() => {
   color: var(--text-3);
   margin-top: var(--gh);
   display: block;
+}
+
+/* ---------- 桌面索引：我的文件根目录展示本机桌面（只读，文件夹优先） ---------- */
+.desk-sec {
+  flex: none;
+}
+.desk-head {
+  align-items: center;
+}
+.desk-head-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--g2);
+  min-width: 0;
+  flex: 1;
+}
+.desk-head-main .eyebrow {
+  flex: none;
+}
+.desk-path {
+  min-width: 0;
+  font-size: var(--t-micro);
+  line-height: var(--lh-micro);
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk-head-side {
+  display: flex;
+  align-items: center;
+  gap: var(--g1);
+  flex: none;
+}
+.desk-folder,
+.desk-file-card {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.desk-files {
+  margin-top: 0;
+}
+.desk-empty {
+  padding: var(--g3) var(--g3) var(--g4);
+  color: var(--text-3);
+}
+.search-label {
+  margin-top: var(--g3);
+}
+.lib-label {
+  margin-top: var(--g4);
 }
 
 /* ---------- 文件 ---------- */
