@@ -133,6 +133,13 @@
 - 按本地日历日计算「还有 N 天 / 就是今天 / 已过去 N 天」，每 30 秒检查跨天自动更新；支持快捷选项（明天、一周后、30 天后、100 天后、下一个元旦、期末、清除日期）。
 - 主页小组件（`HomeView.vue` 的 `.w-countdown`）显示事件、日期与星期、剩余天数，点击卡片打开工具；工具页「在主页显示小组件」开关与主页编辑模式隐藏/恢复双向同步（`watch(showOnHome)` 会把隐藏状态里的 countdown 放回）。
 
+### 6. 文件页「此电脑」模式 `FileManager.vue` + `diskFs.js` + `DiskPreview.vue`（2027-01-01）
+- 文件管理页顶栏有「我的文件 / 此电脑」来源切换（持久化键 `aitab-files-source`）：我的文件 = IndexedDB 资料库（原功能不变）；此电脑 = 磁盘 / U 盘**只读**浏览（资源管理器式面包屑 + 行列表）。
+- 数据经 `vite.config.js` 的 `fsBridgePlugin`（本地只读桥）：`GET /__fsbridge/drives`（PowerShell `Win32_LogicalDisk` 枚举磁盘类型 2=U 盘 3=本地 4=网络 5=光驱，15s 缓存；PS 失败退回逐盘符探测；**PS 输出中文卷标必须先设 `[Console]::OutputEncoding=UTF8`**，否则 GBK 乱码）、`GET /__fsbridge/ls?path=`、`GET /__fsbridge/raw?path=`（流式 + HTTP Range，`&dl=1` 转下载）。**不要加任何写入 / 删除端点**。
+- 前端 `services/diskFs.js`（listDrives / listDir / rawUrl / extTypeOf）+ `components/files/DiskPreview.vue`（独立轻量预览抽屉：图片/视频/音频/PDF 直读 raw，文本 ≤1MB 取前 3 万字，Teleport 到 body 的 fixed 层）。
+- 踩坑：① 持久化 `source='pc'` 时挂载不触发 `watch(source)`，`onMounted` 里必须补 `reloadDisk()`，否则首次进入白屏；② `isSearching` 只对「我的文件」生效——此电脑模式关键字就地过滤 `diskFiltered`，否则会误切到资料库搜索结果屏。
+- 测试：`%TEMP%\aitab-refactor\cdp-disk.mjs <out> [dark]`（自建 `.testdisk` 素材，跑完删除；`.testdisk/` 已进 `.gitignore`）。
+
 ---
 
 ## 六、禁止回退清单（用户已明确删除/否定）
