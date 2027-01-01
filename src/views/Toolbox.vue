@@ -291,10 +291,15 @@ onBeforeUnmount(() => {
 .tools-search :deep(.se-ico) {
   color: var(--ink-2);
 }
+/* 放大镜字形圆重柄轻，墨迹视觉重心偏左上：收缩态整体下移右移 1px 做光学居中（几何框本身已居中，此为视觉矫正） */
+.tools-search :deep(.c-search-expand .se-ico) {
+  transform: translate(calc(var(--se-w) / 2 - 26px + 1px), 1px);
+}
 .tools-search :deep(.c-search-expand:focus-within .se-ico),
 .tools-search :deep(.c-search-expand.is-open .se-ico),
 .tools-search :deep(.c-search-expand:has(.se-in:not(:placeholder-shown)) .se-ico) {
   color: var(--ink);
+  transform: translateX(0) rotate(-360deg);
   transition: transform var(--dur-4) var(--ease-out), color var(--dur-1) var(--ease-out-quart);
 }
 .tools-radial {
