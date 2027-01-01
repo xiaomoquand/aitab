@@ -1,7 +1,7 @@
 {
   "name": "aitab",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "main": "electron/main.mjs",
   "description": "面向教室大屏的班级 AI 工具箱（桌面悬浮窗）",
