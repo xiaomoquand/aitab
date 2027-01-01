@@ -106,15 +106,20 @@ function triggerAction() {
 }
 
 function onRootClick(e) {
+  // 阻止 label 的默认激活（隐藏 checkbox 已 disabled，这里是双保险），流光只由生成状态驱动
+  e.preventDefault()
   // 点 textarea 本身保留默认行为（定位光标、选中文本）
   if (e.target.closest?.('.gi-textarea')) return
-  // 阻止 label 默认切换 checkbox，改由真实交互状态驱动流光
-  e.preventDefault()
   if (e.target.closest?.('.ag-act')) {
     triggerAction()
     return
   }
   focus()
+  // 极端情况下 label 激活可能把焦点移走，下一拍拉回输入框，保证任何位置点击后都能直接打字
+  setTimeout(() => {
+    const ta = taEl.value
+    if (ta && document.activeElement !== ta && rootEl?.contains(document.activeElement)) ta.focus()
+  }, 0)
 }
 
 function onBoxClick(e) {
@@ -136,6 +141,8 @@ function onReady(root) {
   if (box) {
     box.tabIndex = -1
     box.setAttribute('aria-hidden', 'true')
+    // 禁用隐藏 checkbox：label 点击时不会再把焦点抢走或切换状态（:checked 仍由脚本驱动）
+    box.disabled = true
     // 阻止 label 默认点击切换 checkbox：流光只由生成状态驱动
     box.addEventListener('click', onBoxClick)
   }

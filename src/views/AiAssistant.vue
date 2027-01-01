@@ -151,7 +151,7 @@
         <GlowInput
           ref="glowRef"
           v-model="input"
-          :placeholder="listening ? '正在聆听，请说出你的问题…' : '问点什么…'"
+          placeholder="问点什么…"
           :generating="generating"
           :can-send="canSend"
           @send="handleSend"
@@ -233,15 +233,6 @@
             </div>
           </template>
         </GlowInput>
-
-        <button
-          class="mic-btn"
-          :class="{ listening }"
-          :title="listening ? '停止语音输入' : '语音输入'"
-          @click="toggleVoice"
-        >
-          <Icon name="mic" :size="19" />
-        </button>
       </div>
       <p class="dock-tip">内容由 AI 生成，请注意甄别 · Enter 发送 / Shift+Enter 换行 · 支持图片与文档提问</p>
     </footer>
@@ -318,7 +309,6 @@ const effortOpen = ref(false)
 const plusOpen = ref(false)
 const pendingAttachments = ref([])
 const attProcessing = ref(0)
-const listening = ref(false)
 const stickToBottom = ref(true)
 const speakingKey = ref(null)
 
@@ -459,7 +449,6 @@ watch(() => messages.value.at(-1)?.toolRuns?.length, () => {
 /* ==================== 发送与生成 ==================== */
 function handleSend() {
   if (!canSend.value) return
-  stopVoiceInput()
   const text = input.value
   const atts = pendingAttachments.value.slice()
   if (send(text, atts)) {
@@ -471,7 +460,6 @@ function handleSend() {
 }
 
 function handleQuickSend(text) {
-  stopVoiceInput()
   if (send(text)) {
     stickToBottom.value = true
     scrollToBottom()
@@ -497,7 +485,6 @@ function applyPromptItem(item) {
     ? (Array.isArray(item.attachments) ? item.attachments : [item.attachments])
     : null
   if (item.attachments || item.autoSend) {
-    stopVoiceInput()
     const ok = send(text, atts)
     if (!ok && text) {
       input.value = text
@@ -525,10 +512,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  // 只取消本页监听与语音输入，绝不中止后台 AI 流式生成
+  // 只取消本页监听，绝不中止后台 AI 流式生成
   unsubscribeAiPrompt?.()
   unsubscribeAiPrompt = null
-  stopVoiceInput()
   clearInterval(speakTimer)
 })
 
@@ -620,72 +606,6 @@ async function onFilesPicked(e, kind) {
   }
 }
 
-/* ==================== 语音输入 ==================== */
-let recognition = null
-
-function stopVoiceInput() {
-  if (recognition) {
-    const rec = recognition
-    recognition = null
-    try { rec.onend = null; rec.abort() } catch {}
-  }
-  listening.value = false
-}
-
-function toggleVoice() {
-  if (listening.value) {
-    try { recognition?.stop() } catch {}
-    listening.value = false
-    return
-  }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-  if (!SR) {
-    toast('当前浏览器环境不支持语音识别，可直接打字提问', 'info')
-    return
-  }
-  stopVoiceInput()
-  const sessionBase = input.value.trim()
-  try {
-    const rec = new SR()
-    recognition = rec
-    rec.lang = 'zh-CN'
-    rec.interimResults = true
-    rec.continuous = false
-    rec.onresult = (ev) => {
-      if (recognition !== rec) return
-      let finalText = ''
-      let interim = ''
-      for (let i = 0; i < ev.results.length; i++) {
-        const r = ev.results[i]
-        const t = r[0]?.transcript || ''
-        if (r.isFinal) finalText += t
-        else interim += t
-      }
-      input.value = (sessionBase ? `${sessionBase} ` : '') + finalText + interim
-    }
-    rec.onend = () => {
-      if (recognition !== rec) return
-      listening.value = false
-      recognition = null
-    }
-    rec.onerror = (ev) => {
-      if (recognition !== rec) return
-      listening.value = false
-      if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
-        toast('麦克风权限被拒绝，请在浏览器中允许访问麦克风', 'error')
-      } else if (ev?.error && ev.error !== 'aborted' && ev.error !== 'no-speech') {
-        toast('语音识别暂时不可用，可直接打字提问', 'info')
-      }
-    }
-    rec.start()
-    listening.value = true
-  } catch {
-    recognition = null
-    listening.value = false
-    toast('无法启动语音识别，可直接打字提问', 'info')
-  }
-}
-
 /* ==================== 消息交互 ==================== */
 let speakTimer = null
 let speakStartAt = 0
@@ -757,7 +677,6 @@ async function copyMsg(text) {
 
 /* ==================== 会话与历史抽屉 ==================== */
 function handleNewChat() {
-  stopVoiceInput()
   newChat()
   historyOpen.value = false
   stickToBottom.value = true
@@ -765,7 +684,6 @@ function handleNewChat() {
 }
 
 function handleSelectHistory(item) {
-  stopVoiceInput()
   if (selectConversation(item)) {
     historyOpen.value = false
     stickToBottom.value = true
@@ -779,7 +697,6 @@ function handleDeleteHistory(id) {
 }
 
 function handleClearHistory() {
-  stopVoiceInput()
   clearConversations()
   toast('已清空全部历史对话', 'info')
 }
@@ -1421,33 +1338,6 @@ function handleClearHistory() {
   display: flex;
   align-items: center;
   gap: var(--g2);
-}
-.mic-btn {
-  width: var(--ctl-xl);
-  height: var(--ctl-xl);
-  border-radius: var(--r-xl);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  color: var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  transition: background var(--dur-1) var(--ease-out-quart), transform var(--dur-1) var(--ease-out-quart);
-}
-@media (hover: hover) {
-  .mic-btn:hover {
-    background: var(--paper-2);
-  }
-}
-.mic-btn:active {
-  transform: scale(var(--press-scale));
-}
-/* 正在听写：整块信号红反白（静态状态，不做循环脉冲） */
-.mic-btn.listening {
-  background: var(--accent) !important;
-  border-color: var(--accent);
-  color: var(--on-accent);
 }
 @keyframes blink {
   0%,
