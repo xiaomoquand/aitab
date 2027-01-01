@@ -4,6 +4,9 @@
       <div class="desktop">
         <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 语音控屏、真实文件预览与课堂大屏工具</span>
 
+        <!-- 息屏留宠：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑；点小黑 / 点任意处 / ESC 唤醒 -->
+        <PetSleep v-if="petSleep.active" />
+
         <button v-if="closed" class="relaunch" @click="reopen">
           <Icon name="logo" :size="20" /> 重新打开工具箱
         </button>
@@ -136,6 +139,8 @@ import SettingsView from './views/SettingsView.vue'
 import MotionGallery from './views/MotionGallery.vue'
 import Icon from './components/Icon.vue'
 import TimerIsland from './components/TimerIsland.vue'
+import PetSleep from './components/PetSleep.vue'
+import { petSleep } from './services/petSleep.js'
 import { MOTION_LIBRARY } from './motion/library.js'
 import { useToast } from './composables/useToast.js'
 import { useTimer, onTimerFinish } from './composables/useTimer.js'

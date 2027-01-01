@@ -359,8 +359,55 @@ function aiRelayPlugin() {
   }
 }
 
+/**
+ * 小黑桌宠唤醒桥：aitab 息屏留宠模式的信号中转。
+ * 前端息屏时 POST /arm；小黑桌宠补丁（渲染端注入脚本）每秒轮询 /state，
+ * 息屏期间保持小黑可见（跳过它的全屏自动隐藏），点中小黑身体后 POST /wake；
+ * 前端轮询 /state 发现 wakeTs > armedTs 即恢复界面。
+ * GET /__petwake/state | ANY /__petwake/arm | /disarm | /wake
+ */
+function petWakePlugin() {
+  const state = { armed: false, armedTs: 0, wakeTs: 0 }
+  function handler(req, res, next) {
+    if (!req.url || !req.url.startsWith('/__petwake/')) return next()
+    const pathname = new URL(req.url, 'http://localhost').pathname
+    const now = Date.now()
+    if (pathname === '/__petwake/state' && req.method === 'GET') {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.setHeader('Cache-Control', 'no-store')
+      res.end(JSON.stringify({ ok: true, ...state, ts: now }))
+      return
+    }
+    if (pathname === '/__petwake/arm') {
+      state.armed = true
+      state.armedTs = now
+    } else if (pathname === '/__petwake/disarm') {
+      state.armed = false
+    } else if (pathname === '/__petwake/wake') {
+      state.wakeTs = now
+    } else {
+      res.statusCode = 404
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ ok: false, error: 'not-found' }))
+      return
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    res.end(JSON.stringify({ ok: true, ...state, ts: now }))
+  }
+  return {
+    name: 'aitab-pet-wake',
+    configureServer(server) {
+      server.middlewares.use(handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(handler)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), aiRelayPlugin(), devCredentialsPlugin(), autoPagerMacroPlugin()],
+  plugins: [vue(), aiRelayPlugin(), devCredentialsPlugin(), autoPagerMacroPlugin(), petWakePlugin()],
   server: {
     host: true,
   },

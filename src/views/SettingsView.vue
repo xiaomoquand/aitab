@@ -286,6 +286,7 @@
           <div class="grid two btn-row">
             <UiButton @click="enterFullscreen"><template #icon><Icon name="expand" :size="15" /></template>全屏投屏</UiButton>
             <UiButton @click="openFloatingWindow"><template #icon><Icon name="pin-angle" :size="15" /></template>悬浮置顶小窗</UiButton>
+            <UiButton class="sleep-btn" @click="enterPetSleep"><template #icon><Icon name="moon" :size="15" /></template>息屏 · 小黑唤醒</UiButton>
           </div>
         </section>
 
@@ -367,6 +368,7 @@ import { testAiConnection, fetchRemoteModelCatalog } from '../services/ai.js'
 import { resolveEffortLevels, carryEffortId } from '../services/efforts.js'
 import { onOpenSettingsSection, consumeSettingsSection } from '../services/toolBus.js'
 import { speak } from '../services/sound.js'
+import { enterPetSleep as enterPetSleepMode } from '../services/petSleep.js'
 import { isQWeatherConfigured, testQWeatherConnection, generateEd25519KeyPair, clearWeatherCache } from '../services/weather.js'
 
 const props = defineProps({
@@ -730,6 +732,12 @@ function enterFullscreen() {
   } else {
     document.exitFullscreen?.()
   }
+}
+
+/* 息屏留宠：界面全黑消失，只剩桌面上的小黑；点小黑唤醒（PetSleep 覆盖层接管后续交互） */
+function enterPetSleep() {
+  enterPetSleepMode()
+  toast('已息屏 · 点一下桌面上的小黑即可唤醒')
 }
 
 /* 悬浮置顶小窗（Document Picture-in-Picture，Chrome/Edge 116+） */
@@ -1218,6 +1226,10 @@ onBeforeUnmount(() => {
 }
 .btn-row {
   margin-top: var(--gh);
+}
+/* 息屏留宠独占一行 */
+.btn-row .sleep-btn {
+  grid-column: 1 / -1;
 }
 
 .mini-bar {
