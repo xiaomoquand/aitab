@@ -39,8 +39,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "OWNER",
-      "repo": "REPO"
+      "owner": "xiaomoquand",
+      "repo": "aitab"
     },
     "files": [
       "dist/**",
