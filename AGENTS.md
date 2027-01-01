@@ -85,6 +85,8 @@
   - 输入框内部集成（用户要求合并进来）：最左侧 `+` 按钮（菜单拍照/图片/文件向上弹出，打开时 `+` 旋转成 `×`）、中间 textarea、右侧思考档位胶囊（`💡 档位 ▾`）、发送/停止按钮；占位文案「问点什么…」。**输入框右侧的麦克风按钮（语音输入）已按用户要求删除（2027-01-01），不要加回**；`toggleVoice`/`listening` 等语音识别代码已一并移除。
 - **思考档位与模型选择**：
   - 入口是输入框内右侧胶囊，面板向上弹出，含模型选择 chips + 思考强度滑块 `ThinkingSlider.vue`。
+  - **面板定位（2027-01-02 用户指出「框框错位」后修正）**：不要用 `position: relative; left: 58px` 之类的偏移去挪 `.effort-pop` 内容——那只会挪内容，`.ui-popper` 外框留在原地导致框与内容错位。正确做法：`UiPopover` 支持 `anchor` 属性（真实 DOM 元素），AI 页在 `#trailing` 里放一个铺满 `.glow-input` 的 `.effort-anchor`（`position: absolute; inset: 0; pointer-events: none`）作为锚点，`align="end"` 让外框右缘与输入框右缘对齐；`.effort-pop` 宽度 = `var(--stage-w) - var(--shell-left) - var(--shell-right) - 10px`（减去 `.ui-popper` 左右内边距 4px + 描边 1px），外框正好落在主内容列内。
+  - **滑块不要改形态**：思考档位区 `.eff-section-slider` 固定 `width: 308px`（加宽前 324px 面板的内容宽度）并 `margin-left: auto` 靠右，滑块保持原始长度与外观，禁止随面板加宽而拉伸。
   - `ThinkingSlider.vue` 完整移植 `dsh-codex-effort-slider` 2.0.7 `panel.html`：42px 轨道 / 17px 圆角、42×42 白旋钮 15px 圆角、蓝→紫→深紫渐变、能量层+扫光、22 颗星尘随进度显现并移动（速度 0.55×→2×）、物理惯性/吸附；保留刻度标签与说明文字。不要退回简化静态滑块。
   - **档位严格对应上游**：`services/efforts.js` 优先解析上游 `/models` 返回的档位元数据（`efforts` / `supported_efforts` / `reasoning_efforts` / `thinking_levels` / `capabilities.*` 等，兼容字符串、数组、对象、逗号串、数字）；上游没返回就用标准四档 `Off / Low / High / Max`。**禁止按模型名硬编码或自行编造档位**；上游给 3 档就显示 3 档、给 4 档就显示 4 档，id / 顺序 / 数量严格一致（上游自带显示名时原样保留）。
   - 切换模型时校验档位并按强度映射到新模型可用档位；档位写 `settings.ai.effort` 并持久化；`buildSystemPrompt` 按档位追加系统提示。

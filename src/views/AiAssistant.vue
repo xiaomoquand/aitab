@@ -178,8 +178,10 @@
           </template>
 
           <template #trailing>
+            <!-- 档位面板的定位锚点：铺满输入框（= 主内容列），面板右缘与输入框右缘对齐 -->
+            <span ref="effortAnchorEl" class="effort-anchor" aria-hidden="true" />
             <div class="gi-effort">
-              <UiPopover :open="effortOpen" side="top" align="end" overlay-id="ai-effort" @update:open="onEffortOpen">
+              <UiPopover :open="effortOpen" :anchor="effortAnchorEl" side="top" align="end" overlay-id="ai-effort" @update:open="onEffortOpen">
                 <template #trigger>
                   <button
                     type="button"
@@ -220,7 +222,7 @@
 
                   <div class="eff-sep" />
 
-                  <div class="eff-section">
+                  <div class="eff-section eff-section-slider">
                     <div class="eff-label eff-label-row">
                       <span>思考档位</span>
                       <b class="eff-value" :style="{ color: effortMeta.color }">{{ effortMeta.name }}</b>
@@ -316,6 +318,7 @@ const historyOpen = ref(false)
 const effortOpen = ref(false)
 const plusOpen = ref(false)
 const statsOpen = ref(false)
+const effortAnchorEl = ref(null)
 const pendingAttachments = ref([])
 const attProcessing = ref(0)
 const stickToBottom = ref(true)
@@ -876,16 +879,24 @@ function handleClearHistory() {
   font-weight: var(--fw-bold);
 }
 
-/* 模型与思考档位面板（内容在 .ui-popper 内）：宽度对齐主内容区（软件宽度去掉侧边栏）
-   触发按钮在输入框右侧（.gi-effort right: 52px），面板 align=end 贴按钮右缘；
-   .ui-popper 自身有 4px 内边距 + 1px 描边，用相对位移 +58px 把面板整体右移，
-   正好落在内容区 [shell-left, 右内边距] 之间 */
+/* 模型与思考档位面板（内容在 .ui-popper 内）：
+   锚点 .effort-anchor 铺满输入框（= 主内容列），面板 align=end 让外框右缘与输入框右缘对齐；
+   .ui-popper 自身左右内边距 4px + 描边 1px 共 10px，因此内容宽度减去 10px，外框正好落在内容列内 */
 .effort-pop {
-  position: relative;
-  left: 58px;
-  width: calc(var(--stage-w, 640px) - var(--shell-left) - var(--shell-right));
+  width: calc(var(--stage-w, 640px) - var(--shell-left) - var(--shell-right) - 10px);
   max-width: calc(100vw - 32px);
   padding: var(--g1) var(--g2) var(--g2);
+}
+.effort-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* 思考档位滑杆保持加宽前的原始长度（324px 面板 − 左右内边距 16px = 308px）并靠右 */
+.eff-section-slider {
+  width: 308px;
+  max-width: 100%;
+  margin-left: auto;
 }
 .effort-pop .eff-cap {
   display: flex;
