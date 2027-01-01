@@ -892,9 +892,9 @@ function handleClearHistory() {
   inset: 0;
   pointer-events: none;
 }
-/* 思考档位滑杆保持加宽前的原始长度（324px 面板 − 左右内边距 16px = 308px）并靠右 */
+/* 思考档位滑杆靠右排布，尺寸比加宽前再小一圈（308px × 0.8 ≈ 246px，轨道/旋钮由 --ts-s 等比缩小） */
 .eff-section-slider {
-  width: 308px;
+  width: 246px;
   max-width: 100%;
   margin-left: auto;
 }

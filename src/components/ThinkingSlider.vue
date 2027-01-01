@@ -92,8 +92,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
-/* ── 与参考实现一致的常量 ── */
-const KNOB_RADIUS = 21
+/* ── 与参考实现一致的常量（几何尺寸走 CSS 变量 --ts-s 等比缩放，基准旋钮半径 21px / 直径 42px） ── */
 const ENERGY_START = 1 / 3
 const ENERGY_END = 2 / 3
 const COLOR_BLUE = [77, 147, 248]
@@ -172,7 +171,7 @@ function levelTextColor(pct, level) {
 }
 function knobOffsetOf(pct) {
   const t = Math.round(clamp01(pct) * 10000) / 10000
-  return `calc(${KNOB_RADIUS}px + ${t} * (100% - ${KNOB_RADIUS * 2}px))`
+  return `calc(var(--ts-knob-r) + ${t} * (100% - var(--ts-knob)))`
 }
 function fillBackgroundFor(pct) {
   return `linear-gradient(90deg, ${rgbOf(COLOR_BLUE)}, ${rgbOf(fillChannelsFor(pct))})`
@@ -474,9 +473,11 @@ function pctAt(clientX) {
   const el = trackEl.value
   if (!el) return null
   const rect = el.getBoundingClientRect()
-  const usable = rect.width - KNOB_RADIUS * 2
+  // 轨道高度 = 旋钮直径（随 --ts-s 缩放），取渲染后的高度换算半径，保证缩放下手感一致
+  const knobR = rect.height / 2
+  const usable = rect.width - knobR * 2
   if (!(usable > 0)) return null
-  return clamp01((clientX - rect.left - KNOB_RADIUS) / usable)
+  return clamp01((clientX - rect.left - knobR) / usable)
 }
 function onMove(event) {
   const count = props.levels.length
@@ -595,7 +596,11 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .ts-root {
-  --ts-fill-edge: calc(21px + 0 * (100% - 42px));
+  /* --ts-s：整体等比缩放系数（轨道高度 / 旋钮 / 圆角都按它换算，默认 0.8 比参考稿小一圈） */
+  --ts-s: 0.8;
+  --ts-knob: calc(42px * var(--ts-s));
+  --ts-knob-r: calc(21px * var(--ts-s));
+  --ts-fill-edge: calc(var(--ts-knob-r) + 0 * (100% - var(--ts-knob)));
   --ts-energy: 0;
   --ts-glow: 168, 85, 247;
   user-select: none;
@@ -604,9 +609,9 @@ onBeforeUnmount(() => {
 .ts-track {
   position: relative;
   box-sizing: border-box;
-  height: 42px;
+  height: var(--ts-knob);
   margin-top: 2px;
-  border-radius: 17px;
+  border-radius: calc(17px * var(--ts-s));
   background: rgba(15, 17, 21, 0.08);
   cursor: pointer;
   touch-action: none;
@@ -630,14 +635,14 @@ onBeforeUnmount(() => {
 .ts-fill {
   position: absolute;
   inset: 0;
-  border-radius: 21px 0 0 21px;
+  border-radius: var(--ts-knob-r) 0 0 var(--ts-knob-r);
   background-size: var(--ts-fill-edge) 100%;
   background-repeat: no-repeat;
 }
 .ts-energy {
   position: absolute;
   inset: 0;
-  border-radius: 21px 0 0 21px;
+  border-radius: var(--ts-knob-r) 0 0 var(--ts-knob-r);
   overflow: hidden;
   opacity: var(--ts-energy, 0);
   transition: opacity 0.2s ease;
@@ -655,7 +660,7 @@ onBeforeUnmount(() => {
 .ts-stars {
   position: absolute;
   inset: 0;
-  border-radius: 21px 0 0 21px;
+  border-radius: var(--ts-knob-r) 0 0 var(--ts-knob-r);
   overflow: hidden;
   transition: opacity 0.2s ease;
 }
@@ -722,17 +727,17 @@ onBeforeUnmount(() => {
 .ts-knob-motion {
   position: absolute;
   height: 100%;
-  inset: 0 21px;
+  inset: 0 var(--ts-knob-r);
   pointer-events: none;
 }
 .ts-knob {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 42px;
-  height: 42px;
-  margin: -21px 0 0 -21px;
-  border-radius: 15px;
+  width: var(--ts-knob);
+  height: var(--ts-knob);
+  margin: calc(var(--ts-knob-r) * -1) 0 0 calc(var(--ts-knob-r) * -1);
+  border-radius: calc(15px * var(--ts-s));
   background: #fff;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
   pointer-events: none;
