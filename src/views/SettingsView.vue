@@ -270,21 +270,6 @@
           <p class="ui-hint">整体放大或缩小界面元素，窗口尺寸保持不变</p>
         </section>
 
-        <!-- 班级信息 -->
-        <section class="card set-card">
-          <p class="section-title"><Icon name="home" :size="16" /> 班级信息</p>
-          <div class="grid class-grid">
-            <div class="ui-field">
-              <label class="ui-label">班级名称（主页、点名、AI 同步使用）</label>
-              <input v-model="settings.className" class="ui-input" maxlength="20" placeholder="如：三年二班" />
-            </div>
-            <div class="ui-field">
-              <label class="ui-label">学段</label>
-              <UiSelect v-model="settings.schoolStage" :options="schoolStages" label="学段" />
-            </div>
-          </div>
-        </section>
-
         <!-- 通用 -->
         <section class="card set-card">
           <p class="section-title"><Icon name="gear" :size="16" /> 通用与课堂提醒</p>
@@ -366,10 +351,8 @@ import UiButton from '../components/ui/UiButton.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiSwitch from '../components/ui/UiSwitch.vue'
 import UiSlider from '../components/ui/UiSlider.vue'
-import UiSelect from '../components/ui/UiSelect.vue'
 import UiDialog from '../components/ui/UiDialog.vue'
 import BlurText from '../components/ui/BlurText.vue'
-const schoolStages = [{ value: '小学', label: '小学' }, { value: '初中', label: '初中' }, { value: '高中', label: '高中' }]
 import { reactive, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import Icon from '../components/Icon.vue'
 import AiAvatar from '../components/AiAvatar.vue'
@@ -1230,9 +1213,6 @@ onBeforeUnmount(() => {
   transform: rotate(-45deg) translate(-1px, -1px);
 }
 
-.class-grid {
-  grid-template-columns: minmax(0, 1fr) 112px;
-}
 .ui-rows {
   margin: 0 calc(var(--g4) * -1);
   padding: 0 var(--g4);
