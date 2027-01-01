@@ -223,8 +223,8 @@ watch(visible, (v) => {
   background: var(--accent);
 }
 .ti-shell.open {
-  width: 256px;
-  height: 138px;
+  width: 300px;
+  height: 170px;
   border-radius: var(--r-3xl);
 }
 
@@ -318,20 +318,20 @@ watch(visible, (v) => {
 }
 
 /* ── 展开态 ──
-   内容框固定为面板尺寸（256×138）并水平居中：展开时外壳从胶囊尺寸用与收起相同的曲线平滑长大，
+   内容框固定为面板尺寸（300×170）并水平居中：展开时外壳从胶囊尺寸用与收起相同的曲线平滑长大，
    overflow 裁切让内容随之显露；内容自身不重排、不缩放、不淡入、不延迟 */
 .ti-full {
   position: absolute;
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 256px;
-  height: 138px;
-  padding: 12px 15px 11px;
+  width: 300px;
+  height: 170px;
+  padding: 14px 18px 13px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 9px;
 }
 .ti-head {
   display: flex;
@@ -340,8 +340,8 @@ watch(visible, (v) => {
   min-width: 0;
 }
 .ti-badge {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--r-md);
   flex: none;
   display: grid;
@@ -408,12 +408,12 @@ watch(visible, (v) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   padding: 0 2px 0 2px;
-  min-height: 46px;
+  min-height: 56px;
 }
 .ti-clock {
-  font: 700 34px/1 var(--font-sans, system-ui);
+  font: 700 40px/1 var(--font-sans, system-ui);
   color: var(--ti-acc);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -428,8 +428,8 @@ watch(visible, (v) => {
 }
 .ti-ring-wrap {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
   display: grid;
   place-items: center;
 }
@@ -438,8 +438,8 @@ watch(visible, (v) => {
   inset: 0;
   border-radius: 50%;
   background: conic-gradient(var(--ti-acc) calc(var(--ti-p, 0) * 1%), color-mix(in oklch, var(--ti-acc) 20%, transparent) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5.5px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5.5px), #000 calc(100% - 5px));
   transition: background 0.3s linear;
 }
 .ti-ring-val {
