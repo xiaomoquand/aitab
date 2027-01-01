@@ -11,7 +11,7 @@
     <div class="head">
       <div class="head-text">
         <BlurText class="page-title" tag="h2" text="文件管理" />
-        <p class="page-sub">本地资料库，文件持久保存在本机</p>
+        <p class="page-sub">本地资料库，也能浏览磁盘与 U 盘（此电脑）</p>
       </div>
       <MotionComp
         class="files-toolbar"
@@ -64,35 +64,98 @@
 
     <!-- 常规浏览模式 -->
     <template v-else>
-      <!-- 分类页签（弹簧指示条）+ 视图切换 -->
-      <motion.div class="toolbar" v-bind="rise(0)">
-        <UiTabs
-          class="cat-tabs"
-          :tabs="categories"
-          label="文件分类"
-          :model-value="category"
-          @update:model-value="category = $event"
-        />
-        <div class="seg" role="group" aria-label="视图切换">
-          <motion.span class="seg-ind" aria-hidden="true" :animate="{ x: viewMode === 'list' ? '0%' : '100%' }" :transition="spring.bouncy" />
-          <button class="seg-btn" :class="{ on: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" title="列表视图" aria-label="列表视图" @click="setViewMode('list')">
-            <Icon name="list" :size="16" />
+      <!-- 来源切换 + 面包屑（我的文件 = 本机资料库；此电脑 = 磁盘 / U 盘只读浏览） -->
+      <motion.nav class="pathbar" aria-label="当前位置" v-bind="rise(0)">
+        <div class="src-seg" role="group" aria-label="文件来源">
+          <span class="src-ind" :class="{ right: source === 'pc' }" aria-hidden="true"></span>
+          <button class="src-btn" :class="{ on: source === 'lib' }" :aria-pressed="source === 'lib'" @click="setSource('lib')">
+            <Icon name="folder" :size="13" />
+            我的文件
           </button>
-          <button class="seg-btn" :class="{ on: viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" title="网格视图" aria-label="网格视图" @click="setViewMode('grid')">
-            <Icon name="grid" :size="16" />
+          <button class="src-btn" :class="{ on: source === 'pc' }" :aria-pressed="source === 'pc'" @click="setSource('pc')">
+            <Icon name="pc" :size="13" />
+            此电脑
           </button>
         </div>
-      </motion.div>
-
-      <!-- 面包屑 -->
-      <motion.nav class="breadcrumb" aria-label="当前位置" v-bind="rise(1)">
-        <template v-for="(crumb, i) in crumbs" :key="crumb.id">
-          <button class="crumb" :class="{ current: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined" @click="jumpTo(crumb)">
-            {{ crumb.name }}
-          </button>
-          <Icon v-if="i < crumbs.length - 1" class="crumb-sep" name="chevron-right" :size="12" color="var(--text-3)" />
+        <template v-if="source === 'pc'">
+          <template v-for="(crumb, i) in pcCrumbs" :key="crumb.path || 'pc-root'">
+            <Icon v-if="i > 0" class="crumb-sep" name="chevron-right" :size="12" color="var(--text-3)" />
+            <button class="crumb" :class="{ current: i === pcCrumbs.length - 1 }" :aria-current="i === pcCrumbs.length - 1 ? 'page' : undefined" @click="goDisk(crumb.path)">
+              <Icon v-if="i === 0" name="pc" :size="13" />
+              {{ crumb.name }}
+            </button>
+          </template>
+          <UiIconButton class="path-refresh" size="sm" label="刷新" @click="reloadDisk">
+            <Icon name="refresh" :size="14" />
+          </UiIconButton>
+        </template>
+        <template v-else>
+          <template v-for="(crumb, i) in crumbs" :key="crumb.id">
+            <Icon v-if="i > 0" class="crumb-sep" name="chevron-right" :size="12" color="var(--text-3)" />
+            <button class="crumb" :class="{ current: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined" @click="jumpTo(crumb)">
+              {{ crumb.name }}
+            </button>
+          </template>
         </template>
       </motion.nav>
+
+      <!-- 此电脑浏览（磁盘 / U 盘，只读） -->
+      <template v-if="source === 'pc'">
+        <div v-if="diskLoading" class="empty files-loading">
+          <MotionComp comp="skeleton-shine" :scale="1.1" />
+          <p>正在读取…</p>
+          <span>{{ diskPath || '正在枚举磁盘与 U 盘' }}</span>
+        </div>
+        <motion.div v-else-if="diskError" class="empty" v-bind="rise(1)">
+          <Icon name="error" :size="40" color="var(--text-3)" />
+          <p>无法读取该位置</p>
+          <span>{{ diskError }}</span>
+          <UiButton variant="plain" size="sm" @click="reloadDisk">重试</UiButton>
+        </motion.div>
+        <motion.div v-else-if="!diskFiltered.length" class="empty" v-bind="rise(1)">
+          <Icon :name="keyword.trim() ? 'search' : 'folder'" :size="40" color="var(--text-3)" />
+          <p>{{ keyword.trim() ? '没有匹配的项目' : '这个文件夹是空的' }}</p>
+          <span v-if="keyword.trim()">换个关键词试试吧</span>
+        </motion.div>
+        <div v-else class="ui-list">
+          <motion.div v-for="(ent, i) in diskFiltered" :key="ent.path" v-bind="rise(Math.min(i + 1, 8))">
+            <button class="disk-row card" @click="onDiskOpen(ent)">
+              <div class="row-tile" :style="{ background: diskMeta(ent).color }">
+                <Icon :name="diskMeta(ent).icon" :size="20" color="var(--paper)" />
+              </div>
+              <span class="row-main">
+                <span class="row-name t-body">{{ ent.name }}</span>
+                <span class="row-meta t-footnote num">{{ diskMetaText(ent) }}</span>
+              </span>
+              <UiIconButton v-if="!ent.isDir" size="sm" label="下载" @click.stop="diskDownload(ent)">
+                <Icon name="download" :size="16" />
+              </UiIconButton>
+              <Icon v-else name="chevron-right" :size="15" color="var(--text-3)" />
+            </button>
+          </motion.div>
+        </div>
+      </template>
+
+      <template v-else>
+        <!-- 分类页签（弹簧指示条）+ 视图切换 -->
+        <motion.div class="toolbar" v-bind="rise(0)">
+          <UiTabs
+            class="cat-tabs"
+            :tabs="categories"
+            label="文件分类"
+            :model-value="category"
+            @update:model-value="category = $event"
+          />
+          <div class="seg" role="group" aria-label="视图切换">
+            <motion.span class="seg-ind" aria-hidden="true" :animate="{ x: viewMode === 'list' ? '0%' : '100%' }" :transition="spring.bouncy" />
+            <button class="seg-btn" :class="{ on: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" title="列表视图" aria-label="列表视图" @click="setViewMode('list')">
+              <Icon name="list" :size="16" />
+            </button>
+            <button class="seg-btn" :class="{ on: viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" title="网格视图" aria-label="网格视图" @click="setViewMode('grid')">
+              <Icon name="grid" :size="16" />
+            </button>
+          </div>
+        </motion.div>
 
       <!-- 文件夹卡片 -->
       <div v-if="visibleFolders.length" class="folder-grid">
@@ -202,6 +265,7 @@
         <span>可点击「新建文件夹」，或直接拖拽文件到本页上传</span>
         <UiButton v-if="category !== 'all'" variant="plain" size="sm" @click="category = 'all'">查看全部</UiButton>
       </motion.div>
+      </template>
     </template>
 
     <!-- 组件库 #15 悬浮按钮：右下角快捷新建 / 上传 -->
@@ -229,6 +293,9 @@
       @move="openMove"
       @delete="openDelete"
     />
+
+    <!-- 磁盘文件预览抽屉（此电脑模式，只读） -->
+    <DiskPreview v-if="diskPreview" :file="diskPreview" @close="diskPreview = null" />
 
     <!-- 新建文件夹 -->
     <UiDialog :open="activeModal === 'create'" title="新建文件夹" :description="'位置：' + currentPathText" @update:open="onDialogOpen">
@@ -320,6 +387,7 @@ import Icon from '../components/Icon.vue'
 import MotionComp from '../motion/MotionComp.vue'
 import FileRow from '../components/files/FileRow.vue'
 import FilePreviewDrawer from '../components/files/FilePreviewDrawer.vue'
+import DiskPreview from '../components/files/DiskPreview.vue'
 import { motion, AnimatePresence } from 'motion-v'
 import { DropdownMenuItem, DropdownMenuSeparator } from 'reka-ui'
 import { spring, variants } from '../animation/presets.js'
@@ -334,6 +402,7 @@ import {
   getTypeMeta,
   formatBytes,
 } from '../services/fileStore.js'
+import { listDrives, listDir, rawUrl, extTypeOf, driveTypeLabel, dateText } from '../services/diskFs.js'
 import { useToast } from '../composables/useToast.js'
 
 const {
@@ -393,6 +462,136 @@ const viewEl = ref(null)
 const fileInput = ref(null)
 const modalInput = ref(null)
 
+/* ---------------- 此电脑（磁盘浏览） ---------------- */
+const SRC_KEY = 'aitab-files-source'
+
+function readSource() {
+  try {
+    const v = localStorage.getItem(SRC_KEY)
+    return v === 'pc' ? 'pc' : 'lib'
+  } catch {
+    return 'lib'
+  }
+}
+
+const source = ref(readSource())
+const diskPath = ref('') // '' = 此电脑根（磁盘列表）
+const diskLoading = ref(false)
+const diskError = ref('')
+const diskRaw = ref([]) // 磁盘列表（根）或当前目录条目
+const diskPreview = ref(null)
+let diskSeq = 0
+
+const pcCrumbs = computed(() => {
+  const list = [{ name: '此电脑', path: '' }]
+  const p = diskPath.value
+  if (!p) return list
+  const m = /^([A-Za-z]:\\?)(.*)$/.exec(p)
+  if (!m) return list
+  let acc = m[1].endsWith('\\') ? m[1] : m[1] + '\\'
+  list.push({ name: acc.replace(/\\$/, ''), path: acc })
+  for (const seg of m[2].split('\\').filter(Boolean)) {
+    acc = acc.endsWith('\\') ? acc + seg : acc + '\\' + seg
+    list.push({ name: seg, path: acc })
+  }
+  return list
+})
+
+const diskFiltered = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return diskRaw.value
+  return diskRaw.value.filter((e) => e.name.toLowerCase().includes(kw))
+})
+
+function setSource(s) {
+  if (source.value === s) return
+  source.value = s
+  keyword.value = ''
+  if (s === 'pc') reloadDisk()
+  if (viewEl.value) viewEl.value.scrollTop = 0
+}
+
+async function reloadDisk() {
+  const seq = ++diskSeq
+  diskLoading.value = true
+  diskError.value = ''
+  try {
+    if (!diskPath.value) {
+      const r = await listDrives()
+      if (seq !== diskSeq) return
+      if (!r.ok) throw new Error(r.error || '无法枚举磁盘')
+      diskRaw.value = r.drives.map((d) => ({
+        name: (d.volume || driveTypeLabel(d.type)) + ' (' + d.letter + ')',
+        path: d.letter.endsWith('\\') ? d.letter : d.letter + '\\',
+        isDir: true,
+        drive: true,
+        driveType: d.type,
+        size: d.size,
+        free: d.free,
+      }))
+    } else {
+      const r = await listDir(diskPath.value)
+      if (seq !== diskSeq) return
+      if (!r.ok) throw new Error(r.error || '读取失败')
+      diskRaw.value = r.entries
+    }
+  } catch (e) {
+    if (seq !== diskSeq) return
+    diskRaw.value = []
+    diskError.value = (e && e.message) || '读取失败'
+  } finally {
+    if (seq === diskSeq) diskLoading.value = false
+  }
+}
+
+function goDisk(p) {
+  if (p === diskPath.value) return
+  diskPath.value = p
+  if (viewEl.value) viewEl.value.scrollTop = 0
+  reloadDisk()
+}
+
+function onDiskOpen(ent) {
+  if (ent.isDir) return goDisk(ent.path)
+  diskPreview.value = ent
+}
+
+function diskDownload(ent) {
+  if (!ent || ent.isDir) return
+  const a = document.createElement('a')
+  a.href = rawUrl(ent.path) + '&dl=1'
+  a.download = ent.name
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  toast('已开始下载', 'success')
+}
+
+function diskMeta(ent) {
+  if (ent.drive) {
+    if (ent.driveType === 2) return { icon: 'usb', color: 'var(--ink)' }
+    if (ent.driveType === 4) return { icon: 'hdd-network', color: 'var(--ink)' }
+    if (ent.driveType === 5) return { icon: 'disc', color: 'var(--ink)' }
+    return { icon: 'hdd', color: 'var(--ink)' }
+  }
+  return getTypeMeta(extTypeOf(ent.name))
+}
+
+function diskMetaText(ent) {
+  if (ent.drive) {
+    const lbl = driveTypeLabel(ent.driveType)
+    if (ent.size > 0) return lbl + ' · 可用 ' + formatBytes(ent.free) + ' / 共 ' + formatBytes(ent.size)
+    return lbl
+  }
+  if (ent.isDir) return '文件夹'
+  return formatBytes(ent.size) + ' · ' + dateText(ent.mtimeMs)
+}
+
+watch(source, (s) => {
+  try { localStorage.setItem(SRC_KEY, s === 'pc' ? 'pc' : 'lib') } catch {}
+})
+
 const previewId = ref(null)
 const folderMenuId = ref('')
 const activeModal = ref('')
@@ -410,7 +609,8 @@ let dragDepth = 0
 const previewFile = computed(() =>
   items.value.find((it) => it.id === previewId.value && !it.isFolder) || null
 )
-const isSearching = computed(() => keyword.value.trim().length > 0)
+// 搜索结果屏只属于「我的文件」；此电脑模式关键字就地过滤目录列表
+const isSearching = computed(() => source.value === 'lib' && keyword.value.trim().length > 0)
 
 const crumbs = computed(() => {
   const chain = [{ id: 'root', name: '我的文件' }]
@@ -834,7 +1034,9 @@ function onToolbarReady(root) {
     if (!st) return
     const v = input.value.trim()
     st.textContent = v
-      ? `找到 ${searchResults.value.length} 个与「${v}」相关的项目`
+      ? source.value === 'pc'
+        ? `当前磁盘位置匹配 ${diskFiltered.value.length} 个项目`
+        : `找到 ${searchResults.value.length} 个与「${v}」相关的项目`
       : '点放大镜，原地展开搜索'
   }
   input.value = keyword.value
@@ -890,6 +1092,8 @@ function onFabReady(root) {
 
 onMounted(async () => {
   await init()
+  // 上次停留在「此电脑」模式：挂载即加载磁盘列表（watch 不捕捉初始值）
+  if (source.value === 'pc') reloadDisk()
 })
 
 onUnmounted(() => {
@@ -1014,15 +1218,62 @@ onUnmounted(() => {
   color: var(--text-1);
 }
 
-/* ---------- 面包屑 ---------- */
-.breadcrumb {
+/* ---------- 来源切换 + 面包屑 ---------- */
+.pathbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--g1);
-  margin: var(--g3) 0 var(--g2);
+  margin: 0 0 var(--g3);
   font-size: var(--t-callout);
   line-height: var(--lh-callout);
+}
+.src-seg {
+  position: relative;
+  flex: none;
+  display: flex;
+  height: 30px;
+  padding: 2px;
+  border-radius: var(--r-xl);
+  background: var(--surface-inset);
+  margin-right: var(--g2);
+}
+.src-ind {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  height: calc(100% - 4px);
+  border-radius: calc(var(--r-xl) - 2px);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.src-ind.right {
+  transform: translateX(100%);
+}
+.src-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 86px;
+  font-size: var(--t-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+  border-radius: calc(var(--r-xl) - 2px);
+  outline: none;
+  transition: color var(--dur-2) ease;
+}
+.src-btn.on {
+  color: var(--text-1);
+}
+.src-btn:active {
+  transform: scale(var(--press-scale));
+}
+.path-refresh {
+  margin-left: auto;
 }
 .crumb {
   color: var(--text-2);
@@ -1045,6 +1296,54 @@ onUnmounted(() => {
 }
 .crumb-sep {
   flex: none;
+}
+
+/* ---------- 此电脑磁盘行：与资料库行同一几何（40 图标 + 64 高） ---------- */
+.disk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--g3);
+  width: 100%;
+  padding: var(--g3);
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  outline: none;
+  transition: background var(--dur-1) var(--ease-out-quart);
+}
+@media (hover: hover) {
+  .disk-row:hover {
+    background: var(--paper-3);
+  }
+}
+.disk-row:active {
+  transform: scale(var(--press-scale));
+}
+.disk-row .row-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-xl);
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.disk-row .row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gh);
+}
+.disk-row .row-name {
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.disk-row .row-meta {
+  color: var(--text-3);
 }
 
 /* ---------- 文件夹卡片：40 图标 + 上下 12 = 64 高 ---------- */

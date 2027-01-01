@@ -27,3 +27,4 @@ dist-ssr
 .edge-test-profile/
 .screenshots/
 .trae-html-share-packages/
+.testdisk/

@@ -108,6 +108,11 @@ const BI_MAP = {
   shrink: 'fullscreen-exit',
   error: 'exclamation-circle-fill',
   success: 'check-circle-fill',
+  pc: 'pc-display',
+  hdd: 'hdd-fill',
+  usb: 'usb-drive',
+  'hdd-network': 'hdd-network-fill',
+  disc: 'disc-fill',
 }
 
 const iconName = computed(() => BI_MAP[props.name] || props.name)

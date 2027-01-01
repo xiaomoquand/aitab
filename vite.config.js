@@ -2,6 +2,9 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 import crypto from 'node:crypto'
 import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import fsp from 'node:fs/promises'
+import nodePath from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
@@ -446,8 +449,182 @@ function petWakePlugin() {
   }
 }
 
+/**
+ * 本地磁盘只读桥：文件管理页「此电脑」模式的文件系统后端。
+ * 浏览器无法直接枚举磁盘，这里经本地 vite 服务器用 Node fs 只读访问：
+ * - GET /__fsbridge/drives   枚举本地磁盘 / U 盘 / 网络磁盘（PowerShell CIM，15s 缓存；失败时退回逐盘符探测）
+ * - GET /__fsbridge/ls?path= 列目录（含大小 / 修改时间，目录在前、按中文名排序）
+ * - GET /__fsbridge/raw?path= 流式返回文件内容（支持 HTTP Range，供视频拖动 / 下载 / 新窗口打开）
+ * 全部只读，不提供任何写入 / 删除端点。
+ */
+function fsBridgePlugin() {
+  const MIME = {
+    '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8',
+    '.json': 'application/json; charset=utf-8', '.log': 'text/plain; charset=utf-8', '.srt': 'text/plain; charset=utf-8',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
+    '.svg': 'image/svg+xml', '.bmp': 'image/bmp', '.ico': 'image/x-icon',
+    '.pdf': 'application/pdf',
+    '.mp4': 'video/mp4', '.webm': 'video/webm', '.m4v': 'video/mp4', '.mov': 'video/quicktime',
+    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac',
+  }
+  let driveCache = { ts: 0, drives: null }
+  let psQuery = null
+
+  function sendJson(res, status, payload) {
+    res.statusCode = status
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    res.end(JSON.stringify(payload))
+  }
+
+  function mimeOf(p) {
+    return MIME[nodePath.extname(p).toLowerCase()] || 'application/octet-stream'
+  }
+
+  async function readDrives() {
+    if (driveCache.drives && Date.now() - driveCache.ts < 15000) return driveCache.drives
+    // Win32_LogicalDisk DriveType：2 可移动（U 盘）3 本地磁盘 4 网络 5 光驱 6 RAM 盘
+    if (!psQuery) {
+      psQuery = new Promise((resolve) => {
+        const c = spawn(
+          'powershell.exe',
+          ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command',
+            '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-CimInstance -ClassName Win32_LogicalDisk | Select-Object DeviceID,DriveType,VolumeName,Size,FreeSpace | ConvertTo-Json -Compress'],
+          { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+        )
+        let out = ''
+        c.stdout.on('data', (d) => (out += d.toString('utf8')))
+        c.on('error', () => resolve(null))
+        c.on('close', () => {
+          try {
+            const parsed = JSON.parse(out)
+            const arr = Array.isArray(parsed) ? parsed : parsed ? [parsed] : []
+            resolve(arr.filter((d) => d && d.DeviceID).map((d) => ({
+              letter: d.DeviceID.replace(/\\+$/, ''),
+              type: Number(d.DriveType) || 0,
+              volume: String(d.VolumeName || ''),
+              size: Number(d.Size) || 0,
+              free: Number(d.FreeSpace) || 0,
+            })))
+          } catch {
+            resolve(null)
+          }
+        })
+      }).finally(() => {})
+      psQuery.catch(() => null)
+    }
+    let drives = await psQuery
+    if (!drives || !drives.length) {
+      // 兜底：逐盘符探测（拿不到类型信息，统一按本地磁盘展示）
+      drives = []
+      for (const ch of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+        try {
+          const st = await fsp.stat(ch + ':\\')
+          if (st.isDirectory()) drives.push({ letter: ch + ':', type: 3, volume: '', size: 0, free: 0 })
+        } catch {}
+      }
+    }
+    driveCache = { ts: Date.now(), drives }
+    return drives
+  }
+
+  async function handler(req, res, next) {
+    if (!req.url || !req.url.startsWith('/__fsbridge/')) return next()
+    const u = new URL(req.url, 'http://localhost')
+    const pathname = u.pathname
+    try {
+      if (pathname === '/__fsbridge/drives' && req.method === 'GET') {
+        const drives = await readDrives()
+        sendJson(res, 200, { ok: true, drives })
+        return
+      }
+      if (pathname === '/__fsbridge/ls' && req.method === 'GET') {
+        const p = u.searchParams.get('path') || ''
+        if (!p) return sendJson(res, 400, { ok: false, error: '缺少 path 参数' })
+        const st = await fsp.stat(p)
+        if (!st.isDirectory()) return sendJson(res, 400, { ok: false, error: '不是文件夹' })
+        const dirents = await fsp.readdir(p, { withFileTypes: true })
+        const entries = []
+        for (const d of dirents) {
+          const full = nodePath.join(p, d.name)
+          let size = 0
+          let mtimeMs = 0
+          try {
+            const s = await fsp.stat(full)
+            size = s.size
+            mtimeMs = s.mtimeMs
+          } catch {}
+          entries.push({ name: d.name, path: full, isDir: d.isDirectory(), size, mtimeMs })
+        }
+        entries.sort((a, b) => (a.isDir !== b.isDir ? (a.isDir ? -1 : 1) : a.name.localeCompare(b.name, 'zh-CN')))
+        sendJson(res, 200, { ok: true, path: p, entries })
+        return
+      }
+      if (pathname === '/__fsbridge/raw' && req.method === 'GET') {
+        const p = u.searchParams.get('path') || ''
+        const st = fs.statSync(p)
+        if (!st.isFile()) return sendJson(res, 400, { ok: false, error: '不是文件' })
+        const mime = mimeOf(p)
+        const dl = u.searchParams.get('dl') === '1'
+        if (dl) {
+          res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(nodePath.basename(p)))
+        }
+        res.setHeader('Content-Type', mime)
+        res.setHeader('Accept-Ranges', 'bytes')
+        res.setHeader('Cache-Control', 'no-store')
+        const range = req.headers.range
+        if (range) {
+          const m = /^bytes=(\d*)-(\d*)$/.exec(String(range))
+          if (m) {
+            let start = m[1] === '' ? 0 : parseInt(m[1], 10)
+            let end = m[2] === '' ? st.size - 1 : Math.min(parseInt(m[2], 10), st.size - 1)
+            if (isNaN(start) || start > end || start >= st.size) {
+              res.statusCode = 416
+              res.setHeader('Content-Range', 'bytes */' + st.size)
+              res.end()
+              return
+            }
+            res.statusCode = 206
+            res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + st.size)
+            res.setHeader('Content-Length', end - start + 1)
+            fs.createReadStream(p, { start, end }).pipe(res)
+            return
+          }
+        }
+        res.statusCode = 200
+        res.setHeader('Content-Length', st.size)
+        const stream = fs.createReadStream(p)
+        stream.on('error', () => res.destroy())
+        stream.pipe(res)
+        return
+      }
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+    } catch (err) {
+      const code = err?.code === 'ENOENT' ? 404 : 400
+      const msg = err?.code === 'ENOENT'
+        ? '路径不存在'
+        : err?.code === 'EACCES' || err?.code === 'EPERM'
+          ? '没有访问权限'
+          : (err?.code === 'EBUSY' || err?.code === 'EDEV')
+            ? '设备未就绪（U 盘可能未挂载）'
+            : (err?.message || '读取失败')
+      sendJson(res, code, { ok: false, error: msg, code: err?.code || '' })
+    }
+  }
+
+  return {
+    name: 'aitab-fs-bridge',
+    configureServer(server) {
+      server.middlewares.use(handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(handler)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), aiRelayPlugin(), devCredentialsPlugin(), autoPagerMacroPlugin(), petWakePlugin()],
+  plugins: [vue(), aiRelayPlugin(), devCredentialsPlugin(), autoPagerMacroPlugin(), petWakePlugin(), fsBridgePlugin()],
   server: {
     host: true,
   },
