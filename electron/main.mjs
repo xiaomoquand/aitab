@@ -320,6 +320,25 @@ ipcMain.handle('aitab-open-external', (_e, url) => {
   return false
 })
 
+/* ---------- 开机自启：Electron 登录项（Windows 写 HKCU Run 注册表键，无计划任务、无黑窗） ---------- */
+ipcMain.handle('aitab-autostart-get', () => {
+  try {
+    return { ok: true, enabled: Boolean(app.getLoginItemSettings().openAtLogin) }
+  } catch (err) {
+    return { ok: false, enabled: false, message: String(err?.message || err) }
+  }
+})
+
+ipcMain.handle('aitab-autostart-set', (_e, enabled) => {
+  try {
+    // path 不传即当前 exe（安装版 / 便携版各自注册自身路径）
+    app.setLoginItemSettings({ openAtLogin: Boolean(enabled), args: [] })
+    return { ok: true, enabled: Boolean(app.getLoginItemSettings().openAtLogin) }
+  } catch (err) {
+    return { ok: false, message: String(err?.message || err) }
+  }
+})
+
 app.on('second-instance', () => {
   if (mainWin) {
     if (mainWin.isMinimized()) mainWin.restore()

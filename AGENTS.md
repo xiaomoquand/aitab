@@ -62,6 +62,7 @@
   - **「我的文件」不放任何演示/种子数据**（2027-01-01 用户要求）：`fileStore.js` 已删除全部种子注入（`buildSeedRecords` / `makePosterSvg` / `SEED_KEY`），初始化时会自动清除旧库里 `isSeed: true` 的演示记录；列表只显示用户真实上传的文件，首次为空显示空状态。`src/data/mock.js` 已删除。「上传文件」按钮走根节点隐藏 `<input ref="fileInput" type="file" multiple>`（此前 ref 缺失导致按钮无效，勿再删掉这个 input）。
 - **设置页**：AI 模型配置、AI 自定义头像、天气接口、主题、缩放、音效、通知、备份等。
   - 自定义头像：`AiAvatar.vue` 读取 `settings.ai.avatar`（空值显示渐变机器人图标）；设置页上传图片居中裁切 192×192、canvas 转 `image/webp` 0.88、限制 8MB，存 localStorage；聊天消息与设置预览共用；支持恢复默认。
+  - 开机自启（2027-01-01 新增）：「关于」卡片内「开机自动启动」开关，走 Electron 登录项 `app.setLoginItemSettings`（Windows 写 HKCU Run 注册表键）。**严禁用计划任务实现**（之前计划任务弹黑窗的坑）。IPC：`aitab-autostart-get / aitab-autostart-set`；preload `getAutoStart / setAutoStart`；渲染端封装在 `services/updater.js`。浏览器 / vite dev 下 `getAutoStart` 返回 `{ok:false, reason:'web'}`，开关显示「需桌面版支持」提示并禁止切换。安装版与便携版各自注册自身 exe 路径。
 
 ---
 

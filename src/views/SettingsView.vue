@@ -316,6 +316,15 @@
           <Icon name="logo" :size="44" />
           <h3>班级 AI 工具箱</h3>
           <span class="ui-hint">Version {{ appVersion }} · AI 与本地能力已接入</span>
+          <div class="ui-row autostart-row">
+            <span class="ui-row-icon"><Icon name="power" :size="16" /></span>
+            <div class="ui-row-text">
+              <b>开机自动启动</b>
+              <span>登录 Windows 后自动打开工具箱悬浮窗</span>
+            </div>
+            <UiSwitch :model-value="autoStart" label="开机自动启动" @update:model-value="toggleAutoStart" />
+          </div>
+          <p class="ui-hint autostart-hint" v-if="!autoStartSupported">开机自启需桌面版支持，浏览器预览不可用</p>
           <div class="grid two btn-row about-btns">
             <UiButton variant="primary" @click="helpOpen = true"><template #icon><Icon name="message" :size="15" /></template>使用帮助</UiButton>
             <UiButton @click="goAiSettings"><template #icon><Icon name="key" :size="15" /></template>配置 AI 接口</UiButton>
@@ -380,7 +389,7 @@ import { onOpenSettingsSection, consumeSettingsSection } from '../services/toolB
 import { speak } from '../services/sound.js'
 import { enterPetSleep as enterPetSleepMode } from '../services/petSleep.js'
 import { isQWeatherConfigured, testQWeatherConnection, generateEd25519KeyPair, clearWeatherCache } from '../services/weather.js'
-import { checkForUpdate, getAppVersion, openReleasePage } from '../services/updater.js'
+import { checkForUpdate, getAppVersion, openReleasePage, getAutoStart, setAutoStart } from '../services/updater.js'
 
 const props = defineProps({
   theme: String,
@@ -530,9 +539,33 @@ const appVersion = ref('1.0.0')
 const updateChecking = ref(false)
 const updateOpen = ref(false)
 const updateInfo = ref(null)
+
+/* ---------- 开机自启（Electron 登录项） ---------- */
+const autoStart = ref(false)
+const autoStartSupported = ref(true)
 onMounted(async () => {
   appVersion.value = await getAppVersion(appVersion.value)
+  const st = await getAutoStart()
+  if (st.ok) {
+    autoStart.value = st.enabled
+  } else {
+    autoStartSupported.value = false
+    autoStart.value = false
+  }
 })
+async function toggleAutoStart() {
+  const next = !autoStart.value
+  const res = await setAutoStart(next)
+  if (res.ok) {
+    autoStart.value = res.enabled
+    toast(res.enabled ? '已开启开机自启（登录后自动打开）' : '已关闭开机自启', 'success')
+  } else if (res.reason === 'web') {
+    toast('开机自启需使用桌面版（Electron）', 'error')
+  } else {
+    toast('设置失败：' + (res.message || '未知错误'), 'error')
+  }
+}
+
 async function checkUpdateNow() {
   if (updateChecking.value) return
   updateChecking.value = true
@@ -1302,6 +1335,22 @@ onBeforeUnmount(() => {
   font-size: var(--t-title3);
   line-height: var(--lh-title3);
   font-weight: var(--fw-bold);
+}
+/* 开机自启行：在居中卡片内拉满整行、左对齐，与其它设置行同几何 */
+.autostart-row {
+  width: 100%;
+  text-align: left;
+  margin-top: var(--g2);
+  padding-top: var(--g3);
+  padding-bottom: var(--g3);
+  box-shadow: 0 -1px 0 var(--rule);
+}
+.autostart-row .ui-row-icon {
+  color: var(--accent);
+}
+.autostart-hint {
+  width: 100%;
+  text-align: left;
 }
 .about-btns {
   width: 100%;

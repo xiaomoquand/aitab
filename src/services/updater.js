@@ -35,3 +35,27 @@ export function openReleasePage(url) {
   }
   try { window.open(url, '_blank') } catch {}
 }
+
+/* 开机自启（Electron 登录项）：浏览器 / vite dev 环境返回 { ok:false, reason:'web' } */
+
+export async function getAutoStart() {
+  if (typeof window !== 'undefined' && window.aitab?.getAutoStart) {
+    try {
+      return await window.aitab.getAutoStart()
+    } catch (err) {
+      return { ok: false, enabled: false, message: String(err?.message || err) }
+    }
+  }
+  return { ok: false, reason: 'web', enabled: false }
+}
+
+export async function setAutoStart(enabled) {
+  if (typeof window !== 'undefined' && window.aitab?.setAutoStart) {
+    try {
+      return await window.aitab.setAutoStart(enabled)
+    } catch (err) {
+      return { ok: false, message: String(err?.message || err) }
+    }
+  }
+  return { ok: false, reason: 'web' }
+}

@@ -17,4 +17,8 @@ contextBridge.exposeInMainWorld('aitab', {
   checkUpdate: () => ipcRenderer.invoke('aitab-check-update'),
   /** 打开下载页（仅放行 GitHub 域名） */
   openExternal: (url) => ipcRenderer.invoke('aitab-open-external', url),
+  /** 开机自启状态查询（登录项） */
+  getAutoStart: () => ipcRenderer.invoke('aitab-autostart-get'),
+  /** 开机自启开关（登录项，Windows 写注册表 Run 键） */
+  setAutoStart: (enabled) => ipcRenderer.invoke('aitab-autostart-set', enabled),
 })
