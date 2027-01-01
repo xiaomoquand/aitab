@@ -129,7 +129,7 @@
 
     <!-- 点完全部提示 -->
     <div v-if="allPicked && noRepeat" class="all-done-bar">
-      <span>本轮 {{ candidateCount }} {{ numberOnly ? '个学号' : '位同学' }}已全部点完</span>
+      <span>本轮 {{ candidateCount }} {{ numberOnly ? '个学号' : '位' }}已全部点完</span>
       <button class="btn btn-primary mini-btn" @click="startNewRound">开启新一轮</button>
     </div>
 
@@ -164,7 +164,7 @@
     <UiDialog :open="showManage" title="名单管理" :description="`当前 ${roster.length} 人`" @update:open="showManage = $event">
       <div class="mm-body">
         <label class="mm-label">批量编辑名单（支持换行、逗号、顿号分隔，可带学号序号）</label>
-        <textarea v-model="rosterDraft" class="form-input roster-area" rows="7" placeholder="每行输入一位学生姓名"></textarea>
+        <textarea v-model="rosterDraft" class="form-input roster-area" rows="7" placeholder="每行输入一个姓名"></textarea>
         <div class="mm-row">
           <UiButton variant="primary" @click="saveBatchRoster">保存名单</UiButton>
           <UiButton :class="{ 'confirm-danger': confirmDefault }" @click="onRestoreDefault">
@@ -173,16 +173,16 @@
         </div>
 
         <div class="mm-divider"></div>
-        <label class="mm-label">单独添加学生</label>
+        <label class="mm-label">单独添加</label>
         <div class="add-row">
-          <input v-model="newName" class="form-input" placeholder="输入学生姓名后回车添加" maxlength="20" @keyup.enter="onAddStudent" />
+          <input v-model="newName" class="form-input" placeholder="输入姓名后回车添加" maxlength="20" @keyup.enter="onAddStudent" />
           <UiButton variant="primary" :disabled="!newName.trim()" @click="onAddStudent">
             <template #icon><Icon name="plus" :size="15" /></template>
             添加
           </UiButton>
         </div>
 
-        <label class="mm-label mm-label-gap">当前学生列表（点 × 删除，学号自动重排）</label>
+        <label class="mm-label mm-label-gap">当前名单（点 × 删除，学号自动重排）</label>
         <div class="stu-tags">
           <span v-for="s in roster" :key="s.num" class="stu-tag">
             <i>{{ s.num }}</i>{{ s.name }}
@@ -357,7 +357,7 @@ function clearRollTimers() {
 function startRoll() {
   if (rolling.value) return finishRoll()
   if (!candidateCount.value) {
-    toast(numberOnly.value ? '学号范围无效，请重新设置' : '当前学号范围内没有学生，请调整范围或名单', 'error')
+    toast(numberOnly.value ? '学号范围无效，请重新设置' : '当前学号范围内没有可抽取对象，请调整范围或名单', 'error')
     return
   }
   clearRollTimers()
@@ -396,7 +396,7 @@ function startNewRound() {
   resetHistory()
   picked.value = []
   playClick()
-  toast('已开启新一轮点名，全班同学重新进入候选池', 'success')
+  toast('已开启新一轮点名，全部重新进入候选池', 'success')
 }
 
 /* 班级名编辑 */
@@ -432,7 +432,7 @@ function saveBatchRoster() {
     return
   }
   picked.value = []
-  toast(`名单已保存，共 ${n} 位学生`, 'success')
+  toast(`名单已保存，共 ${n} 位`, 'success')
 }
 function onRestoreDefault() {
   if (!confirmDefault.value) {
@@ -454,7 +454,7 @@ function onAddStudent() {
     playClick()
     newName.value = ''
   } else {
-    toast('请输入有效的学生姓名', 'info')
+    toast('请输入有效的姓名', 'info')
   }
 }
 

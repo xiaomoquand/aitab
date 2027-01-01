@@ -319,7 +319,7 @@ const fileInput = ref(null)
 const suggestions = [
   { text: '出 5 道分数加减法练习题', icon: 'calculator' },
   { text: '帮我倒计时 5 分钟，准备听写', icon: 'timer' },
-  { text: '随机抽 2 位同学回答问题', icon: 'dice' },
+  { text: '随机抽 2 人回答问题', icon: 'dice' },
   { text: '用通俗的话解释光合作用', icon: 'sun' },
 ]
 

@@ -4,7 +4,7 @@ export const tools = [
   {
     id: 'roll-call', name: '随机点名', icon: 'dice', category: '班级管理', tag: '常用',
     gradient: ['#0a84ff', '#64d2ff'],
-    desc: '不重复抽取学生，支持名单管理与全屏展示',
+    desc: '不重复随机抽取，支持名单管理与全屏展示',
   },
   {
     id: 'timer', name: '课堂计时器', icon: 'timer', category: '班级管理', tag: '常用',

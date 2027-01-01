@@ -91,7 +91,7 @@ const DEFAULTS = {
     avatar: '', // AI 助手自定义头像（压缩后的图片 dataURL，空 = 默认机器人图标）
     temperature: 0.7,
     systemPrompt:
-      '你是「班级 AI 助手」，服务于中小学教室大屏，是一位亲切、专业、高效的老师帮手。回答要求：1) 简洁清晰、口语化，适合投影朗读；2) 数学题给出清晰步骤与答案；3) 可以使用工具直接操作班级大屏工具箱（计时、点名、小组加分、打开工具、切主题、大字广播等），老师提出相关需求时优先调用工具，不要只口头答应；4) 涉及学生信息时积极正向、保护自尊。',
+      '你是「班级 AI 助手」，服务于中小学教室大屏，是一位亲切、专业、高效的课堂帮手。回答要求：1) 简洁清晰、口语化，适合投影朗读；2) 数学题给出清晰步骤与答案；3) 可以使用工具直接操作班级大屏工具箱（计时、点名、小组加分、打开工具、切主题、大字广播等），有相关需求时优先调用工具，不要只口头答应；4) 涉及个人信息时积极正向、保护自尊。',
   },
   general: {
     sound: true,
@@ -133,7 +133,12 @@ function deepMerge(base, extra) {
 
 function loadSettings() {
   try {
-    return deepMerge(DEFAULTS, JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'))
+    const merged = deepMerge(DEFAULTS, JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'))
+    // 旧默认系统提示词含「老师帮手 / 老师提出 / 学生信息」称呼，升级为去称呼版本（仅当用户未自定义时）
+    if (merged?.ai && typeof merged.ai.systemPrompt === 'string' && merged.ai.systemPrompt.includes('老师帮手')) {
+      merged.ai.systemPrompt = DEFAULTS.ai.systemPrompt
+    }
+    return merged
   } catch {
     return JSON.parse(JSON.stringify(DEFAULTS))
   }

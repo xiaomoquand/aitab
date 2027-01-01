@@ -49,7 +49,7 @@ export const TOOL_DEFINITIONS = [
     type: 'function',
     function: {
       name: 'start_timer',
-      description: '启动课堂计时器（正计时或倒计时）。当老师要求计时、倒计时几分钟、限时考试时调用。',
+      description: '启动课堂计时器（正计时或倒计时）。当需要计时、倒计时几分钟、限时考试时调用。',
       parameters: {
         type: 'object',
         properties: {
@@ -80,7 +80,7 @@ export const TOOL_DEFINITIONS = [
     type: 'function',
     function: {
       name: 'roll_call',
-      description: '随机抽取学生回答问题（自动避开本轮已点过的同学）',
+      description: '随机抽取回答问题（自动避开本轮已点过的）',
       parameters: {
         type: 'object',
         properties: { count: { type: 'number', description: '抽取人数，默认 1' } },
@@ -189,12 +189,12 @@ export async function executeToolboxTool(name, rawArgs = {}) {
 
     case 'roll_call': {
       const res = roll.pickRandom(Number(args.count) || 1)
-      if (!res.students.length) return { text: '当前学号范围内没有可抽取的学生，请检查名单或学号范围设置。' }
+      if (!res.students.length) return { text: '当前学号范围内没有可抽取的对象，请检查名单或学号范围设置。' }
       playWin()
       const list = res.students.map((s) => (s.name ? `${s.num} 号 ${s.name}` : `${s.num} 号`)).join('、')
       const note = res.refilled ? '（本轮名单已点完一遍，已自动开启新一轮）' : ''
       return {
-        text: `本次随机点到了：${list}${note}。请同学回答问题！`,
+        text: `本次随机点到了：${list}${note}。请起立回答问题！`,
         card: { type: 'roll-call', students: res.students, refilled: res.refilled },
       }
     }

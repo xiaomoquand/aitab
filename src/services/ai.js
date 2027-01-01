@@ -96,7 +96,7 @@ function buildSystemPrompt() {
   return (
     (settings.ai.systemPrompt || '').trim() +
     `\n\n${effortHint}` +
-    `\n\n【当前课堂环境】班级：${settings.className}（共 ${roll.roster.value.length} 名学生）；当前时间：${dateStr} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}。${courseCtx}\n【工具使用规则】你可以直接调用提供的工具操作教室大屏：计时、随机点名、打开工具、切换主题、查询天气与课程表。工具箱目前只有「随机点名」「课堂计时器」「天气实况」三个工具，不要承诺打开其它工具。需要操作大屏或查询实时数据时务必调用工具，不要假装已经执行。回答控制在 300 字以内，条理清晰，适合投影展示。`
+    `\n\n【当前课堂环境】班级：${settings.className}（共 ${roll.roster.value.length} 人）；当前时间：${dateStr} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}。${courseCtx}\n【工具使用规则】你可以直接调用提供的工具操作教室大屏：计时、随机点名、打开工具、切换主题、查询天气与课程表。工具箱目前只有「随机点名」「课堂计时器」「天气实况」三个工具，不要承诺打开其它工具。需要操作大屏或查询实时数据时务必调用工具，不要假装已经执行。回答控制在 300 字以内，条理清晰，适合投影展示。`
   )
 }
 
@@ -339,7 +339,7 @@ function generateMathPractice(q) {
         answers.push(`${i + 1}. ${box * per + extra} 本（${box}×${per}+${extra}=${box * per + extra}）`)
       } else {
         const total = randInt(6, 12) * 4, group = 4, left = randInt(2, 8)
-        lines.push(`${i + 1}. 同学们排队做操，每行站 ${group} 人，刚好站成 ${total / group} 行。如果调走 ${left} 人，还剩多少人？`)
+        lines.push(`${i + 1}. 做操排队，每行站 ${group} 人，刚好站成 ${total / group} 行。如果调走 ${left} 人，还剩多少人？`)
         answers.push(`${i + 1}. ${total - left} 人（${total / group}×${group}−${left}=${total - left}）`)
       }
     }
@@ -369,12 +369,12 @@ function generateNotice(q) {
   const d = new Date()
   const dateStr = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
   if (q.includes('考试') || q.includes('期末')) {
-    return `【${cls}期末考试温馨提醒】\n\n亲爱的同学们：\n1. 请提前准备好黑色签字笔、铅笔、橡皮和直尺等文具，不带与考试无关的物品。\n2. 严格遵守考试时间，提前 10 分钟进入考场，安静候考。\n3. 答题时认真审题、规范书写，做完后仔细检查。\n4. 沉着冷静，诚信应考，相信自己这学期的努力！\n\n${cls} 班委\n${dateStr}`
+    return `【${cls}期末考试温馨提醒】\n\n1. 请提前准备好黑色签字笔、铅笔、橡皮和直尺等文具，不带与考试无关的物品。\n2. 严格遵守考试时间，提前 10 分钟进入考场，安静候考。\n3. 答题时认真审题、规范书写，做完后仔细检查。\n4. 沉着冷静，诚信应考，相信自己这学期的努力！\n\n${cls} 班委\n${dateStr}`
   }
   if (q.includes('家长')) {
     return `【${cls}家长会邀请函】\n\n尊敬的家长：\n您好！为了让您更全面地了解孩子本学期的学习与成长情况，学校定于本周五下午 16:00 在${cls}教室召开班级家长会。\n请您提前安排好时间准时参加，将手机调至静音。如因特殊情况不能到会，请提前与班主任联系。\n期待您的到来，家校携手，共育成长！\n\n${cls}班主任\n${dateStr}`
   }
-  return `【${cls}班级通知】\n\n各位同学请注意：\n1. 请按时到校，不迟到、不早退，主动问好有礼貌。\n2. 课前准备好学习用品，课堂上专心听讲、积极举手发言。\n3. 课后认真完成作业，保持教室整洁，爱护班级公物。\n\n请大家相互提醒，共同维护良好的班级氛围！\n\n${cls}\n${dateStr}`
+  return `【${cls}班级通知】\n\n1. 请按时到校，不迟到、不早退，主动问好有礼貌。\n2. 课前准备好学习用品，课堂上专心听讲、积极举手发言。\n3. 课后认真完成作业，保持教室整洁，爱护班级公物。\n\n请大家相互提醒，共同维护良好的班级氛围！\n\n${cls}\n${dateStr}`
 }
 
 function summarizeAttachmentText(name, content, question) {
@@ -427,12 +427,12 @@ async function localSmartReply(question, attachments, { signal, onToken, onToolR
       await runTool('start_timer', { mode: 'countup' })
       reply = '已启动**正计时**，开始记录课堂活动用时。结束后点击主页计时胶囊即可暂停。'
     }
-  } else if (/点名|抽(一|1|两|2|\d+)?(个|位|名)?(同学|学生|人)|谁(来)?回答/.test(q) && !/打开.*点名/.test(q)) {
-    const cm = q.match(/(\d+)\s*(个|名|位)?\s*(同学|人)/)
+  } else if (/点名|抽\s*(一|1|两|2|\d+)\s*(个|位|名)?\s*(同学|学生|人)?|抽\s*(个|位|名)?\s*(同学|学生|人)|谁(来)?回答/.test(q) && !/打开.*点名/.test(q)) {
+    const cm = q.match(/(\d+)\s*(个|名|位)?\s*(同学|学生|人)/)
     const count = cm ? Number(cm[1]) : (q.includes('几') ? 3 : (q.includes('两') ? 2 : 1))
     const r = await runTool('roll_call', { count })
     const names = r.card?.students?.map((s) => `**${s.num} 号 ${s.name}**`).join('、') || ''
-    reply = `🎲 命运选中的是：${names}！\n\n请这位同学起立回答，其他同学也可以在心里默答，等一会儿我们一起核对。`
+    reply = `🎲 命运选中的是：${names}！\n\n请起立回答，其他人也可以在心里默答，等一会儿一起核对。`
   } else if (/深色|暗黑|夜间|黑暗/.test(q) && /模式|主题|外观|切换|调成|换成/.test(q)) {
     await runTool('set_theme', { theme: 'dark' })
     reply = '已将界面切换为**深色模式**，更适合暗一点的投影环境。'
@@ -446,12 +446,12 @@ async function localSmartReply(question, attachments, { signal, onToken, onToolR
     const card = r.card
     if (card && card.type === 'weather') {
       const advice = card.temp < 5
-        ? '气温偏低，提醒同学们出门做操和放学时穿好外套，注意保暖！'
+        ? '气温偏低，出门做操和放学时记得穿好外套，注意保暖！'
         : card.code >= 51
-          ? '今天有降水，体育课和户外活动建议改为室内活动，教室地面湿滑也要提醒同学慢走。'
+          ? '今天有降水，体育课和户外活动建议改为室内活动，教室地面湿滑，走路小心。'
           : card.temp >= 15 && card.temp <= 28 && card.code < 3
             ? '温度舒适、天气晴好，非常适合课间户外活动和大课间锻炼！'
-            : '请根据天气情况合理安排课间活动，提醒同学们及时增减衣物。'
+            : '请根据天气情况合理安排课间活动，及时增减衣物。'
       reply = `${r.text}\n\n🌤 **课堂小建议**：${advice}`
     } else {
       reply = r.text
@@ -471,21 +471,21 @@ async function localSmartReply(question, attachments, { signal, onToken, onToolR
   } else if (!/主题/.test(q) && /出|生成|来一|给我|来\s*\d/.test(q) && (/题|练习|口算|算术|加减法|乘除法|计算/.test(q) || /\d+\s*道/.test(q))) {
     reply = generateMathPractice(q)
   } else if (/通知|邀请函/.test(q)) {
-    reply = generateNotice(q) + '\n\n💡 你可以选中文字复制，或直接投屏展示给全班同学。'
+    reply = generateNotice(q) + '\n\n💡 你可以选中文字复制，或直接投屏展示。'
   } else if (/口号/.test(q)) {
     const cls = settings.className
     reply = `为${cls}创作了一组班级口号，朗朗上口、气势十足：\n\n1. **${cls.replace('三', '').replace('年', '')} 少年，勇往直前，团结一心，敢为人先！**
 2. 快乐学习，健康成长，${cls}，永远最强！\n3. 书声琅琅震校园，${cls}意志坚如磐！\n4. 一分耕耘一分收获，${cls}永不退缩！\n\n挑选最喜欢的一条，作为班级入场式或课前宣誓口号吧！`
   } else if (/作业/.test(q) && /总结|要点|今天|布置/.test(q)) {
-    reply = `今日作业整理参考（可直接投屏给学生看）：\n\n- **语文**：第 21 课生字词工整抄写 2 遍；背诵《望洞庭》并默写重点句。\n- **数学**：完成练习册对应课时，订正课堂错题（注意约分成最简分数）。\n- **英语**：Unit 6 单词跟读录音 10 分钟，整理重点句型。\n\n建议先完成书面作业，再进行背诵和朗读，预计用时 45～60 分钟。`
+    reply = `今日作业整理参考（可直接投屏查看）：\n\n- **语文**：第 21 课生字词工整抄写 2 遍；背诵《望洞庭》并默写重点句。\n- **数学**：完成练习册对应课时，订正课堂错题（注意约分成最简分数）。\n- **英语**：Unit 6 单词跟读录音 10 分钟，整理重点句型。\n\n建议先完成书面作业，再进行背诵和朗读，预计用时 45～60 分钟。`
   } else if (/光合/.test(q)) {
     reply = '我们可以把**光合作用**想象成植物在厨房里「做饭」：\n\n- **厨房** = 叶片（叶绿体）\n- **炉火** = 阳光提供的光能\n- **食材** = 从空气吸收的二氧化碳 + 根部吸收的水\n- **做出来的饭** = 植物生长所需的养分（淀粉等有机物）\n- **副产品** = 释放到我们空气中的氧气\n\n简记公式：二氧化碳 + 水 →（光能 / 叶绿体）→ 有机物 + 氧气。\n\n课堂提问小技巧：如果没有阳光，植物还能做饭吗？为什么？'
   } else if (/望洞庭/.test(q)) {
     reply = '**《望洞庭》** 唐·刘禹锡\n\n湖光秋月两相和，潭面无风镜未磨。\n遥望洞庭山水翠，白银盘里一青螺。\n\n**赏析要点**：\n1. 首句写秋夜湖光与月色交融的和谐之美。\n2. 次句用「未磨的镜子」比喻风平浪静、朦胧柔和的湖面，极其贴切。\n3. 三四句把洞庭湖比作「白银盘」，湖中的君山比作小小的「青螺」，想象新奇，视野开阔。'
   } else if (/^(你好|您好|hi|hello|在吗|早上好|下午好)/i.test(q)) {
-    reply = `你好呀！我是${settings.className}的 AI 助手，很高兴为你服务！\n\n我现在处于**本地智能模式**（无需联网和密钥即可使用）。你可以直接对我说：\n\n- 「帮我倒计时 5 分钟」「暂停计时」「打开计时器」\n- 「随机点名」或「抽 3 位同学」\n- 「切换到深色模式」\n- 「出 5 道分数加减法」「今天有什么课」「今天天气怎么样」\n\n也可以在「设置 → AI 大模型服务」填入 API Key，解锁大模型的自由问答、多模态识图和无限创作能力。`
+    reply = `你好呀！我是${settings.className}的 AI 助手，很高兴为你服务！\n\n我现在处于**本地智能模式**（无需联网和密钥即可使用）。你可以直接对我说：\n\n- 「帮我倒计时 5 分钟」「暂停计时」「打开计时器」\n- 「随机点名」或「抽 3 人」\n- 「切换到深色模式」\n- 「出 5 道分数加减法」「今天有什么课」「今天天气怎么样」\n\n也可以在「设置 → AI 大模型服务」填入 API Key，解锁大模型的自由问答、多模态识图和无限创作能力。`
   } else {
-    reply = `我收到了你的问题：「${q.slice(0, 60)}」。\n\n当前未配置在线大模型 API Key，我正处于**本地智能模式**，可以直接帮你控制大屏工具（计时、点名、切主题、打开页面）、出数学题、写通知、播报天气课表。\n\n✨ **想要我回答所有学科问题、看图识板书、批改作文吗？**\n前往「设置 → AI 大模型服务」：\n1. 选择 DeepSeek、通义千问或智谱（GLM-4-Flash 官方免费）\n2. 填入 API Key（自动保存在本机，不上传）\n3. 点击「测试连接」通过后，我就能秒变全科大模型老师啦！`
+    reply = `我收到了你的问题：「${q.slice(0, 60)}」。\n\n当前未配置在线大模型 API Key，我正处于**本地智能模式**，可以直接帮你控制大屏工具（计时、点名、切主题、打开页面）、出数学题、写通知、播报天气课表。\n\n✨ **想要我回答所有学科问题、看图识板书、批改作文吗？**\n前往「设置 → AI 大模型服务」：\n1. 选择 DeepSeek、通义千问或智谱（GLM-4-Flash 官方免费）\n2. 填入 API Key（自动保存在本机，不上传）\n3. 点击「测试连接」通过后，我就能秒变全科大模型助手啦！`
   }
 
   // 命中了分支但没生成内容（例如「限时」这类没有时长的说法），兜底给一句通用回复
