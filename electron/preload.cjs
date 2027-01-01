@@ -1,0 +1,14 @@
+/**
+ * 预加载桥：向渲染端暴露最小桌面能力（悬浮窗模式）。
+ * 渲染端通过 window.aitab 检测是否运行在 Electron 桌面壳内。
+ * 注意：Electron 沙箱 preload 只支持 CommonJS，必须是 .cjs。
+ */
+const { contextBridge, ipcRenderer } = require('electron')
+
+contextBridge.exposeInMainWorld('aitab', {
+  desktop: true,
+  /** 确认关闭后调用：隐藏窗口（进程保留，双击桌面快捷方式可重新唤回） */
+  closeWindow: () => ipcRenderer.invoke('aitab-close'),
+  /** 窗口被重新唤回（second-instance）时回调 */
+  onReopened: (cb) => ipcRenderer.on('aitab-reopened', () => cb()),
+})

@@ -14,6 +14,28 @@
   background: var(--desktop-bg);
 }
 
+/* ---------- Electron 桌面悬浮窗模式：窗口无边框透明，面板本体即悬浮窗 ----------
+   html 根节点由 App.vue 挂 has-os-float；.desktop 挂 is-os-float。
+   面板四周保留 20px 透明悬浮边距，圆角外透出桌面；
+   顶栏品牌胶囊是拖拽区（按钮显式 no-drag 防误拖）。 */
+.has-os-float,
+.has-os-float body {
+  background: transparent !important;
+}
+.has-os-float .desktop.is-os-float {
+  background: transparent;
+}
+.has-os-float .desktop-hint {
+  display: none;
+}
+.has-os-float .shell-brand {
+  -webkit-app-region: drag;
+}
+.has-os-float .shell-actions button,
+.has-os-float .shell-theme {
+  -webkit-app-region: no-drag;
+}
+
 .desktop-hint {
   position: fixed;
   left: var(--g6);

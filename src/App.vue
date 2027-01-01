@@ -1,7 +1,7 @@
 <template>
   <MotionConfig reduced-motion="user">
     <TooltipProvider :delay-duration="400" :skip-delay-duration="200">
-      <div class="desktop">
+      <div class="desktop" :class="{ 'is-os-float': isDesktop }">
         <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 语音控屏、真实文件预览与课堂大屏工具</span>
 
         <!-- 息屏留宠：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑；点小黑 / 点任意处 / ESC 唤醒 -->
@@ -171,6 +171,9 @@ const activeView = ref(initialView)
 const closed = ref(false)
 const minimized = ref(false)
 const confirmOpen = ref(false)
+
+/* Electron 桌面悬浮窗模式：无边框透明窗口，面板本体即悬浮窗 */
+const isDesktop = typeof window !== 'undefined' && !!window.aitab?.desktop
 
 const THEME_KEY = 'aitab-theme'
 function readTheme() {
@@ -398,6 +401,10 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   clockT = setInterval(() => { nowTick.value = new Date() }, 1000)
   unsubTimerFinish = onTimerFinish(onTimerFinishAlert)
+  if (isDesktop) {
+    document.documentElement.classList.add('has-os-float')
+    try { window.aitab.onReopened(() => reopen()) } catch {}
+  }
 })
 onUnmounted(() => {
   mql.removeEventListener?.('change', syncDayNight)
@@ -412,6 +419,10 @@ function doClose() {
   confirmOpen.value = false
   minimized.value = false
   closed.value = true
+  if (isDesktop) {
+    // 悬浮窗模式：隐藏 OS 窗口（进程保留），双击桌面快捷方式可唤回
+    try { window.aitab.closeWindow() } catch {}
+  }
 }
 </script>
 

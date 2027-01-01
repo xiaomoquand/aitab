@@ -12,7 +12,7 @@
  * - 窗口标题固定「班级 AI 工具箱」（与 tools/win-macro.ps1 的 raise 匹配标题一致）
  */
 import electron from 'electron'
-const { app, BrowserWindow, Menu, shell, session, dialog } = electron
+const { app, BrowserWindow, Menu, shell, session, dialog, ipcMain, screen } = electron
 import http from 'node:http'
 import net from 'node:net'
 import fs from 'node:fs'
@@ -159,17 +159,37 @@ async function startServer(distDir, cred) {
   return port
 }
 
+function floatWindowRect() {
+  const { workArea } = screen.getPrimaryDisplay()
+  // 与渲染端 calcFit 的 FIT_MARGIN=40 对齐：窗口 = 面板尺寸 + 40×2（四周留透明悬浮边距）
+  const s = Math.max(0.7, Math.min((workArea.width - 120) / 640, (workArea.height - 120) / 853, 1.3))
+  const W = Math.round(640 * s) + 40
+  const H = Math.round(853 * s) + 40
+  return {
+    width: W,
+    height: H,
+    x: workArea.x + workArea.width - W - 24,
+    y: workArea.y + Math.round((workArea.height - H) / 2),
+  }
+}
+
 function createWindow(port) {
+  const rect = floatWindowRect()
   mainWin = new BrowserWindow({
-    width: 1280,
-    height: 760,
-    minWidth: 720,
-    minHeight: 520,
+    ...rect,
+    // 桌面悬浮窗：无边框 + 透明背景，640×853 面板本体即悬浮窗，贴桌面右侧
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: true,
     title: WINDOW_TITLE,
     autoHideMenuBar: true,
-    backgroundColor: '#f4f4f5',
+    backgroundColor: '#00000000',
     show: false,
     webPreferences: {
+      preload: nodePath.join(app.getAppPath(), 'electron', 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       spellcheck: false,
@@ -177,10 +197,7 @@ function createWindow(port) {
   })
   // 标题保持固定，供小黑桌宠 raise 按标题找窗口
   mainWin.on('page-title-updated', (e) => e.preventDefault())
-  mainWin.once('ready-to-show', () => {
-    mainWin.maximize()
-    mainWin.show()
-  })
+  mainWin.once('ready-to-show', () => mainWin.show())
   mainWin.on('closed', () => { mainWin = null })
   // 站外链接交给系统默认浏览器；拦截 window.open
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
@@ -190,10 +207,16 @@ function createWindow(port) {
   mainWin.loadURL(`http://127.0.0.1:${port}/`)
 }
 
+ipcMain.handle('aitab-close', () => {
+  if (mainWin) mainWin.hide()
+})
+
 app.on('second-instance', () => {
   if (mainWin) {
     if (mainWin.isMinimized()) mainWin.restore()
+    mainWin.show()
     mainWin.focus()
+    mainWin.webContents.send('aitab-reopened')
   }
 })
 
