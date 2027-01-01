@@ -65,5 +65,9 @@ export default defineConfig({
   ],
   server: {
     host: true,
+    // 打包产物 / 测试目录不进 watch：否则 npm run dist 会触发几十次整页刷新
+    watch: {
+      ignored: ['**/release/**', '**/dist/**', '**/.testdisk/**', '**/.screenshots/**', '**/.cowork-temp/**'],
+    },
   },
 })
