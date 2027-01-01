@@ -85,25 +85,40 @@
           <div class="remote-models" :class="{ empty: !remoteModelList.length }">
             <template v-if="remoteModelList.length">
               <div class="rm-head">
-                <span>上游可用模型 <b class="num">{{ remoteModelList.length }}</b> 个 · 点击选用</span>
-                <span v-if="modelsFetchedTime" class="rm-time num">{{ modelsFetchedTime }}</span>
+                <span>上游可用模型 <b class="num">{{ remoteModelList.length }}</b> 个 · AI 助手显示 <b class="num">{{ visibleModelCount }}</b> 个</span>
+                <span class="rm-head-ops">
+                  <button type="button" class="rm-op" @click="setAllModelsVisible(true)">全选</button>
+                  <button type="button" class="rm-op" @click="setAllModelsVisible(false)">全不选</button>
+                  <span v-if="modelsFetchedTime" class="rm-time num">{{ modelsFetchedTime }}</span>
+                </span>
               </div>
               <div class="rm-list">
-                <button
+                <div
                   v-for="m in remoteModelList"
                   :key="m.id"
-                  type="button"
                   class="rm-chip"
-                  :class="{ active: settings.ai.model === m.id }"
-                  :title="`${m.id} · ${m.tierText}`"
+                  :class="{ active: settings.ai.model === m.id, off: !isModelVisible(m.id) }"
+                  role="button"
+                  tabindex="0"
+                  :title="`${m.id} · ${m.tierText} · 点击选用`"
                   @click="pickRemoteModel(m)"
+                  @keyup.enter="pickRemoteModel(m)"
                 >
+                  <input
+                    type="checkbox"
+                    class="rm-check"
+                    :checked="isModelVisible(m.id)"
+                    :aria-label="`在 AI 助手显示 ${m.id}`"
+                    :title="isModelVisible(m.id) ? '已勾选：在 AI 助手模型选择中显示' : '未勾选：不在 AI 助手模型选择中显示'"
+                    @click.stop
+                    @change="setModelVisible(m.id, $event.target.checked)"
+                  />
                   <span class="rm-name truncate">{{ m.id }}</span>
                   <span class="rm-tier truncate" :class="{ fallback: !m.hasUpstreamTiers }">
                     {{ m.hasUpstreamTiers ? `${m.tiers.length}档 · ${m.tierText}` : '未返回档位 · 标准四档' }}
                   </span>
                   <Icon v-if="settings.ai.model === m.id" name="check" :size="12" color="var(--accent-text)" />
-                </button>
+                </div>
               </div>
             </template>
             <div v-else class="rm-empty">
@@ -700,6 +715,30 @@ const modelsFetchedTime = computed(() => {
   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   return d.toDateString() === now.toDateString() ? `今天 ${hm}` : `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`
 })
+/* 模型勾选：只有勾选的模型才会出现在 AI 助手的模型选择面板（visibleModels 为 null 时默认全部勾选） */
+function isModelVisible(id) {
+  const vis = settings.ai.visibleModels
+  if (!Array.isArray(vis)) return true
+  return vis.includes(id)
+}
+const visibleModelCount = computed(() => remoteModelList.value.filter((m) => isModelVisible(m.id)).length)
+function setModelVisible(id, on) {
+  const ids = Array.isArray(settings.ai.remoteModels) ? settings.ai.remoteModels : []
+  const base = Array.isArray(settings.ai.visibleModels) ? settings.ai.visibleModels : ids.slice()
+  const set = new Set(base)
+  if (on) set.add(id)
+  else set.delete(id)
+  // 按上游列表顺序保存，避免脏 id 残留
+  settings.ai.visibleModels = ids.filter((x) => set.has(x))
+}
+function setAllModelsVisible(on) {
+  const ids = Array.isArray(settings.ai.remoteModels) ? settings.ai.remoteModels : []
+  settings.ai.visibleModels = on ? ids.slice() : []
+  toast(
+    on ? `已勾选全部 ${ids.length} 个模型，AI 助手将全部显示` : '已取消勾选全部模型，AI 助手模型选择将为空',
+    on ? 'success' : 'info',
+  )
+}
 function pickRemoteModel(m) {
   if (!m) return
   const changed = settings.ai.model !== m.id
@@ -732,6 +771,11 @@ async function loadModels() {
     for (const [mid, info] of entries) nextCatalog[mid] = info
     settings.ai.modelCatalog = nextCatalog
     settings.ai.modelsFetchedAt = Date.now()
+    // 已显式勾选过模型时，只保留仍在上游列表中的 id（新出现的模型默认不勾选）
+    if (Array.isArray(settings.ai.visibleModels)) {
+      const allow = new Set(settings.ai.visibleModels)
+      settings.ai.visibleModels = ids.filter((id) => allow.has(id))
+    }
     // 拉取到可用模型后，如果当前仍是内置演示模型或不在上游列表内，自动切到第一个上游模型
     if (ids.length && !ids.includes(settings.ai.model)) {
       settings.ai.model = ids[0]
@@ -1132,7 +1176,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--g2);
+  flex-wrap: wrap;
+  gap: var(--g1) var(--g2);
   font-size: var(--t-footnote);
   line-height: var(--lh-footnote);
   font-weight: var(--fw-semibold);
@@ -1141,6 +1186,23 @@ onBeforeUnmount(() => {
 }
 .rm-head b {
   color: var(--accent-text);
+}
+.rm-head-ops {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+}
+.rm-op {
+  padding: 0;
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-medium);
+  color: var(--accent-text);
+  border-radius: var(--r-sm);
+}
+.rm-op:hover {
+  text-decoration: underline;
 }
 .rm-time {
   flex: none;
@@ -1167,7 +1229,14 @@ onBeforeUnmount(() => {
   background: var(--surface);
   color: var(--text-1);
   text-align: left;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
   transition: border-color var(--dur-2) ease, background var(--dur-2) ease;
+}
+.rm-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .rm-chip:hover {
   border-color: color-mix(in srgb, var(--accent) 32%, transparent);
@@ -1175,6 +1244,18 @@ onBeforeUnmount(() => {
 .rm-chip.active {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: var(--accent-soft);
+}
+.rm-check {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.rm-chip.off .rm-name {
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
 }
 .rm-name {
   flex: 1;

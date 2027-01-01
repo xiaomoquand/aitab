@@ -204,7 +204,7 @@
                     <div class="eff-label">选择模型</div>
                     <div class="eff-models">
                       <button
-                        v-for="m in modelOptions"
+                        v-for="m in assistantModelOptions"
                         :key="m.id"
                         type="button"
                         class="eff-model-chip"
@@ -216,7 +216,9 @@
                         <span class="eff-model-tier" :title="`上游可用思考档位：${effortTierCount(m)} 档`">{{ effortTierCount(m) }}档</span>
                         <Icon v-if="settings.ai.model === m.id" name="check" :size="12" color="var(--accent)" />
                       </button>
-                      <div v-if="!modelOptions.length" class="menu-empty">暂无预设模型，请到设置中配置</div>
+                      <div v-if="!assistantModelOptions.length" class="menu-empty">
+                        {{ modelOptions.length ? '未勾选模型，请到设置中勾选要在 AI 助手显示的模型' : '暂无预设模型，请到设置中配置' }}
+                      </div>
                     </div>
                   </div>
 
@@ -295,7 +297,7 @@ import { speak, cancelSpeech } from '../services/sound.js'
 import { formatMarkdown } from '../utils/markdown.js'
 
 const { toast } = useToast()
-const { settings, modelOptions, currentModelMeta } = useSettings()
+const { settings, modelOptions, assistantModelOptions, currentModelMeta } = useSettings()
 const {
   messages,
   generating,

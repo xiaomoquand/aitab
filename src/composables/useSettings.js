@@ -88,6 +88,7 @@ const DEFAULTS = {
     modelCatalog: {}, // 上游 /models 返回的模型目录（含上游思考档位 efforts 等能力）
     remoteModels: [], // 上游 /models 返回的可用模型 ID 列表
     modelsFetchedAt: 0, // 最近一次从上游拉取模型列表的时间
+    visibleModels: null, // 在 AI 助手模型选择中显示的模型 ID 白名单；null = 未配置（全部显示）
     avatar: '', // AI 助手自定义头像（压缩后的图片 dataURL，空 = 默认机器人图标）
     temperature: 0.7,
     systemPrompt:
@@ -215,6 +216,15 @@ const currentModelMeta = computed(
   () => modelOptions.value.find((m) => m.id === settings.ai.model) || modelOptions.value[0],
 )
 
+/** AI 助手模型选择里展示的模型：只保留在设置页勾选过的（visibleModels 为 null 时全部显示） */
+const assistantModelOptions = computed(() => {
+  const all = modelOptions.value
+  const vis = settings.ai.visibleModels
+  if (!Array.isArray(vis)) return all
+  const allow = new Set(vis)
+  return all.filter((m) => allow.has(m.id))
+})
+
 const isAiConfigured = computed(
   () => Boolean(settings.ai.apiKey.trim()) || settings.ai.preset === 'ollama',
 )
@@ -232,6 +242,7 @@ function applyPreset(presetId) {
     settings.ai.remoteModels = []
     settings.ai.modelCatalog = {}
     settings.ai.modelsFetchedAt = 0
+    settings.ai.visibleModels = null
   }
   if (next.models.length) settings.ai.model = next.models[0].id
 }
@@ -266,6 +277,7 @@ export function useSettings() {
     settings,
     currentPreset,
     modelOptions,
+    assistantModelOptions,
     currentModelMeta,
     isAiConfigured,
     applyPreset,

@@ -92,6 +92,7 @@
   - 切换模型时校验档位并按强度映射到新模型可用档位；档位写 `settings.ai.effort` 并持久化；`buildSystemPrompt` 按档位追加系统提示。
   - 模型列表：已拉取上游列表时**只显示上游实际返回的模型**，不再显示 DeepSeek V3（推荐）/ DeepSeek R1（推理）等内置演示占位和「推荐」角标；拉取后若当前模型不在上游列表中自动选用上游第一个模型。设置页与 AI 面板共用合并后的 `modelOptions`；切换服务商清空旧上游模型与档位目录。
 - **设置页拉取模型**：模型名称右侧有「拉取可用列表」按钮，请求当前 Base URL 的 `/models`，将上游模型写入 `settings.ai.remoteModels`、档位写入 `settings.ai.modelCatalog`；下方「上游可用模型」面板显示模型总数、拉取时间、每个模型及其实际档位（如 `4档 · Off / Low / High / Max`、`未返回档位 · 标准四档`），点击即可选用并同步 AI 页。
+- **模型勾选（2027-01-02 用户要求）**：上游可用模型每一行模型名前有复选框（原生 `input.rm-check`，行本身是 `div.rm-chip[role=button]`，点复选框 `@click.stop` 只切显隐、点行仍选用模型）；**只有勾选的模型才出现在 AI 助手「模型与思考档位」面板的模型选择里**（`useSettings` 的 `assistantModelOptions`，AiAssistant 面板用 `assistantModelOptions` 而非 `modelOptions`；全不勾选时面板提示「未勾选模型，请到设置中勾选要在 AI 助手显示的模型」）。存储字段 `settings.ai.visibleModels`：`null` = 未配置（全部显示，兼容旧设置），数组 = 显式白名单（按上游列表顺序）；切换服务商重置为 `null`；重新拉取上游列表时白名单只保留仍存在的 id（新模型默认不勾选）；面板头部显示「AI 助手显示 N 个」与「全选 / 全不选」。设置页自身的模型输入 datalist 与点击选用不受勾选限制。
 - **会话数据详情 `src/components/ai/SessionStats.vue`**（输入框正下方的统计胶囊，2027-01-01 按用户给的参考图新增）：
   - 两行居中排布（内容列 536px 放不下 5 项单行）：第一行「会话规模 · 上下文容量 · 平均 TPS」，第二行「缓存命中 · 模型累计」；纸面胶囊 + 发丝线 + 项间 1px 分隔线，数据列等宽数字（`tabular-nums`）。
   - 口径：轮 = 用户提问条数；步 = AI 回复条数 + 工具调用次数；上下文容量 = 最后一轮 `prompt_tokens + completion_tokens` / 模型窗口；平均 TPS = 输出 tokens ÷ 生成耗时（不含未完成的当前轮）；缓存命中 = 缓存 tokens ÷ 提示 tokens；模型累计 = 所有已完成生成耗时之和（生成中实时走表）。
