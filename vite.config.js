@@ -1,14 +1,19 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath } from 'node:url'
+import nodePath from 'node:path'
 import {
   makeAiRelayHandler,
   makeAutoPagerHandler,
   makePetWakeHandler,
   makeFsBridgeHandler,
   makeRandomNoiseHandler,
+  makeWebSearchHandler,
+  makeFontHandler,
   macroScriptPath,
 } from './server/bridges.mjs'
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url))
 
 /**
  * 把共享桥接 handler（server/bridges.mjs）包装成 Vite 插件。
@@ -60,10 +65,13 @@ export default defineConfig({
     vue(),
     bridgePlugin('aitab-ai-relay', makeAiRelayHandler()),
     bridgePlugin('aitab-random-noise', makeRandomNoiseHandler()),
+    bridgePlugin('aitab-web-search', makeWebSearchHandler()),
     devCredentialsPlugin(),
     bridgePlugin('aitab-autopager-macro', makeAutoPagerHandler({ macroScript: macroScriptPath() })),
     bridgePlugin('aitab-pet-wake', makePetWakeHandler({ macroScript: macroScriptPath() })),
     bridgePlugin('aitab-fs-bridge', makeFsBridgeHandler()),
+    // 桌宠菜单字体（开发期直接读 src/assets/fonts）
+    bridgePlugin('aitab-fonts', makeFontHandler({ roots: [nodePath.join(projectRoot, 'src', 'assets', 'fonts'), nodePath.join(projectRoot, 'dist', 'assets')] })),
   ],
   server: {
     host: true,

@@ -88,6 +88,36 @@
       <UiButton v-if="card.toolId" size="sm" variant="secondary" @click="openTool(card.toolId)">再次打开</UiButton>
     </div>
 
+    <!-- 联网搜索卡片 -->
+    <div v-else-if="cardType === 'web-search'" class="tool-card ws-card">
+      <div class="tc-head">
+        <span class="tc-icon ws-icon"><Icon name="search" :size="15" color="var(--paper)" /></span>
+        <span class="tc-title">联网搜索</span>
+        <span class="sched-count">{{ (card.results || []).length }} 条结果</span>
+      </div>
+      <div v-if="card.results && card.results.length" class="ws-results">
+        <a
+          v-for="(r, i) in card.results"
+          :key="i"
+          class="ws-item"
+          :href="r.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="r.url"
+        >
+          <span class="ws-item-title">{{ r.title }}</span>
+          <span v-if="r.snippet" class="ws-item-snip">{{ r.snippet }}</span>
+        </a>
+      </div>
+      <p v-else class="empty-courses">{{ card.error || '没有找到相关结果' }}</p>
+    </div>
+
+    <!-- 桌宠气泡卡片 -->
+    <div v-else-if="cardType === 'pet-say'" class="tool-card tc-control-card pet-say-card">
+      <Icon name="chat-dots-fill" :size="17" color="var(--accent)" />
+      <span class="tc-ctrl-text">小黑说：{{ card.text }}</span>
+    </div>
+
     <!-- 无卡片 / 未知卡片：执行摘要 -->
     <div v-else class="tr-summary" :class="{ failed: run.ok === false }">
       <Icon :name="run.ok === false ? 'warning' : 'check-circle'" :size="15" :color="run.ok === false ? 'var(--orange-text)' : 'var(--green-text)'" />
@@ -230,6 +260,10 @@ function openTool(id) {
   font-weight: var(--fw-semibold);
   color: var(--text-1);
 }
+.pet-say-card .tc-ctrl-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .refill-tag {
   font-size: var(--t-footnote);
   line-height: var(--lh-footnote);
@@ -319,6 +353,46 @@ function openTool(id) {
   color: var(--paper);
 }
 .empty-courses { margin: var(--g2) 0 0; font-size: var(--t-callout); color: var(--text-3); }
+.ws-icon { background: var(--ink); }
+.ws-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g1);
+  margin-top: var(--g2);
+}
+.ws-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--gh) var(--g2);
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+@media (hover: hover) {
+  .ws-item:hover {
+    background: var(--fill-1);
+  }
+}
+.ws-item-title {
+  font-size: var(--t-callout);
+  line-height: var(--lh-callout);
+  font-weight: var(--fw-semibold);
+  color: var(--accent-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-item-snip {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  color: var(--text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .tr-summary {
   display: flex;
   align-items: flex-start;

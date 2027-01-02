@@ -278,6 +278,45 @@
           @resize-start="onResizeStart($event, 'exam')"
         />
       </section>
+
+      <section
+        v-show="!isHidden('rank')"
+        class="widget w-rank rise"
+        :class="dragClass('rank')"
+        :style="widgetStyle('rank')"
+        :data-cols="currentCols('rank')"
+        :data-rows="currentRows('rank')"
+        :draggable="editMode"
+        role="button"
+        tabindex="0"
+        aria-label="抽号排行榜，点击打开随机点名工具"
+        @click="openRankWidget"
+        @keydown.enter.prevent="openRankWidget"
+        @dragstart="onDragStart($event, 'rank')"
+        @dragover="onDragOver($event, 'rank')"
+        @drop="onDrop($event, 'rank')"
+        @dragend="onDragEnd"
+      >
+        <WidgetGrabHandle v-if="editMode" :grabbing="movingId === 'rank'" @grab-start="onGrabStart($event, 'rank')" />
+
+        <WidgetEditBar
+          v-if="editMode"
+          :can-left="canMoveWidget('rank', -1)"
+          :can-right="canMoveWidget('rank', 1)"
+          @move="moveWidget('rank', $event)"
+          @hide="hideWidget('rank')"
+        />
+
+        <RollCallRankCard :cols="currentCols('rank')" :rows="currentRows('rank')" />
+
+        <WidgetResizeHandle
+          v-if="editMode"
+          :cols="currentCols('rank')"
+          :rows="currentRows('rank')"
+          :resizing="resizingId === 'rank'"
+          @resize-start="onResizeStart($event, 'rank')"
+        />
+      </section>
     </div>
 
     <!-- 已隐藏组件：自定义模式下可放回 -->
@@ -353,6 +392,7 @@ import WidgetResizeHandle from '../components/WidgetResizeHandle.vue'
 import CountdownCard from '../components/CountdownCard.vue'
 import DutyCard from '../components/DutyCard.vue'
 import ExamCard from '../components/ExamCard.vue'
+import RollCallRankCard from '../components/RollCallRankCard.vue'
 import { useToast } from '../composables/useToast.js'
 import { useSettings } from '../composables/useSettings.js'
 import {
@@ -389,8 +429,9 @@ const WIDGET_REG = {
   weather: { title: '天气', icon: 'cloud-sun', cols: 3, rows: 2, x: 3, y: 0 },
   duty: { title: '今日值日', icon: 'duty', cols: 3, rows: 2, x: 0, y: 2 },
   exam: { title: '考试日程', icon: 'calendar-check', cols: 3, rows: 2, x: 3, y: 2 },
+  rank: { title: '抽号排行榜', icon: 'trophy-fill', cols: 3, rows: 2, x: 0, y: 4 },
 }
-const DEFAULT_ORDER = ['countdown', 'weather', 'duty', 'exam']
+const DEFAULT_ORDER = ['countdown', 'weather', 'duty', 'exam', 'rank']
 
 function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v))
@@ -561,6 +602,12 @@ function openDutyWidget() {
 function openExamWidget() {
   if (editMode.value) return
   requestTool('exam-schedule')
+  navigateTo('tools')
+}
+
+function openRankWidget() {
+  if (editMode.value) return
+  requestTool('roll-call')
   navigateTo('tools')
 }
 
@@ -1364,6 +1411,15 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .bento.editing .w-duty {
+  cursor: default;
+}
+
+/* ---------- 抽号排行榜小组件：视觉在 RollCallRankCard.vue，这里只负责占位与交互 ---------- */
+.w-rank {
+  position: relative;
+  cursor: pointer;
+}
+.bento.editing .w-rank {
   cursor: default;
 }
 

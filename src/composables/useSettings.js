@@ -96,6 +96,7 @@ const DEFAULTS = {
     remoteModels: [], // 上游 /models 返回的可用模型 ID 列表
     modelsFetchedAt: 0, // 最近一次从上游拉取模型列表的时间
     visibleModels: null, // 在 AI 助手模型选择中显示的模型 ID 白名单；null = 未配置（全部显示）
+    webSearch: false, // 在线搜索：AI 助手档位面板左侧复选框，开启后允许联网检索最新资料
     avatar: '', // AI 助手自定义头像（压缩后的图片 dataURL，空 = 默认机器人图标）
     temperature: 0.7,
     systemPrompt:
@@ -107,6 +108,7 @@ const DEFAULTS = {
     notify: true,
     reduceMotion: false,
     btnStyle: 'glass', // 主按钮风格：glass 液态玻璃渐变（默认）| solid 纯色
+    petSayRollCall: true, // 随机点名（含桌宠快捷抽号）时让桌宠小黑播报抽中结果
   },
   weather: {
     provider: 'qweather', // qweather | openmeteo
@@ -154,15 +156,34 @@ function loadSettings() {
 
 const settings = reactive(loadSettings())
 
+let syncingSettings = false
 watch(
   settings,
   (val) => {
+    if (syncingSettings) return
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(val))
     } catch {}
   },
   { deep: true },
 )
+
+// 多窗口（快速识别屏幕 / 迷你计时浮层）与主窗口共用同一份 localStorage 设置：
+// 浮层里切换模型 / 思考档位 / 在线搜索后，主窗口实时同步，避免两边设置不一致
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (!e || e.key !== SETTINGS_KEY || !e.newValue) return
+    try {
+      const parsed = JSON.parse(e.newValue)
+      if (!parsed || typeof parsed !== 'object') return
+      syncingSettings = true
+      Object.assign(settings, deepMerge(DEFAULTS, parsed))
+      syncingSettings = false
+    } catch {
+      syncingSettings = false
+    }
+  })
+}
 
 function applyReduceMotion() {
   document.documentElement.classList.toggle('reduce-motion', !!settings.general.reduceMotion)

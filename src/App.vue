@@ -7,6 +7,9 @@
         <!-- 息屏：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑悬浮球；点悬浮球 / 点任意处 / ESC 唤醒 -->
         <PetSleep v-if="petSleep.active" />
 
+        <!-- 桌宠菜单「快捷抽号」：屏幕正中短暂展示抽中结果（5 秒后自动消失） -->
+        <RollCallFlash :flash="rollFlash" />
+
         <button v-if="closed" class="relaunch" @click="reopen">
           <Icon name="logo" :size="20" /> 重新打开工具箱
         </button>
@@ -141,7 +144,11 @@ import MotionGallery from './views/MotionGallery.vue'
 import Icon from './components/Icon.vue'
 import TimerIsland from './components/TimerIsland.vue'
 import PetSleep from './components/PetSleep.vue'
+import RollCallFlash from './components/RollCallFlash.vue'
 import { petSleep } from './services/petSleep.js'
+import { startPetActionPolling, petSay } from './services/petBridge.js'
+import { useRollCall } from './composables/useRollCall.js'
+import { playWin } from './services/sound.js'
 import { MOTION_LIBRARY } from './motion/library.js'
 import { useToast } from './composables/useToast.js'
 import { useTimer, onTimerFinish } from './composables/useTimer.js'
@@ -336,6 +343,97 @@ function openTimerTool() {
   navigate('tools')
 }
 
+/* ---------- 桌宠菜单动作：文件（打开主界面）/ 快速识别屏幕 / 快捷计时 / 快捷抽号 ---------- */
+const rollFlash = ref(null)
+let rollFlashTimer = 0
+const { pickRandom, pickCounts, totalDraws, numberOnly } = useRollCall()
+
+function showRollFlash(student) {
+  const count = Math.max(1, Number(pickCounts.value[student.num]) || 1)
+  const total = Math.max(count, Number(totalDraws.value) || count)
+  const pct = (count / total) * 100
+  const pctText = (pct >= 100 ? Math.round(pct) : pct.toFixed(1).replace(/\.0$/, '')) + '%'
+  const payload = {
+    ts: Date.now(),
+    num: student.num,
+    name: student.name || '',
+    showName: !numberOnly.value && !!student.name,
+    count,
+    pct: pctText,
+  }
+  // 桌面版：屏幕正中的独立透明浮层展示（不打开主窗口、不依赖主窗口是否可见）
+  if (isDesktop && window.aitab?.showRollFlash) {
+    try {
+      window.aitab.showRollFlash(payload)
+      return
+    } catch {}
+  }
+  rollFlash.value = payload
+  clearTimeout(rollFlashTimer)
+  rollFlashTimer = setTimeout(() => { rollFlash.value = null }, 5000)
+}
+
+function quickRollCall() {
+  const res = pickRandom(1)
+  const student = res && res.students && res.students[0]
+  if (!student) {
+    toast(numberOnly.value ? '学号范围无效，请重新设置' : '当前学号范围内没有可抽取对象', 'error')
+    return
+  }
+  showRollFlash(student)
+  try { playWin() } catch {}
+  // 桌宠联动播报：抽中结果同步到小黑气泡（可在设置 → 桌宠关闭）
+  if (settings.general.petSayRollCall) {
+    const label = numberOnly.value ? `${student.num} 号` : (student.name ? `${student.name} ${student.num} 号` : `${student.num} 号`)
+    try { petSay(`抽到 ${label}`, { seconds: 5 }) } catch {}
+  }
+}
+
+function openOverlay(name) {
+  if (isDesktop && window.aitab?.openOverlay) {
+    try {
+      const p = window.aitab.openOverlay(name)
+      if (p && typeof p.catch === 'function') p.catch(() => {})
+      return true
+    } catch {}
+  }
+  return false
+}
+
+function onPetAction(action) {
+  // 文件：打开主界面并切到文件页（主进程同时把窗口拉回前台）
+  if (action === 'files') {
+    closed.value = false
+    minimized.value = false
+    navigate('files')
+    return
+  }
+  // 快捷抽号：不打开主窗口，直接在屏幕正中的浮层展示号码
+  if (action === 'rollcall') {
+    quickRollCall()
+    return
+  }
+  // 快捷计时：小黑头顶的迷你计时浮层（浏览器 / 开发版回退到工具箱计时页）
+  if (action === 'timer' || action === 'tools') {
+    if (!openOverlay('timer')) {
+      closed.value = false
+      minimized.value = false
+      requestTool('timer')
+      navigate('tools')
+    }
+    return
+  }
+  // 快速识别屏幕：右侧独立的屏幕识别浮层（开发版回退到 AI 页）
+  if (action === 'screen' || action === 'ai') {
+    if (!openOverlay('screen')) {
+      closed.value = false
+      minimized.value = false
+      navigate('ai')
+    }
+  }
+}
+let stopPetPolling = null
+
 function reopen() {
   closed.value = false
   minimized.value = false
@@ -425,9 +523,19 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   clockT = setInterval(() => { nowTick.value = new Date() }, 1000)
   unsubTimerFinish = onTimerFinish(onTimerFinishAlert)
+  stopPetPolling = startPetActionPolling(onPetAction)
   if (isDesktop) {
     document.documentElement.classList.add('has-os-float')
     try { window.aitab.onReopened(() => reopen()) } catch {}
+    // 浮层（快速识别屏幕 / 迷你计时）点「管理模型…」「去设置」时，主进程把窗口唤回并指定页面
+    try {
+      window.aitab.onNavigate?.((view) => {
+        if (typeof view !== 'string' || !view) return
+        closed.value = false
+        minimized.value = false
+        navigate(view)
+      })
+    } catch {}
   }
   // 启动 10 秒后静默检查新版本（仅桌面壳且已配置 GitHub 更新源时生效）
   updateTimer = setTimeout(async () => {
@@ -443,6 +551,8 @@ onUnmounted(() => {
   clearInterval(clockT)
   clearTimeout(timerAlertTimer)
   clearTimeout(updateTimer)
+  clearTimeout(rollFlashTimer)
+  stopPetPolling && stopPetPolling()
   unsubTimerFinish && unsubTimerFinish()
   dnInput = null
 })

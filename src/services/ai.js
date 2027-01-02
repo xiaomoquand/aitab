@@ -3,7 +3,8 @@ import { useSchedule, DAY_KEYS, DAY_LABELS } from '../composables/useSchedule.js
 import { useRollCall } from '../composables/useRollCall.js'
 import { useTimer } from '../composables/useTimer.js'
 import { formatSeconds } from '../composables/useTimer.js'
-import { TOOL_DEFINITIONS, executeToolboxTool } from './toolBus.js'
+import { TOOL_DEFINITIONS, WEB_SEARCH_TOOL, executeToolboxTool } from './toolBus.js'
+import { searchWeb, formatSearchResultsText, toSearchQuery } from './webSearch.js'
 import { speak } from './sound.js'
 import { effortHintFor, parseUpstreamEfforts } from './efforts.js'
 import { estimateTokens, parseUsage, parseContextWindow } from './usage.js'
@@ -94,9 +95,13 @@ function buildSystemPrompt() {
     courseCtx = `今天课程：${list.join('、')}`
   }
   const effortHint = effortHintFor(settings.ai.effort || 'medium')
+  const webRule = settings.ai.webSearch
+    ? '\n【在线搜索】已开启在线搜索：涉及最新资讯、实时数据、事实核查或你不确定的内容时，先调用 web_search 工具检索，再结合结果作答；引用时注明来源网站，不要编造搜索结果。'
+    : ''
   return (
     (settings.ai.systemPrompt || '').trim() +
     `\n\n${effortHint}` +
+    webRule +
     `\n\n【当前课堂环境】共 ${roll.roster.value.length} 人；当前时间：${dateStr} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}。${courseCtx}\n【工具使用规则】你可以直接调用提供的工具操作教室大屏：计时、随机点名、打开工具、切换主题、查询天气与课程表。工具箱目前有 7 个工具：随机点名、课堂计时器、自动翻页、倒数日、班级值日、考试日程、天气实况，可按需用 open_tool 打开。需要操作大屏或查询实时数据时务必调用工具，不要假装已经执行。回答控制在 300 字以内，条理清晰，适合投影展示。\n【排版规则】用简洁易读的 Markdown 排版（小标题、短列表、对比用表格、重点加粗）；数学式写成日常手写格式：除号用 ÷（不要用斜杠 /），乘号用 ×，分数写成 a÷b（如 (1+2)÷3），幂写成 x²，根号用 √；不要输出 LaTeX 源码（如 \\frac、$...$）或裸露的 Markdown 记号。`
   )
 }
@@ -150,11 +155,92 @@ export function estimateContextTokens(history) {
   return total
 }
 
-async function consumeCompletionStream(res, onToken) {
+/**
+ * 读取一次补全响应（SSE 流式或普通 JSON）。
+ * - 正文增量 → onToken；思考 / 推理增量 → onThinking，都按到达顺序实时回调。
+ * - 思考来源：delta.reasoning_content（DeepSeek / 通义 / 硅基流动等）、delta.reasoning（OpenRouter 等）、
+ *   delta.thinking，以及混在 content 里的 <think>…</think> 标签（Ollama / 部分开源模型）。
+ */
+async function consumeCompletionStream(res, onToken, onThinking) {
   const contentType = res.headers.get('content-type') || ''
   let turnText = ''
+  let thinkingText = ''
   const toolCalls = []
   let usageRaw = null
+
+  const emitThinking = (chunk) => {
+    if (!chunk) return
+    thinkingText += chunk
+    onThinking && onThinking(chunk)
+  }
+  const emitText = (chunk) => {
+    if (!chunk) return
+    turnText += chunk
+    onToken && onToken(chunk)
+  }
+
+  // <think>…</think> 标签拆分：标签可能被切在两个 chunk 之间，用 tagBuf 暂存可能的半个标签
+  const OPEN_TAG = '<think>'
+  const CLOSE_TAG = '</think>'
+  let tagBuf = ''
+  let inThinkTag = false
+  const partialTagLen = (s, tag) => {
+    const max = Math.min(s.length, tag.length - 1)
+    for (let n = max; n > 0; n--) {
+      if (s.endsWith(tag.slice(0, n))) return n
+    }
+    return 0
+  }
+  const pushContent = (chunk) => {
+    let buf = tagBuf + chunk
+    tagBuf = ''
+    for (;;) {
+      if (!inThinkTag) {
+        const i = buf.indexOf(OPEN_TAG)
+        if (i >= 0) {
+          if (i > 0) emitText(buf.slice(0, i))
+          buf = buf.slice(i + OPEN_TAG.length)
+          inThinkTag = true
+          continue
+        }
+        const keep = partialTagLen(buf, OPEN_TAG)
+        if (keep) {
+          if (buf.length > keep) emitText(buf.slice(0, buf.length - keep))
+          tagBuf = buf.slice(buf.length - keep)
+        } else if (buf) {
+          emitText(buf)
+        }
+        return
+      }
+      const j = buf.indexOf(CLOSE_TAG)
+      if (j >= 0) {
+        if (j > 0) emitThinking(buf.slice(0, j))
+        buf = buf.slice(j + CLOSE_TAG.length)
+        inThinkTag = false
+        continue
+      }
+      const keep = partialTagLen(buf, CLOSE_TAG)
+      if (keep) {
+        if (buf.length > keep) emitThinking(buf.slice(0, buf.length - keep))
+        tagBuf = buf.slice(buf.length - keep)
+      } else if (buf) {
+        emitThinking(buf)
+      }
+      return
+    }
+  }
+  const flushContent = () => {
+    if (!tagBuf) return
+    if (inThinkTag) emitThinking(tagBuf)
+    else emitText(tagBuf)
+    tagBuf = ''
+  }
+  const reasoningOf = (d) => {
+    if (typeof d?.reasoning_content === 'string' && d.reasoning_content) return d.reasoning_content
+    if (typeof d?.reasoning === 'string' && d.reasoning) return d.reasoning
+    if (typeof d?.thinking === 'string' && d.thinking) return d.thinking
+    return ''
+  }
 
   if (contentType.includes('text/event-stream') || contentType.includes('text/plain')) {
     const reader = res.body.getReader()
@@ -179,10 +265,9 @@ async function consumeCompletionStream(res, onToken) {
         // 流式 usage：OpenAI 兼容接口在最后一个 chunk 里返回（choices 为空数组）
         if (json.usage && typeof json.usage === 'object') usageRaw = json.usage
         const delta = json.choices?.[0]?.delta || json.choices?.[0]?.message || {}
-        if (typeof delta.content === 'string' && delta.content) {
-          turnText += delta.content
-          onToken && onToken(delta.content)
-        }
+        const reasoning = reasoningOf(delta)
+        if (reasoning) emitThinking(reasoning)
+        if (typeof delta.content === 'string' && delta.content) pushContent(delta.content)
         if (Array.isArray(delta.tool_calls)) {
           delta.tool_calls.forEach((tc, idx) => {
             const pos = tc.index ?? idx
@@ -194,32 +279,40 @@ async function consumeCompletionStream(res, onToken) {
         }
       }
     }
+    flushContent()
   } else {
     const json = await res.json()
     if (json.usage && typeof json.usage === 'object') usageRaw = json.usage
     const msg = json.choices?.[0]?.message || {}
-    if (msg.content) {
-      turnText = msg.content
-      onToken && onToken(msg.content)
-    }
+    const reasoning = reasoningOf(msg)
+    if (reasoning) emitThinking(reasoning)
+    if (typeof msg.content === 'string' && msg.content) pushContent(msg.content)
+    flushContent()
     if (Array.isArray(msg.tool_calls)) {
       msg.tool_calls.forEach((tc, idx) => { toolCalls[idx] = tc })
     }
   }
-  return { turnText, validCalls: toolCalls.filter(Boolean), usage: parseUsage(usageRaw) }
+  return { turnText, thinkingText, validCalls: toolCalls.filter(Boolean), usage: parseUsage(usageRaw) }
 }
 
 /**
- * 远端大模型对话（SSE 流式输出、多模态图片、Function Calling 工具执行循环）。
- * 返回 { text, stats }，stats 记录本次生成的耗时、token 与缓存命中（用于「会话数据详情」）。
+ * 远端大模型对话（SSE 流式输出、思考过程流式输出、多模态图片、Function Calling 工具执行循环）。
+ * 返回 { text, thinking, stats }：thinking 为模型思考过程（推理模型才有），stats 记录耗时、token 与缓存命中。
  */
-export async function chatWithRemoteAI(history, { signal, onToken, onToolResult, modelOverride } = {}) {
+export async function chatWithRemoteAI(history, { signal, onToken, onThinking, onToolResult, modelOverride } = {}) {
   const model = modelOverride || settings.ai.model
   const apiMessages = historyToApiMessages(history)
   let fullText = ''
+  let fullThinking = ''
   let toolSummaryText = ''
   const isReasoner = /reasoner/i.test(model)
   let toolsEnabled = !isReasoner
+  const webSearchOn = !!settings.ai.webSearch
+  const emitThinking = (chunk) => {
+    if (!chunk) return
+    fullThinking += chunk
+    onThinking && onThinking(chunk)
+  }
   let retryWithoutToolsDone = false
   // 部分服务商不识别 stream_options，返回 400 时自动去掉并重试
   let includeUsage = true
@@ -233,12 +326,32 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
   const totals = { promptTokens: 0, completionTokens: 0, cachedTokens: null, usageRounds: 0 }
   let contextTokens = 0
 
+  // 推理模型（如 deepseek-reasoner）不支持工具调用：开启在线搜索时先检索一次，把结果作为上下文注入
+  if (webSearchOn && !toolsEnabled) {
+    const lastUser = [...(history || [])].reverse().find((m) => m.role === 'user')
+    const q = String(lastUser?.text || '').trim()
+    if (q) {
+      try {
+        const sq = toSearchQuery(q)
+        const sr = await searchWeb(sq, { count: 5, signal })
+        if (sr.ok && sr.results.length) {
+          apiMessages.splice(1, 0, {
+            role: 'system',
+            content: `【联网搜索结果】以下是刚检索到的网页资料，请结合它们回答并注明来源：\n${formatSearchResultsText(sq, sr.results)}`,
+          })
+        }
+      } catch (e) {
+        if (e?.name === 'AbortError') throw e
+      }
+    }
+  }
+
   for (let calls = 0; calls < 4; ) {
     const body = { model, messages: apiMessages, stream: true }
     if (includeUsage) body.stream_options = { include_usage: true }
     if (!isReasoner) body.temperature = Number(settings.ai.temperature) || 0.7
     if (toolsEnabled) {
-      body.tools = TOOL_DEFINITIONS
+      body.tools = webSearchOn ? [...TOOL_DEFINITIONS, WEB_SEARCH_TOOL] : TOOL_DEFINITIONS
       body.tool_choice = 'auto'
     }
 
@@ -259,7 +372,7 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
     await ensureOk(res)
     calls += 1
 
-    const { turnText, validCalls, usage } = await consumeCompletionStream(res, emitToken)
+    const { turnText, validCalls, usage } = await consumeCompletionStream(res, emitToken, emitThinking)
     fullText += (fullText && turnText ? '\n\n' : '') + turnText
     if (usage) {
       totals.usageRounds += 1
@@ -318,7 +431,7 @@ export async function chatWithRemoteAI(history, { signal, onToken, onToolResult,
     estimated: !hasUsage,
     rounds: totals.usageRounds || 1,
   }
-  return { text: finalText, stats }
+  return { text: finalText, thinking: fullThinking.trim(), stats }
 }
 
 /* ==================== 本地智能引擎（未配置 Key 时开箱即用） ==================== */
@@ -368,7 +481,7 @@ function summarizeAttachmentText(name, content, question) {
   return `已为你阅读并提取《${name}》的核心内容（原文约 ${text.length} 字）：\n\n${top.map((t, i) => `${i + 1}. ${t.s}`).join('\n')}${top.length ? '' : '\n- ' + text.slice(0, 160)}`
 }
 
-async function localSmartReply(question, attachments, { signal, onToken, onToolResult }) {
+async function localSmartReply(question, attachments, { signal, onToken, onToolResult, webSearch = false }) {
   const q = (question || '').trim()
   let reply = ''
   const toolResults = []
@@ -442,6 +555,25 @@ async function localSmartReply(question, attachments, { signal, onToken, onToolR
     else if (/课程表|课表/.test(q)) { reply = '「班级课程表」面板已从工具箱移除，当前课程与下一节课的提示仍显示在主页顶部。' }
   } else if (/^(你好|您好|hi|hello|在吗|早上好|下午好)/i.test(q)) {
     reply = `你好呀！我是班级 AI 助手，很高兴为你服务！\n\n我现在处于**本地智能模式**（无需联网和密钥即可使用）。你可以直接对我说：\n\n- 「帮我倒计时 5 分钟」「暂停计时」「打开计时器」\n- 「随机点名」或「抽 3 人」\n- 「切换到深色模式」\n- 「今天有什么课」「今天天气怎么样」「打开天气实况」\n\n也可以在「设置 → AI 大模型服务」填入 API Key，解锁大模型的自由问答、多模态识图和无限创作能力。`
+  } else if (webSearch) {
+    // 本地模式 + 在线搜索：直接检索并列出参考资料，不依赖大模型
+    const sq = toSearchQuery(q)
+    const sr = await searchWeb(sq, { count: 5, signal })
+    if (sr.ok && sr.results.length) {
+      onToolResult && onToolResult({
+        name: 'web_search',
+        args: { query: sq },
+        ok: true,
+        text: `联网搜索：${sq}（${sr.results.length} 条）`,
+        card: { type: 'web-search', query: sq, results: sr.results },
+      })
+      reply =
+        `🔎 已为你联网搜索「${q}」，找到 ${sr.results.length} 条参考资料：\n\n` +
+        sr.results.map((r, i) => `${i + 1}. **${r.title}**\n${r.snippet || ''}\n${r.url}`).join('\n\n') +
+        '\n\n小提示：接入大模型后，我可以把这些资料整理成更完整的答案。'
+    } else {
+      reply = `我尝试联网搜索「${q}」，但暂时没有拿到结果（${sr.error || '无结果'}）。\n\n可以换个关键词再试，或在「设置 → AI 大模型服务」接入大模型后再使用在线搜索。`
+    }
   } else {
     reply = `我收到了你的问题：「${q.slice(0, 60)}」。\n\n当前未配置在线大模型 API Key，我正处于**本地智能模式**，可以直接帮你控制大屏工具（计时、点名、切主题、打开页面）和查询天气、课表。\n\n✨ **想要我回答所有学科问题、看图识板书、批改作文吗？**\n前往「设置 → AI 大模型服务」：\n1. 选择 DeepSeek、通义千问或智谱（GLM-4-Flash 官方免费）\n2. 填入 API Key（自动保存在本机，不上传）\n3. 点击「测试连接」通过后，我就能秒变全科大模型助手啦！`
   }
@@ -467,12 +599,17 @@ async function localSmartReply(question, attachments, { signal, onToken, onToolR
 /**
  * 统一 AI 入口：优先调用远端大模型；未配置 Key 时走本地智能模式。
  */
-export async function sendAiMessage(history, { signal, onToken, onToolResult, modelOverride, forceLocal = false } = {}) {
+export async function sendAiMessage(history, { signal, onToken, onThinking, onToolResult, modelOverride, forceLocal = false } = {}) {
   const lastUser = [...history].reverse().find((m) => m.role === 'user')
   const useLocal = forceLocal || (!settings.ai.apiKey.trim() && settings.ai.preset !== 'ollama')
   const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
   if (useLocal) {
-    const res = await localSmartReply(lastUser?.text || '', lastUser?.attachments || [], { signal, onToken, onToolResult })
+    const res = await localSmartReply(lastUser?.text || '', lastUser?.attachments || [], {
+      signal,
+      onToken,
+      onToolResult,
+      webSearch: !!settings.ai.webSearch,
+    })
     const endedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
     const text = String(res?.text || '')
     return {
@@ -491,8 +628,8 @@ export async function sendAiMessage(history, { signal, onToken, onToolResult, mo
       },
     }
   }
-  const res = await chatWithRemoteAI(history, { signal, onToken, onToolResult, modelOverride })
-  return { aborted: false, text: res.text, stats: res.stats }
+  const res = await chatWithRemoteAI(history, { signal, onToken, onThinking, onToolResult, modelOverride })
+  return { aborted: false, text: res.text, thinking: res.thinking || '', stats: res.stats }
 }
 
 export async function testAiConnection({ silentSignal } = {}) {

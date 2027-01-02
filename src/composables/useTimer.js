@@ -15,6 +15,12 @@ const elapsedMs = ref(0)
 const countdownTotal = ref(0)
 const finishCount = ref(0)
 
+/* 浮层窗口（小黑头顶迷你计时）里把「响铃 / 系统通知」交给主窗口统一播报，避免两个窗口同时响两声 */
+let silentFinishMode = false
+export function configureTimer(opts = {}) {
+  if (typeof opts.silentFinish === 'boolean') silentFinishMode = !!opts.silentFinish
+}
+
 const finishListeners = new Set()
 export function onTimerFinish(fn) {
   finishListeners.add(fn)
@@ -22,6 +28,29 @@ export function onTimerFinish(fn) {
 }
 
 let ticker = null
+
+/* ---------- 跨窗口同步（主窗口 ↔ 迷你计时浮层，同源 BroadcastChannel） ----------
+   状态以快照广播：mode / running / runStartedAt / elapsedMs / countdownTotal / finishCount。
+   收到远端快照时直接套用并重启本地走时器，不再回广播（避免来回乒乓）。 */
+const TIMER_CHANNEL = 'aitab-timer-v1'
+let channel = null
+let applyingRemote = false
+
+function snapshotState() {
+  return {
+    mode: mode.value,
+    running: running.value,
+    runStartedAt: runStartedAt.value,
+    elapsedMs: elapsedMs.value,
+    countdownTotal: countdownTotal.value,
+    finishCount: finishCount.value,
+  }
+}
+
+function broadcast() {
+  if (applyingRemote || !channel) return
+  try { channel.postMessage({ type: 'state', state: snapshotState() }) } catch {}
+}
 
 const totalElapsedMs = computed(
   () => elapsedMs.value + (running.value ? Math.max(0, nowMs.value - runStartedAt.value) : 0),
@@ -45,12 +74,7 @@ function stopTicker() {
   }
 }
 
-function finishCountdown() {
-  elapsedMs.value = countdownTotal.value * 1000
-  running.value = false
-  nowMs.value = Date.now()
-  stopTicker()
-  finishCount.value++
+function runFinishEffects() {
   playChime(3)
   toast('⏰ 时间到！', 'error', 5000)
   if (settings.general.notify && 'Notification' in window && Notification.permission === 'granted') {
@@ -61,6 +85,56 @@ function finishCountdown() {
   finishListeners.forEach((fn) => {
     try { fn() } catch (e) { console.error(e) }
   })
+}
+
+function finishCountdown() {
+  elapsedMs.value = countdownTotal.value * 1000
+  running.value = false
+  nowMs.value = Date.now()
+  stopTicker()
+  finishCount.value++
+  if (!silentFinishMode) runFinishEffects()
+  broadcast()
+}
+
+function applyRemote(s) {
+  if (!s || typeof s !== 'object') return
+  const nextMode = s.mode === 'countdown' ? 'countdown' : 'countup'
+  const nextRunning = !!s.running
+  const nextTotal = Math.max(0, Number(s.countdownTotal) || 0)
+  const nextElapsed = Math.max(0, Number(s.elapsedMs) || 0)
+  const nextStarted = Number(s.runStartedAt) || 0
+  const nextFinish = Math.max(0, Number(s.finishCount) || 0)
+  const remoteFinished = nextFinish > finishCount.value
+  applyingRemote = true
+  mode.value = nextMode
+  countdownTotal.value = nextTotal
+  elapsedMs.value = nextElapsed
+  runStartedAt.value = nextStarted
+  finishCount.value = nextFinish
+  nowMs.value = Date.now()
+  running.value = nextRunning
+  if (nextRunning) startTicker()
+  else stopTicker()
+  applyingRemote = false
+  // 另一个窗口先检测到倒计时结束：主窗口补播提醒（浮层窗口 silent，不重复响铃）
+  if (remoteFinished && !silentFinishMode) runFinishEffects()
+}
+
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    channel = new BroadcastChannel(TIMER_CHANNEL)
+    channel.onmessage = (ev) => {
+      const d = ev && ev.data
+      if (!d || typeof d !== 'object') return
+      if (d.type === 'state') applyRemote(d.state)
+      else if (d.type === 'req') broadcast()
+    }
+    // 新窗口（如迷你计时浮层）挂载时索取当前状态
+    try { channel.postMessage({ type: 'req' }) } catch {}
+  } catch {
+    channel = null
+  }
 }
 
 function startTicker() {
@@ -87,6 +161,7 @@ function start() {
   nowMs.value = Date.now()
   running.value = true
   startTicker()
+  broadcast()
 }
 
 function pause() {
@@ -95,6 +170,7 @@ function pause() {
   elapsedMs.value += Math.max(0, nowMs.value - runStartedAt.value)
   running.value = false
   stopTicker()
+  broadcast()
 }
 
 function reset() {
@@ -103,6 +179,7 @@ function reset() {
   elapsedMs.value = 0
   runStartedAt.value = 0
   nowMs.value = Date.now()
+  broadcast()
 }
 
 function setMode(m) {
@@ -112,6 +189,7 @@ function setMode(m) {
   elapsedMs.value = 0
   countdownTotal.value = 0
   nowMs.value = Date.now()
+  broadcast()
 }
 
 function setCountdown(totalSec) {
@@ -123,6 +201,7 @@ function setCountdown(totalSec) {
   elapsedMs.value = 0
   runStartedAt.value = 0
   nowMs.value = Date.now()
+  broadcast()
 }
 
 function startCountdown(totalSec) {
@@ -133,6 +212,38 @@ function startCountdown(totalSec) {
 function clearTimer() {
   reset()
   countdownTotal.value = 0
+  broadcast()
+}
+
+/* 滑动数字 / 滚轮调整时间：sec 是「显示值」的目标秒数——
+   倒计时 = 剩余时间（未开始即总时长；进行中保持已走时间不变、只改剩余），正计时 = 已走时间。
+   返回实际生效的秒数（用于拖动累加时对齐）。 */
+function setTimerSeconds(sec) {
+  const target = Math.max(0, Math.round(Number(sec) || 0))
+  const now = Date.now()
+  if (mode.value === 'countdown') {
+    if (running.value) {
+      nowMs.value = now
+      const elapsed = elapsedMs.value + Math.max(0, now - runStartedAt.value)
+      if (target <= 0) {
+        // 滑到 0 视为到点
+        finishCountdown()
+        return 0
+      }
+      countdownTotal.value = Math.ceil(elapsed / 1000) + target
+    } else {
+      countdownTotal.value = target
+      elapsedMs.value = 0
+      runStartedAt.value = 0
+      nowMs.value = now
+    }
+  } else {
+    elapsedMs.value = target * 1000
+    nowMs.value = now
+    if (running.value) runStartedAt.value = now
+  }
+  broadcast()
+  return target
 }
 
 export function formatSeconds(sec) {
@@ -162,6 +273,7 @@ export function useTimer() {
     setCountdown,
     startCountdown,
     clearTimer,
+    setTimerSeconds,
     formatSeconds,
   }
 }

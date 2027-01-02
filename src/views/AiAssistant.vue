@@ -71,8 +71,25 @@
                 <ToolRunCard v-for="(run, ri) in m.toolRuns" :key="run.id || ri" :run="run" />
               </div>
 
+              <!-- 思考过程：推理模型的推理内容流式输出，可折叠（生成中自动展开，结束后自动收起） -->
+              <div v-if="m.thinking" class="think-box" :class="{ open: isThinkOpen(m), streaming: isThinking(m) }">
+                <button
+                  type="button"
+                  class="think-head"
+                  role="button"
+                  :aria-expanded="isThinkOpen(m)"
+                  :title="isThinkOpen(m) ? '收起思考过程' : '展开思考过程'"
+                  @click="toggleThink(m)"
+                >
+                  <Icon name="lightbulb" :size="13" />
+                  <span class="think-title">{{ thinkTitle(m) }}</span>
+                  <Icon name="chevron-down" :size="12" class="think-caret" />
+                </button>
+                <div v-show="isThinkOpen(m)" class="think-body">{{ m.thinking }}</div>
+              </div>
+
               <!-- 正文：流式 markdown 或思考流光字 -->
-              <div v-if="m.loading && !m.text" class="ai-thinking">
+              <div v-if="m.loading && !m.text && !m.thinking" class="ai-thinking">
                 <!-- 组件库 #10 思考流光字：阶段胶囊可点，计时自动走 -->
                 <MotionComp
                   comp="text-shimmer"
@@ -224,13 +241,33 @@
 
                   <div class="eff-sep" />
 
-                  <div class="eff-section eff-section-slider">
-                    <div class="eff-label eff-label-row">
-                      <span>思考档位</span>
-                      <b class="eff-value" :style="{ color: effortMeta.color }">{{ effortMeta.name }}</b>
+                  <div class="eff-section eff-bottom">
+                    <!-- 思考档位条左侧空白处：在线搜索选项框 -->
+                    <button
+                      type="button"
+                      class="ws-toggle"
+                      :class="{ on: settings.ai.webSearch }"
+                      role="checkbox"
+                      :aria-checked="!!settings.ai.webSearch"
+                      :title="settings.ai.webSearch ? '在线搜索已开启：AI 可联网检索最新资料' : '开启在线搜索：AI 可联网检索最新资料'"
+                      @click="toggleWebSearch"
+                    >
+                      <span class="ws-box" aria-hidden="true">
+                        <Icon v-if="settings.ai.webSearch" name="check" :size="11" :stroke="2.6" />
+                      </span>
+                      <span class="ws-text">
+                        <span class="ws-title">在线搜索</span>
+                        <span class="ws-desc">联网查最新资料</span>
+                      </span>
+                    </button>
+                    <div class="eff-section-slider">
+                      <div class="eff-label eff-label-row">
+                        <span>思考档位</span>
+                        <b class="eff-value" :style="{ color: effortMeta.color }">{{ effortMeta.name }}</b>
+                      </div>
+                      <ThinkingSlider v-if="effortLevels.length > 1" v-model="settings.ai.effort" :levels="effortLevels" />
+                      <p v-else class="effort-single">该模型仅提供固定档位「{{ effortMeta.name }}」，无需调节。</p>
                     </div>
-                    <ThinkingSlider v-if="effortLevels.length > 1" v-model="settings.ai.effort" :levels="effortLevels" />
-                    <p v-else class="effort-single">该模型仅提供固定档位「{{ effortMeta.name }}」，无需调节。</p>
                   </div>
                 </div>
               </UiPopover>
@@ -450,6 +487,38 @@ function selectModelInline(m) {
   toast(`已切换为「${m.name}」`, 'success')
 }
 
+/* 在线搜索：档位面板左侧复选框，写入 settings.ai.webSearch（useSettings 自动持久化） */
+function toggleWebSearch() {
+  settings.ai.webSearch = !settings.ai.webSearch
+}
+
+/* ==================== 思考过程（流式显示 + 折叠） ==================== */
+const thinkOverrides = ref({}) // 消息 id -> 用户手动展开/收起；未设置时生成中展开、结束后收起
+function isThinking(m) {
+  return !!m.thinkingLive && !!m.loading
+}
+function isThinkOpen(m) {
+  const k = m.id
+  if (!k) return isThinking(m)
+  const o = thinkOverrides.value[k]
+  return o === undefined ? isThinking(m) : !!o
+}
+function toggleThink(m) {
+  const k = m.id
+  if (!k) return
+  thinkOverrides.value = { ...thinkOverrides.value, [k]: !isThinkOpen(m) }
+}
+function thinkTitle(m) {
+  if (isThinking(m)) return '正在思考…'
+  if (m.stopped) return '思考过程 · 已停止'
+  const ms = Number(m.stats?.ttftMs) || 0
+  if (ms >= 1000) {
+    if (ms < 60000) return `已深度思考 · 用时 ${(ms / 1000).toFixed(1)} 秒`
+    return `已深度思考 · 用时 ${Math.floor(ms / 60000)} 分 ${Math.round((ms % 60000) / 1000)} 秒`
+  }
+  return '已深度思考'
+}
+
 function goAiSettings() {
   effortOpen.value = false
   plusOpen.value = false
@@ -469,6 +538,9 @@ function onChatScroll() {
   stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 90
 }
 watch(() => messages.value.at(-1)?.text, () => {
+  if (stickToBottom.value) scrollToBottom()
+})
+watch(() => messages.value.at(-1)?.thinking, () => {
   if (stickToBottom.value) scrollToBottom()
 })
 watch(() => messages.value.length, () => {
@@ -894,11 +966,76 @@ function handleClearHistory() {
   inset: 0;
   pointer-events: none;
 }
-/* 思考档位滑杆靠右排布，尺寸比加宽前再小一圈（308px × 0.8 ≈ 246px，轨道/旋钮由 --ts-s 等比缩小） */
+/* 档位面板底部一行：左侧在线搜索选项框，右侧思考档位滑杆（308px × 0.8 ≈ 246px，靠右排布） */
+.eff-bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+}
 .eff-section-slider {
   width: 246px;
   max-width: 100%;
   margin-left: auto;
+  flex: none;
+}
+.ws-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g2);
+  padding: 0 var(--g1);
+  margin-left: calc(var(--g1) * -1);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  text-align: left;
+  transition: background 0.18s ease;
+}
+@media (hover: hover) {
+  .ws-toggle:hover {
+    background: var(--fill-1);
+  }
+}
+.ws-box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-xs);
+  border: 1.5px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--on-accent);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.ws-toggle.on .ws-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ws-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ws-title {
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.ws-toggle.on .ws-title {
+  color: var(--accent-text);
+}
+.ws-desc {
+  font-size: var(--t-caption);
+  line-height: 1.35;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .effort-pop .eff-cap {
   display: flex;
@@ -1118,6 +1255,72 @@ function handleClearHistory() {
 }
 .ai-thinking :deep(.ts-ai) {
   margin-top: 0;
+}
+
+/* ---------- 思考过程（推理模型流式输出，可折叠） ---------- */
+.think-box {
+  width: 100%;
+  margin-bottom: var(--g2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2xl);
+  background: var(--paper);
+  overflow: hidden;
+}
+.think-head {
+  display: flex;
+  align-items: center;
+  gap: var(--g1);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--g1) var(--g3);
+  border: 0;
+  background: transparent;
+  font-size: var(--t-footnote);
+  line-height: var(--lh-footnote);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+  text-align: left;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+@media (hover: hover) {
+  .think-head:hover {
+    background: var(--fill-1);
+    color: var(--text-2);
+  }
+}
+.think-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.think-box.streaming .think-title {
+  color: var(--accent-text);
+}
+.think-caret {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+.think-box.open .think-caret {
+  transform: rotate(180deg);
+}
+.think-body {
+  padding: 0 var(--g3) var(--g2);
+  font-size: var(--t-footnote);
+  line-height: 1.7;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.think-box.streaming .think-body::after {
+  content: '▍';
+  color: var(--accent);
+  margin-left: 1px;
+  animation: cursorBlink 1s steps(2) infinite;
 }
 
 /* ---------- 消息 ---------- */

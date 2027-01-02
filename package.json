@@ -1,7 +1,7 @@
 {
   "name": "aitab",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.7",
   "type": "module",
   "main": "electron/main.mjs",
   "description": "面向教室大屏的班级 AI 工具箱（桌面悬浮窗）",
@@ -53,6 +53,10 @@
       {
         "from": "pet",
         "to": "pet"
+      },
+      {
+        "from": "reference/xiaohei-touch-patch",
+        "to": "pet-patch"
       }
     ],
     "win": {

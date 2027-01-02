@@ -6,6 +6,8 @@ import { findTool } from '../data/tools.js'
 import { requestTool } from '../composables/useToolIntent.js'
 import { playWin } from './sound.js'
 import { fetchWeather } from './weather.js'
+import { searchWeb, formatSearchResultsText } from './webSearch.js'
+import { petSay } from './petBridge.js'
 
 const appBridge = {
   navigate: null,
@@ -147,7 +149,39 @@ export const TOOL_DEFINITIONS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'pet_say',
+      description: '让桌面上的小黑桌宠说一句话（显示为桌宠气泡字幕），可用于课堂提醒、点名结果播报、鼓励或趣味互动',
+      parameters: {
+        type: 'object',
+        properties: {
+          text: { type: 'string', description: '要对班级说的话，简洁口语化，建议 30 字以内' },
+          seconds: { type: 'number', description: '气泡停留秒数，1–15，默认 5' },
+        },
+        required: ['text'],
+      },
+    },
+  },
 ]
+
+/** 在线搜索工具：仅在设置里勾选「在线搜索」时随请求一起下发给模型 */
+export const WEB_SEARCH_TOOL = {
+  type: 'function',
+  function: {
+    name: 'web_search',
+    description: '联网搜索最新网页资料（新闻、实时数据、事实核查、你不确定的知识）。返回标题、摘要与来源链接。',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: '搜索关键词，简洁明确' },
+        count: { type: 'number', description: '返回结果条数，默认 5，最多 8' },
+      },
+      required: ['query'],
+    },
+  },
+}
 
 const VIEW_NAMES = { home: '主页', files: '文件管理', ai: 'AI 助手', tools: '工具箱', settings: '设置' }
 const THEME_NAMES = { light: '浅色模式', dark: '深色模式', auto: '跟随系统' }
@@ -193,9 +227,23 @@ export async function executeToolboxTool(name, rawArgs = {}) {
       playWin()
       const list = res.students.map((s) => (s.name ? `${s.num} 号 ${s.name}` : `${s.num} 号`)).join('、')
       const note = res.refilled ? '（本轮名单已点完一遍，已自动开启新一轮）' : ''
+      if (settings.general.petSayRollCall) {
+        try { petSay(`抽到 ${list}`, { seconds: 5 }) } catch {}
+      }
       return {
         text: `本次随机点到了：${list}${note}。请起立回答问题！`,
         card: { type: 'roll-call', students: res.students, refilled: res.refilled },
+      }
+    }
+
+    case 'pet_say': {
+      const text = String(args.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)
+      if (!text) return { text: '缺少要对小黑说的话。' }
+      const r = await petSay(text, { seconds: Number(args.seconds) || 5 })
+      if (!r.ok) return { text: '桌宠暂时没有响应（可能未启动），无法让小黑说话。' }
+      return {
+        text: `已让小黑说：「${text}」`,
+        card: { type: 'pet-say', text },
       }
     }
 
@@ -263,6 +311,14 @@ export async function executeToolboxTool(name, rawArgs = {}) {
         text: `${DAY_LABELS[idx]}课程（共 ${courses.length} 节）：${courses.map((c, i) => `${i + 1}.${c}`).join('，')}。${extra}`,
         card: { type: 'schedule', label: DAY_LABELS[idx], courses, currentIndex: key === DAY_KEYS[cur.dayIdx] && cur.current ? cur.current.index : -1 },
       }
+    }
+
+    case 'web_search': {
+      const q = String(args.query || '').trim()
+      if (!q) return { text: '缺少搜索关键词。' }
+      const r = await searchWeb(q, { count: Number(args.count) || 5 })
+      if (!r.ok) return { text: `联网搜索失败：${r.error || '未知错误'}`, card: { type: 'web-search', query: q, results: [], error: r.error || '' } }
+      return { text: formatSearchResultsText(q, r.results), card: { type: 'web-search', query: q, results: r.results } }
     }
 
     default:

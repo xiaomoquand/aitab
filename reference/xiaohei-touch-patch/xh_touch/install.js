@@ -63,6 +63,8 @@ if (!global.__xhTouchInstalled) {
       run(wc, 'sling_touch.js', 'slings');
       run(wc, 'quiet_mode.js', 'quiet');
       run(wc, 'petwake.js', 'petwake');
+      run(wc, 'pet_control.js', 'pet-control');
+      run(wc, 'toolbox_menu.js', 'toolbox-menu');
       run(wc, 'fs_pause.js', 'fspause');
     }
     function injectSettings(wc) {

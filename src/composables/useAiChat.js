@@ -138,6 +138,8 @@ function serializeMessage(m) {
     disliked: !!m.disliked,
     toolRuns: Array.isArray(m.toolRuns) ? clonePlain(m.toolRuns, []) : [],
   }
+  const thinking = String(m.thinking || '')
+  if (thinking) out.thinking = thinking.slice(0, 16000)
   const stats = cleanStats(m.stats)
   if (stats) out.stats = stats
   const atts = cleanAttachmentsForStorage(m.attachments)
@@ -251,7 +253,16 @@ async function runCompletion(reply, historyForApi, { forceLocal = false } = {}) 
   const onToken = (chunk) => {
     if (isStale() || !chunk) return
     reply.loading = false
+    reply.thinkingLive = false
     reply.text += chunk
+  }
+
+  // 思考过程流式增量：边到边追加，界面实时显示（结束后保留可折叠）
+  const onThinking = (chunk) => {
+    if (isStale() || !chunk) return
+    if (typeof reply.thinking !== 'string') reply.thinking = ''
+    reply.thinking += chunk
+    reply.thinkingLive = true
   }
 
   const onToolResult = (run) => {
@@ -271,16 +282,19 @@ async function runCompletion(reply, historyForApi, { forceLocal = false } = {}) 
     const res = await sendAiMessage(historyForApi, {
       signal: controller.signal,
       onToken,
+      onThinking,
       onToolResult,
       forceLocal: !!forceLocal,
     })
     if (myRunId !== activeRunId) return
     reply.loading = false
+    reply.thinkingLive = false
     if (controller.signal.aborted || res?.aborted) {
       reply.stopped = true
       reply.error = ''
       if (!reply.text.trim()) reply.text = '已停止生成'
     } else {
+      if (!reply.thinking.trim() && res?.thinking) reply.thinking = String(res.thinking)
       if (!reply.text.trim() && res?.text) reply.text = String(res.text)
       if (!reply.text.trim() && !reply.toolRuns.length) reply.text = '已完成回复。'
       if (settings.general.tts && reply.text.trim()) {
@@ -293,6 +307,7 @@ async function runCompletion(reply, historyForApi, { forceLocal = false } = {}) 
   } catch (err) {
     if (myRunId !== activeRunId) return
     reply.loading = false
+    reply.thinkingLive = false
     if (err?.name === 'AbortError' || controller.signal.aborted) {
       reply.stopped = true
       reply.error = ''
@@ -372,6 +387,7 @@ function send(text, attachments) {
     id: uid('a'),
     role: 'ai',
     text: '',
+    thinking: '',
     loading: true,
     error: '',
     toolRuns: [],
@@ -394,6 +410,7 @@ function stopGenerate({ save = true } = {}) {
   const reply = activeReply || messages.value[messages.value.length - 1]
   if (reply && reply.role === 'ai' && reply.loading) {
     reply.loading = false
+    reply.thinkingLive = false
     reply.stopped = true
     if (!reply.text.trim()) reply.text = '已停止生成'
     if (reply.stats) {
@@ -422,6 +439,8 @@ function regenerate(index, forceLocal = false) {
 
   reply.loading = true
   reply.text = ''
+  reply.thinking = ''
+  reply.thinkingLive = false
   reply.error = ''
   reply.toolRuns = []
   reply.liked = false
@@ -564,6 +583,11 @@ const sessionStats = computed(() => {
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', () => {
     saveCurrentConversation()
+  })
+  // 其他窗口（「快速识别屏幕」独立浮层）写入历史记录时，同步刷新主窗口的会话列表
+  window.addEventListener('storage', (e) => {
+    if (!e || e.key !== STORAGE_KEY) return
+    try { conversations.value = loadConversations() } catch {}
   })
 }
 

@@ -12,8 +12,11 @@
   if (typeof ipcRenderer === 'undefined' || typeof fetch !== 'function') return;
   window.__xhPetwake = true;
 
-  var PORTS = [5173];
-  for (var p = 5199; p <= 5219; p++) PORTS.push(p);
+  // 桌面版（Electron 内置服务 5199–5219）优先，开发服务器（5173）仅作兜底：
+  // 避免开发服务器还在跑时桌宠连到 5173，导致桌面版里的菜单动作 / 气泡指令全部落空。
+  var DEV_PORT = 5173;
+  var DESKTOP_PORTS = [];
+  for (var p = 5199; p <= 5219; p++) DESKTOP_PORTS.push(p);
   var POLL_MS = 700;
   var SCAN_MS = 1500;
   var SCAN_TIMEOUT = 350;
@@ -26,6 +29,7 @@
   var fullscreen = false;
   var scanning = false;
   var lastScanAt = 0;
+  var lastUpgradeAt = 0;
   var lastKeep = null;
   var busy = false;
   var lastLogMsg = '';
@@ -79,22 +83,36 @@
     });
   }
 
+  function probeDesktop() {
+    var list = DESKTOP_PORTS.map(probe);
+    if (typeof Promise.any === 'function') {
+      return Promise.any(list).catch(function () { return null; });
+    }
+    return Promise.all(list.map(function (x) { return x.catch(function () { return null; }); })).then(function (arr) {
+      for (var i = 0; i < arr.length; i++) if (arr[i]) return arr[i];
+      return null;
+    });
+  }
+
+  function probeDev() {
+    return probe(DEV_PORT).catch(function () { return null; });
+  }
+
   function discover() {
     if (scanning) return Promise.resolve(null);
     if (Date.now() - lastScanAt < SCAN_MS) return Promise.resolve(null);
     scanning = true;
     lastScanAt = Date.now();
-    var list = PORTS.map(probe);
-    var p;
-    if (typeof Promise.any === 'function') {
-      p = Promise.any(list).catch(function () { return null; });
-    } else {
-      p = Promise.all(list.map(function (x) { return x.catch(function () { return null; }); })).then(function (arr) {
-        for (var i = 0; i < arr.length; i++) if (arr[i]) return arr[i];
-        return null;
-      });
-    }
-    return p.then(function (r) { scanning = false; return r; });
+    return probeDesktop().then(function (found) {
+      if (found) return found;
+      return probeDev();
+    }).then(function (r) {
+      scanning = false;
+      return r;
+    }, function () {
+      scanning = false;
+      return null;
+    });
   }
 
   // ---- keep-visible contract with fs_pause.js ----
@@ -149,6 +167,7 @@
         base = found.base;
         setBridge(true);
         applyState(found.state);
+        flushOutbox();
         log('bridge found at ' + base);
       });
     } else {
@@ -161,18 +180,67 @@
         }
         setBridge(true);
         applyState(j);
+        // 当前连着开发桥（5173）时，定期探测桌面版桥；一旦桌面版启动就自动切过去
+        if (base.indexOf(':' + DEV_PORT) >= 0 && Date.now() - lastUpgradeAt >= 5000) {
+          lastUpgradeAt = Date.now();
+          return probeDesktop().then(function (found) {
+            if (found && base && base !== found.base) {
+              base = found.base;
+              setBridge(true);
+              applyState(found.state);
+              flushOutbox();
+              log('bridge upgraded to ' + base);
+            }
+          });
+        }
       });
     }
     chain.catch(function () {}).then(function () { busy = false; applyShowFull(); });
   }
 
   // ---- pet click -> wake / raise ----
-  function post(path) {
+  var outbox = [];
+
+  function sendRaw(path, body) {
     if (!base) return;
     try {
-      fetch(base + path, { method: 'POST', cache: 'no-store' }).catch(function () {});
+      var opt = { method: 'POST', cache: 'no-store' };
+      if (body && typeof body === 'object') {
+        opt.headers = { 'Content-Type': 'application/json' };
+        opt.body = JSON.stringify(body);
+      }
+      fetch(base + path, opt).catch(function () {});
     } catch (_) {}
   }
+
+  function post(path, body) {
+    if (!base) {
+      // 桥还没探测到（刚启动）：先排队，等发现成功后补发
+      if (outbox.length < 8) outbox.push([path, body || null]);
+      return;
+    }
+    sendRaw(path, body);
+  }
+
+  function flushOutbox() {
+    if (!base || !outbox.length) return;
+    var list = outbox.splice(0, outbox.length);
+    for (var i = 0; i < list.length; i++) sendRaw(list[i][0], list[i][1]);
+  }
+
+  // 供同进程其他注入脚本（如 toolbox_menu.js）复用桥地址与排队逻辑
+  window.__xhPetwakeSend = function (path, body) {
+    post(path, body);
+  };
+
+  // 供 pet_control.js 轮询指令队列（桥未发现时返回 null，由调用方下个周期重试）
+  window.__xhPetwakeGet = function (path, ms) {
+    if (!base) return Promise.resolve(null);
+    return fetchJson(base + path, ms || 1500);
+  };
+  window.__xhPetwakeBridgeOk = function () { return bridgeOk; };
+  // 供其他注入脚本拼本地桥地址（如 toolbox_menu.js 加载菜单字体 /__fonts/*）
+  window.__xhPetwakeBase = function () { return base; };
 
   function menusOpen() {
     try { if (typeof menuOpen !== 'undefined' && menuOpen) return true; } catch (_) {}

@@ -1,0 +1,22 @@
+/* 桌面浮层窗口（?overlay=rollcall|timer|screen）全局底色：窗口本身透明，卡片自绘底色 */
+html.overlay-mode,
+html.overlay-mode body,
+html.overlay-mode #app {
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+}
+html.overlay-mode body {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.overlay-mode *,
+html.overlay-mode *::before,
+html.overlay-mode *::after {
+  box-sizing: border-box;
+}
+html.overlay-mode button {
+  font-family: inherit;
+}

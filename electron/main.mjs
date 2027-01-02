@@ -8,11 +8,12 @@
  *     /__autopager/* 外部窗口自动翻页滚轮宏
  *     /__petwake/*   小黑悬浮球唤醒桥（含 raise 拉回前台）
  *     /__fsbridge/*  此电脑模式只读磁盘桥
+ *     /__websearch   在线搜索桥（必应 RSS 检索，供 AI 助手「在线搜索」选项使用）
  *     /__dev_credentials  和风天气凭据注入（运行时读本机 .env.local，不进构建产物）
  * - 窗口标题固定「班级 AI 工具箱」（与 tools/win-macro.ps1 的 raise 匹配标题一致）
  */
 import electron from 'electron'
-const { app, BrowserWindow, Menu, shell, session, dialog, ipcMain, screen } = electron
+const { app, BrowserWindow, Menu, shell, session, dialog, ipcMain, screen, desktopCapturer } = electron
 import http from 'node:http'
 import { spawn, execFile, execFileSync } from 'node:child_process'
 import net from 'node:net'
@@ -26,9 +27,13 @@ import {
   makePetWakeHandler,
   makeFsBridgeHandler,
   makeRandomNoiseHandler,
+  makeWebSearchHandler,
+  makeFontHandler,
   macroScriptPath,
   parseEnvLocal,
 } from '../server/bridges.mjs'
+import { createPetHost } from './petHost.mjs'
+import { pickArea, centerInArea, rightCenterInArea, abovePet } from './overlayLayout.mjs'
 
 const WINDOW_TITLE = '班级 AI 工具箱'
 const gotLock = app.requestSingleInstanceLock()
@@ -39,7 +44,9 @@ if (!gotLock) {
 let mainWin = null
 let server = null
 let autopagerHandler = null
-let petProc = null
+let petHost = null
+let serverPort = 0
+let petWakeHandler = null
 
 /** 汇总运行时凭据：优先环境变量，其次 exe 同目录 / 安装资源目录 / 用户数据目录下的 .env.local */
 async function loadRuntimeCredentials() {
@@ -140,23 +147,34 @@ function findFreePort(start) {
 
 async function startServer(distDir, cred) {
   const port = await findFreePort(5199)
+  serverPort = port
   autopagerHandler = makeAutoPagerHandler({ macroScript: macroScriptPath(app.getAppPath()) })
+  petWakeHandler = makePetWakeHandler({
+    macroScript: macroScriptPath(app.getAppPath()),
+    petHost: initPetHost(),
+    // 点桌宠唤回：窗口若被 × 隐藏或最小化，先 show 出来，再由 win-macro 拉前台
+    onRaise: async () => {
+      if (!mainWin || mainWin.isDestroyed()) return { ok: false, error: 'window-not-found' }
+      const wasVisible = mainWin.isVisible()
+      if (mainWin.isMinimized()) mainWin.restore()
+      if (!wasVisible) mainWin.show()
+      return { ok: true, pre: wasVisible ? 'visible' : 'shown', title: WINDOW_TITLE, proc: '班级AI工具箱' }
+    },
+  })
   const handlers = [
     makeAiRelayHandler(),
     autopagerHandler,
-    makePetWakeHandler({
-      macroScript: macroScriptPath(app.getAppPath()),
-      // 点桌宠唤回：窗口若被 × 隐藏或最小化，先 show 出来，再由 win-macro 拉前台
-      onRaise: async () => {
-        if (!mainWin || mainWin.isDestroyed()) return { ok: false, error: 'window-not-found' }
-        const wasVisible = mainWin.isVisible()
-        if (mainWin.isMinimized()) mainWin.restore()
-        if (!wasVisible) mainWin.show()
-        return { ok: true, pre: wasVisible ? 'visible' : 'shown', title: WINDOW_TITLE, proc: '班级AI工具箱' }
-      },
-    }),
+    petWakeHandler,
     makeFsBridgeHandler(),
     makeRandomNoiseHandler(),
+    makeWebSearchHandler(),
+    // 桌宠菜单字体（小黑 file:// 页面跨源加载主界面同款字体）
+    makeFontHandler({
+      roots: [
+        nodePath.join(distDir, 'assets'),
+        nodePath.join(app.getAppPath(), 'src', 'assets', 'fonts'),
+      ],
+    }),
     credentialsHandler(cred),
     makeStaticHandler(distDir),
   ]
@@ -523,42 +541,28 @@ async function ensureOfmRunning({ waitMs = 30000 } = {}) {
 }
 
 /**
- * 集成桌宠（小黑桌宠）：工具箱启动时自动拉起，退出时一并结束。
- * 查找顺序：环境变量 AITAB_PET_EXE → resources/pet → exe 同目录 pet/ → 开发目录 pet/ → exe 同级 xiaohei-pet/。
- * 设置环境变量 AITAB_PET=0 可关闭自动启动。
+ * 集成桌宠（小黑桌宠）：由 petHost 统一托管进程生命周期、补丁自动同步与启停开关。
+ * 查找顺序：AITAB_PET_EXE / AITAB_PET_DIR → resources/pet → exe 同目录 pet/ → 开发目录 pet/ → exe 同级 xiaohei-pet/。
+ * 设置环境变量 AITAB_PET=0 可临时关闭自动启动。
  */
-function findPetExe() {
-  if (process.env.AITAB_PET === '0') return ''
-  const cands = []
-  if (process.env.AITAB_PET_EXE) cands.push(process.env.AITAB_PET_EXE)
-  try { cands.push(nodePath.join(process.resourcesPath, 'pet', 'xiaohei-pet.exe')) } catch {}
-  try { cands.push(nodePath.join(nodePath.dirname(app.getPath('exe')), 'pet', 'xiaohei-pet.exe')) } catch {}
-  try { cands.push(nodePath.join(app.getAppPath(), 'pet', 'xiaohei-pet.exe')) } catch {}
-  try { cands.push(nodePath.join(nodePath.dirname(app.getPath('exe')), 'xiaohei-pet', 'xiaohei-pet.exe')) } catch {}
-  for (const p of cands) {
-    try { if (p && fs.existsSync(p)) return p } catch {}
-  }
-  return ''
-}
-
-function startPet() {
-  if (petProc) return
-  const exe = findPetExe()
-  if (!exe) return
-  try {
-    petProc = spawn(exe, [], { cwd: nodePath.dirname(exe), stdio: 'ignore', windowsHide: false })
-    petProc.on('exit', () => { petProc = null })
-    petProc.on('error', () => { petProc = null })
-  } catch {
-    petProc = null
-  }
-}
-
-function stopPet() {
-  if (!petProc) return
-  const p = petProc
-  petProc = null
-  try { p.kill() } catch {}
+function initPetHost() {
+  if (petHost) return petHost
+  let exeDir = ''
+  let userDataDir = ''
+  try { exeDir = nodePath.dirname(app.getPath('exe')) } catch {}
+  try { userDataDir = app.getPath('userData') } catch {}
+  petHost = createPetHost({
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath || '',
+    exeDir,
+    userDataDir,
+    env: process.env,
+    onChange: () => {
+      // 状态变化时推送渲染端（设置页桌宠卡片实时刷新）
+      try { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('aitab-pet-changed') } catch {}
+    },
+  })
+  return petHost
 }
 
 function createWindow(port) {
@@ -586,6 +590,9 @@ function createWindow(port) {
       contextIsolation: true,
       nodeIntegration: false,
       spellcheck: false,
+      // 窗口隐藏 / 最小化时也要保持桌宠动作轮询（/__petwake/state）与息屏唤醒（/__petwake/state）即时响应，
+      // 否则 Chromium 后台节流会把 600ms 轮询拖到约 1 分钟一次，桌宠菜单点了半天没反应
+      backgroundThrottling: false,
     },
   })
   // 标题保持固定，供小黑悬浮球 raise 按标题找窗口
@@ -627,6 +634,273 @@ ipcMain.handle('aitab-close', () => {
   if (mainWin) mainWin.hide()
 })
 
+/* ---------- 桌宠菜单独立浮层（抽号居中 / 小黑头顶迷你计时 / 快速识别屏幕） ----------
+   三个浮层共用同一份渲染端产物（?overlay=rollcall|timer|screen），透明无边框、置顶、不进任务栏：
+   - rollcall：屏幕正中，鼠标穿透 + 不抢焦点，展示 5 秒自动隐藏（不打开主窗口）；
+   - timer：贴在小黑头顶，按桌宠渲染端上报的窗口矩形（petRect）定位，并随桌宠移动跟随；
+   - screen：屏幕右侧居中，可交互（截屏 + 模型选择 + AI 识别，会话写入 AI 历史记录）。 */
+const OVERLAY_SPECS = {
+  rollcall: { width: 640, height: 420, focusable: false, clickThrough: true },
+  timer: { width: 280, height: 136, focusable: true, clickThrough: false },
+  screen: { width: 420, height: 620, focusable: true, clickThrough: false },
+}
+const overlayWins = new Map()
+let rollFlashHideTimer = null
+let timerFollowTimer = null
+
+function workAreaAtCursor() {
+  try {
+    const pt = screen.getCursorScreenPoint()
+    return pickArea(screen.getAllDisplays().map((d) => d.workArea), pt)
+  } catch {
+    return { x: 0, y: 0, width: 1920, height: 1080 }
+  }
+}
+
+function createOverlayWindow(name) {
+  const spec = OVERLAY_SPECS[name]
+  if (!spec) return null
+  const win = new BrowserWindow({
+    width: spec.width,
+    height: spec.height,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: spec.focusable,
+    show: false,
+    // 标题避开「班级 AI 工具箱」匹配串，防止 win-macro raise 误选浮层窗口
+    title: 'aitab-overlay-' + name,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: nodePath.join(app.getAppPath(), 'electron', 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: false,
+    },
+  })
+  try { win.setAlwaysOnTop(true, 'screen-saver') } catch {}
+  if (spec.clickThrough) {
+    try { win.setIgnoreMouseEvents(true) } catch {}
+  }
+  win.on('page-title-updated', (e) => e.preventDefault())
+  win.on('closed', () => {
+    if (overlayWins.get(name) === win) overlayWins.delete(name)
+    if (name === 'timer') stopTimerFollow()
+  })
+  try { win.loadURL(`http://127.0.0.1:${serverPort}/?overlay=${encodeURIComponent(name)}`) } catch {}
+  overlayWins.set(name, win)
+  return win
+}
+
+function getOverlayWindow(name) {
+  const old = overlayWins.get(name)
+  if (old && !old.isDestroyed()) return old
+  return createOverlayWindow(name)
+}
+
+function sendOverlayData(win, data) {
+  if (!win || win.isDestroyed()) return
+  win.__aitabOverlayData = data
+  const push = () => {
+    try { win.webContents.send('aitab-overlay-data', win.__aitabOverlayData) } catch {}
+  }
+  if (win.webContents.isLoading()) {
+    if (!win.__aitabOverlayWired) {
+      win.__aitabOverlayWired = true
+      win.webContents.once('did-finish-load', () => {
+        win.__aitabOverlayWired = false
+        try { win.webContents.send('aitab-overlay-data', win.__aitabOverlayData) } catch {}
+      })
+    }
+  } else {
+    push()
+  }
+}
+
+function currentPetRect() {
+  try {
+    return petWakeHandler && typeof petWakeHandler.getPetRect === 'function' ? petWakeHandler.getPetRect() : null
+  } catch {
+    return null
+  }
+}
+
+function petWorkArea(petRect) {
+  try {
+    const areas = screen.getAllDisplays().map((d) => d.workArea)
+    const center = petRect && petRect.w > 0 ? { x: petRect.x + petRect.w / 2, y: petRect.y + petRect.h / 2 } : null
+    return pickArea(areas, center)
+  } catch {
+    return workAreaAtCursor()
+  }
+}
+
+function placeTimerOverlay(win) {
+  if (!win || win.isDestroyed()) return
+  const spec = OVERLAY_SPECS.timer
+  const pr = currentPetRect()
+  const r = abovePet(petWorkArea(pr), pr, spec.width, spec.height)
+  try {
+    const b = win.getBounds()
+    if (b.x !== r.x || b.y !== r.y || b.width !== r.width || b.height !== r.height) {
+      win.setBounds({ x: r.x, y: r.y, width: r.width, height: r.height }, false)
+    }
+  } catch {}
+}
+
+function stopTimerFollow() {
+  if (timerFollowTimer) {
+    clearInterval(timerFollowTimer)
+    timerFollowTimer = null
+  }
+}
+
+function startTimerFollow(win) {
+  stopTimerFollow()
+  // 桌宠每 0.6s 上报一次贴图框，350ms 轮询跟随足够跟手
+  timerFollowTimer = setInterval(() => {
+    if (!win || win.isDestroyed() || !win.isVisible()) return
+    placeTimerOverlay(win)
+  }, 350)
+}
+
+ipcMain.handle('aitab-overlay-rollflash', (_e, payload) => {
+  if (!payload || typeof payload !== 'object') return { ok: false, error: 'bad-payload' }
+  const spec = OVERLAY_SPECS.rollcall
+  const win = getOverlayWindow('rollcall')
+  if (!win) return { ok: false, error: 'no-window' }
+  const r = centerInArea(workAreaAtCursor(), spec.width, spec.height)
+  try { win.setBounds({ x: r.x, y: r.y, width: r.width, height: r.height }, false) } catch {}
+  sendOverlayData(win, { type: 'rollcall', flash: payload })
+  try { win.showInactive() } catch {}
+  clearTimeout(rollFlashHideTimer)
+  rollFlashHideTimer = setTimeout(() => {
+    try { if (!win.isDestroyed()) win.hide() } catch {}
+  }, 5200)
+  return { ok: true }
+})
+
+ipcMain.handle('aitab-overlay-open', async (_e, name) => {
+  const key = String(name || '').trim().toLowerCase()
+  if (key === 'timer') {
+    const win = getOverlayWindow('timer')
+    if (!win) return { ok: false, error: 'no-window' }
+    // 桌宠每 0.6s 才上报一次贴图位置；刚启动/刚重启时可能还没收到，先等一小会儿再定位，
+    // 避免浮层先落到右下角兜底位置再跳到小黑头顶
+    if (!currentPetRect()) {
+      for (let i = 0; i < 14 && !currentPetRect(); i++) {
+        await new Promise((r) => setTimeout(r, 100))
+      }
+    }
+    placeTimerOverlay(win)
+    try { win.showInactive() } catch {}
+    startTimerFollow(win)
+    sendOverlayData(win, { type: 'open' })
+    return { ok: true }
+  }
+  if (key === 'screen') {
+    const spec = OVERLAY_SPECS.screen
+    const win = getOverlayWindow('screen')
+    if (!win) return { ok: false, error: 'no-window' }
+    const r = rightCenterInArea(workAreaAtCursor(), spec.width, spec.height)
+    try { win.setBounds({ x: r.x, y: r.y, width: r.width, height: r.height }, false) } catch {}
+    // 先把浮层藏好再截屏，避免截图里出现「快速识别屏幕」面板自身；截图随 open 事件一起推送
+    const shot = await captureScreenJpeg()
+    try { win.show(); win.focus() } catch {}
+    sendOverlayData(win, { type: 'open', shot: shot.ok ? shot : null, captureError: shot.ok ? '' : shot.error })
+    return { ok: true, shot: shot.ok }
+  }
+  return { ok: false, error: 'unknown-overlay' }
+})
+
+ipcMain.handle('aitab-overlay-close', (_e, name) => {
+  const key = String(name || '').trim().toLowerCase()
+  if (key === 'timer') stopTimerFollow()
+  const win = overlayWins.get(key)
+  if (win && !win.isDestroyed()) {
+    try { win.hide() } catch {}
+  }
+  return { ok: true }
+})
+
+/** 截取光标所在屏幕（JPEG dataURL）；截屏瞬间临时隐藏本应用的浮层窗口，避免把浮层自己截进去 */
+async function captureScreenJpeg() {
+  const hidden = []
+  for (const w of overlayWins.values()) {
+    if (!w || w.isDestroyed()) continue
+    try {
+      if (w.isVisible()) {
+        hidden.push({ w, focused: w.isFocused() })
+        w.hide()
+      }
+    } catch {}
+  }
+  if (hidden.length) await new Promise((r) => setTimeout(r, 140))
+  try {
+    const pt = screen.getCursorScreenPoint()
+    const display = screen.getDisplayNearestPoint(pt)
+    const maxDim = 1920
+    const scale = Math.min(1, maxDim / Math.max(display.size.width, display.size.height))
+    const tw = Math.max(64, Math.round(display.size.width * display.scaleFactor * scale))
+    const th = Math.max(64, Math.round(display.size.height * display.scaleFactor * scale))
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: { width: tw, height: th },
+      fetchWindowIcons: false,
+    })
+    if (!sources || !sources.length) return { ok: false, error: '未找到可截取的屏幕' }
+    const target = sources.find((s) => String(s.display_id) === String(display.id)) || sources[0]
+    const image = target.thumbnail
+    if (!image || image.isEmpty()) return { ok: false, error: '屏幕截图为空' }
+    const jpeg = image.toJPEG(90)
+    return {
+      ok: true,
+      dataUrl: 'data:image/jpeg;base64,' + jpeg.toString('base64'),
+      width: tw,
+      height: th,
+      display: display.label || '',
+    }
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) }
+  } finally {
+    for (const { w, focused } of hidden) {
+      try {
+        if (w.isDestroyed()) continue
+        if (focused) {
+          w.show()
+          w.focus()
+        } else {
+          w.showInactive()
+        }
+      } catch {}
+    }
+  }
+}
+
+ipcMain.handle('aitab-capture-screen', () => captureScreenJpeg())
+
+/** 从浮层跳回主界面指定页面（如「管理模型…」「去设置」） */
+ipcMain.handle('aitab-open-main', (_e, view) => {
+  if (!mainWin || mainWin.isDestroyed()) return { ok: false, error: 'window-not-found' }
+  try {
+    if (mainWin.isMinimized()) mainWin.restore()
+    if (!mainWin.isVisible()) mainWin.show()
+    mainWin.focus()
+    if (typeof view === 'string' && view) mainWin.webContents.send('aitab-navigate', view)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) }
+  }
+})
+
 /* ---------- 悬浮窗拖动：位置查询 / 移动（渲染端 pointer 事件驱动，setPosition 只移动不改尺寸） ---------- */
 ipcMain.handle('aitab-window-get-position', () => {
   if (!mainWin || mainWin.isDestroyed()) return null
@@ -654,6 +928,27 @@ ipcMain.handle('aitab-window-set-position', (_e, x, y) => {
 /* ---------- Our Free Model 联动：状态查询 / 手动拉起 ---------- */
 ipcMain.handle('aitab-ofm-status', () => getOfmStatus())
 ipcMain.handle('aitab-ofm-start', () => ensureOfmRunning())
+
+/* ---------- 桌宠宿主控制（设置页桌宠卡片） ---------- */
+ipcMain.handle('aitab-pet-status', () => {
+  try { return { ok: true, pet: initPetHost().status() } } catch (err) { return { ok: false, pet: null, error: String(err?.message || err) } }
+})
+
+ipcMain.handle('aitab-pet-control', async (_e, op) => {
+  const host = initPetHost()
+  try {
+    const action = String(op || '').trim().toLowerCase()
+    if (action === 'start') host.start()
+    else if (action === 'stop') host.stop()
+    else if (action === 'restart') await host.restart()
+    else if (action === 'enable') host.setEnabled(true)
+    else if (action === 'disable') host.setEnabled(false)
+    else if (action !== 'status') return { ok: false, error: 'unknown-op', pet: host.status() }
+    return { ok: true, pet: host.status() }
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err), pet: host.status() }
+  }
+})
 
 /* ---------- 在线更新检查：GitHub Releases，仅提示不自动下载 ---------- */
 function readAppPackage() {
@@ -752,7 +1047,7 @@ app.whenReady().then(async () => {
     const cred = await loadRuntimeCredentials()
     const port = await startServer(distDir, cred)
     createWindow(port)
-    startPet()
+    initPetHost().start()
     // Our Free Model 联动：启动（含开机自启）时若未运行则拉起，不阻塞窗口显示
     ensureOfmRunning().catch(() => {})
   } catch (err) {
@@ -766,7 +1061,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
-  stopPet()
+  if (petHost) petHost.dispose()
   if (autopagerHandler?.stop) autopagerHandler.stop()
   if (server) {
     try { server.close() } catch {}

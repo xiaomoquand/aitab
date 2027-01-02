@@ -434,16 +434,165 @@ export function makeRandomNoiseHandler() {
 }
 
 /**
+ * 在线搜索桥：给 AI 助手的「在线搜索」选项提供只读网页检索。
+ * - GET /__websearch?q=关键词&count=5 → { ok, query, results: [{ title, url, snippet }], source }
+ * 后端抓取必应 RSS（cn.bing.com，失败回退 www.bing.com），不依赖 API Key；结果按关键词缓存 5 分钟。
+ * 只读检索：不落盘、不代理页面正文、不提供任何写入端点。
+ */
+export function makeWebSearchHandler() {
+  const CACHE_MS = 5 * 60 * 1000
+  const cache = new Map() // key -> { at, results }
+  const ENDPOINTS = ['https://cn.bing.com/search', 'https://www.bing.com/search']
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
+
+  function decodeEntities(s) {
+    return String(s || '')
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+      .replace(/&#x([0-9a-f]+);/gi, (_, h) => {
+        try { return String.fromCodePoint(parseInt(h, 16)) } catch { return '' }
+      })
+      .replace(/&#(\d+);/g, (_, d) => {
+        try { return String.fromCodePoint(Number(d)) } catch { return '' }
+      })
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+  }
+
+  function cleanText(s) {
+    return decodeEntities(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+  }
+
+  function parseRss(xml, limit) {
+    const out = []
+    const itemRe = /<item>([\s\S]*?)<\/item>/gi
+    let m
+    while ((m = itemRe.exec(xml)) && out.length < limit) {
+      const block = m[1]
+      const pick = (tag) => {
+        const r = new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`, 'i').exec(block)
+        return r ? r[1] : ''
+      }
+      const title = cleanText(pick('title'))
+      const url = cleanText(pick('link'))
+      const snippet = cleanText(pick('description')).slice(0, 220)
+      if (!title || !url) continue
+      out.push({ title, url, snippet })
+    }
+    return out
+  }
+
+  async function fetchBing(query, count) {
+    let lastErr = null
+    for (const base of ENDPOINTS) {
+      try {
+        const u = `${base}?q=${encodeURIComponent(query)}&format=rss&count=${count}&setlang=zh-Hans`
+        const res = await fetch(u, {
+          signal: AbortSignal.timeout(9000),
+          headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml, */*' },
+        })
+        if (!res.ok) { lastErr = new Error(`bing ${res.status}`); continue }
+        const results = parseRss(await res.text(), count)
+        if (results.length) return results
+        lastErr = new Error('bing empty')
+      } catch (e) {
+        lastErr = e
+      }
+    }
+    throw lastErr || new Error('search failed')
+  }
+
+  return async function webSearchHandler(req, res, next) {
+    if (!req.url || !req.url.startsWith('/__websearch')) return next()
+    let url
+    try { url = new URL(req.url, 'http://127.0.0.1') } catch { return sendJson(res, 400, { ok: false, error: 'bad request' }) }
+    if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: 'method not allowed' })
+    const q = String(url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 120)
+    const count = Math.max(1, Math.min(8, Math.round(Number(url.searchParams.get('count')) || 5)))
+    if (!q) return sendJson(res, 400, { ok: false, error: '缺少搜索关键词' })
+    const key = `${count}:${q}`
+    const hit = cache.get(key)
+    if (hit && Date.now() - hit.at < CACHE_MS) {
+      return sendJson(res, 200, { ok: true, query: q, results: hit.results, source: 'bing', cached: true })
+    }
+    try {
+      const results = await fetchBing(q, count)
+      cache.set(key, { at: Date.now(), results })
+      if (cache.size > 60) cache.delete(cache.keys().next().value)
+      sendJson(res, 200, { ok: true, query: q, results, source: 'bing', cached: false })
+    } catch (err) {
+      sendJson(res, 502, { ok: false, query: q, results: [], error: `搜索服务暂不可用：${String(err?.message || err)}` })
+    }
+  }
+}
+
+/**
  * 小黑桌宠联动桥：aitab 息屏模式与「点桌宠唤回工具箱」的信号中转。
  * 小黑桌宠（独立软件）补丁渲染端轮询 /state，工具箱「息屏」时 POST /arm，
  * 桌宠保持可见，点桌宠后 POST /wake，前端轮询 /state 发现 wakeTs > armedTs 即恢复界面。
  * POST /__petwake/raise：点桌宠唤回工具箱——全屏应用（如 WPS 演示）盖住工具箱时，
  * 桌宠仍在桌面上，点它即按「标题包含」把工具箱所在窗口拉回前台。
+ * POST /__petwake/action：桌宠放射菜单「文件 / 快速识别屏幕 / 快捷计时 / 快捷抽号」的转发通道，
+ * 记录 action + 自增 actionSeq，前端轮询 /state 发现新序号即切页 / 弹出对应浮层。
+ * /__petwake/cmd GET 附带桌宠渲染端上报的小黑贴图框（bx/by/bw/bh/pdpr）→ state.petRect，
+ * 供桌面版把迷你计时浮层定位到小黑头顶（桌宠窗口是整屏透明 canvas，窗口矩形没有意义）。
  * onRaise（可选，Electron 用）：先让主进程把隐藏/最小化的窗口 show 出来，再由 win-macro 拉前台。
+ *
+ * 深度融合扩展（桌宠宿主控制总线）：
+ * - /__petwake/pet  POST {op: status|start|stop|restart|enable|disable}：由主进程 petHost 托管桌宠进程；
+ *   开发版（无 petHost）返回 {ok:false, reason:'desktop-only'}；
+ * - /__petwake/cmd  POST {cmd:'say', arg:{text, seconds, tone}}：给桌宠下达指令（入队，保留 10 秒）；
+ *                   GET ?since=seq：桌宠渲染端注入脚本轮询取指令；
+ * - /__petwake/ack  POST {seq, ok, error}：桌宠执行回执；
+ * - /__petwake/state 快照附带 pet（宿主状态）、cmdSeq、cmdAck。
  */
-export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle = '班级 AI 工具箱', onRaise = null } = {}) {
-  const state = { armed: false, armedTs: 0, wakeTs: 0, raisedAt: 0, lastRaise: null }
+const PET_ACTIONS = new Set(['files', 'ai', 'tools', 'rollcall', 'timer', 'screen'])
+const PET_OPS = new Set(['status', 'start', 'stop', 'restart', 'enable', 'disable'])
+const PET_CMDS = new Set(['say', 'ping'])
+const PET_CMD_TTL = 10000
+const PET_CMD_MAX = 20
+
+export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle = '班级 AI 工具箱', onRaise = null, petHost = null } = {}) {
+  const state = {
+    armed: false,
+    armedTs: 0,
+    wakeTs: 0,
+    raisedAt: 0,
+    lastRaise: null,
+    action: null,
+    actionSeq: 0,
+    actionTs: 0,
+    cmdSeq: 0,
+    cmdTs: 0,
+    cmdAck: null,
+    // 桌宠渲染端上报的窗口矩形（屏幕 DIP 坐标）：{x, y, w, h, dpr, ts}
+    petRect: null,
+  }
+  const cmds = []
   let raising = null
+
+  function petStatus() {
+    if (petHost && typeof petHost.status === 'function') {
+      try { return petHost.status() } catch (e) { return { supported: false, running: false, enabled: false, error: String(e?.message || e) } }
+    }
+    return { supported: false, running: false, enabled: false, reason: 'desktop-only' }
+  }
+
+  function snapshot(now) {
+    return { ...state, pet: petStatus(), ts: now }
+  }
+
+  function queueCmd(cmd, arg, now) {
+    const seq = state.cmdSeq + 1
+    state.cmdSeq = seq
+    state.cmdTs = now
+    cmds.push({ seq, cmd, arg, ts: now })
+    while (cmds.length > PET_CMD_MAX) cmds.shift()
+    return seq
+  }
 
   function raiseWindow(title) {
     if (raising) return raising
@@ -475,10 +624,134 @@ export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle
     if (!req.url || !req.url.startsWith('/__petwake/')) return next()
     const pathname = new URL(req.url, 'http://localhost').pathname
     const now = Date.now()
+    // 桌宠渲染端从 file:// 页面直接 fetch 本桥，统一放开 CORS 并应答预检
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204
+      res.end()
+      return
+    }
     if (pathname === '/__petwake/state' && req.method === 'GET') {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.setHeader('Cache-Control', 'no-store')
-      res.end(JSON.stringify({ ok: true, ...state, ts: now }))
+      sendJson(res, 200, { ok: true, ...snapshot(now) })
+      return
+    }
+    // 桌宠宿主控制：状态查询 / 启停 / 重开 / 开关（仅桌面版有 petHost）
+    if (pathname === '/__petwake/pet') {
+      let body = {}
+      if (req.method === 'POST') {
+        try { body = await readBody(req) } catch {}
+      }
+      const qs = new URL(req.url, 'http://localhost').searchParams
+      const op = String((body && body.op) || qs.get('op') || 'status').trim().toLowerCase()
+      if (!PET_OPS.has(op)) {
+        sendJson(res, 400, { ok: false, error: 'unknown-op', ...snapshot(now) })
+        return
+      }
+      if (op === 'status') {
+        sendJson(res, 200, { ok: true, ...snapshot(now) })
+        return
+      }
+      const canHandle = petHost && (op === 'enable' || op === 'disable'
+        ? typeof petHost.setEnabled === 'function'
+        : typeof petHost[op] === 'function')
+      if (!canHandle) {
+        sendJson(res, 200, { ok: false, reason: 'desktop-only', ...snapshot(now) })
+        return
+      }
+      try {
+        const result = op === 'enable'
+          ? petHost.setEnabled(true)
+          : op === 'disable'
+            ? petHost.setEnabled(false)
+            : petHost[op]()
+        if (result && typeof result.then === 'function') await result
+        sendJson(res, 200, { ok: true, ...snapshot(Date.now()) })
+      } catch (err) {
+        sendJson(res, 500, { ok: false, error: String(err?.message || err), ...snapshot(Date.now()) })
+      }
+      return
+    }
+    // 指令队列：工具箱 → 桌宠（say 让小黑说句话等）
+    if (pathname === '/__petwake/cmd') {
+      if (req.method === 'GET') {
+        const qs = new URL(req.url, 'http://localhost').searchParams
+        const since = Number(qs.get('since')) || 0
+        // 桌宠渲染端每次轮询顺带上报小黑的「贴图框」（Pet.x/y/headTop 换算成屏幕坐标，bx/by/bw/bh），
+        // 供迷你计时浮层贴到小黑头顶。桌宠窗口本身是整屏透明 canvas，不能拿窗口矩形定位。
+        const bx = Number(qs.get('bx'))
+        const by = Number(qs.get('by'))
+        const bw = Number(qs.get('bw'))
+        const bh = Number(qs.get('bh'))
+        if (Number.isFinite(bx) && Number.isFinite(by) && bw > 0 && bh > 0) {
+          state.petRect = {
+            x: Math.round(bx),
+            y: Math.round(by),
+            w: Math.round(bw),
+            h: Math.round(bh),
+            dpr: Math.min(4, Math.max(0.5, Number(qs.get('pdpr')) || 1)),
+            ts: now,
+          }
+        }
+        const list = cmds.filter((c) => c.seq > since && now - c.ts < PET_CMD_TTL)
+        sendJson(res, 200, { ok: true, seq: state.cmdSeq, cmds: list, pet: petStatus(), petRect: state.petRect, ts: now })
+        return
+      }
+      if (req.method === 'POST') {
+        let body = {}
+        try { body = await readBody(req) } catch {}
+        const cmd = String((body && body.cmd) || '').trim().toLowerCase()
+        if (!PET_CMDS.has(cmd)) {
+          sendJson(res, 400, { ok: false, error: 'unknown-cmd', ...snapshot(now) })
+          return
+        }
+        let arg = body.arg && typeof body.arg === 'object' ? body.arg : {}
+        if (cmd === 'say') {
+          const text = String(arg.text || body.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)
+          if (!text) {
+            sendJson(res, 400, { ok: false, error: 'empty-text', ...snapshot(now) })
+            return
+          }
+          let seconds = Number(arg.seconds || body.seconds) || 4
+          seconds = Math.min(15, Math.max(1, seconds))
+          const tone = typeof arg.tone === 'string' ? arg.tone.slice(0, 16) : ''
+          arg = tone ? { text, seconds, tone } : { text, seconds }
+        } else {
+          arg = {}
+        }
+        const seq = queueCmd(cmd, arg, now)
+        sendJson(res, 200, { ok: true, queued: { seq, cmd, arg }, ...snapshot(now) })
+        return
+      }
+    }
+    if (pathname === '/__petwake/ack' && req.method === 'POST') {
+      let body = {}
+      try { body = await readBody(req) } catch {}
+      state.cmdAck = {
+        seq: Number(body.seq) || 0,
+        ok: Boolean(body.ok),
+        error: body.error ? String(body.error).slice(0, 200) : '',
+        ts: now,
+      }
+      sendJson(res, 200, { ok: true, ack: state.cmdAck, ...snapshot(now) })
+      return
+    }
+    if (pathname === '/__petwake/action' && (req.method === 'POST' || req.method === 'GET')) {
+      let body = {}
+      if (req.method === 'POST') {
+        try { body = await readBody(req) } catch {}
+      }
+      const qs = new URL(req.url, 'http://localhost').searchParams
+      const action = String((body && body.action) || qs.get('action') || '').trim().toLowerCase()
+      if (!PET_ACTIONS.has(action)) {
+        sendJson(res, 400, { ok: false, error: 'unknown-action', ...snapshot(now) })
+        return
+      }
+      state.action = action
+      state.actionSeq += 1
+      state.actionTs = now
+      sendJson(res, 200, { ok: true, ...snapshot(now) })
       return
     }
     if (pathname === '/__petwake/raise' && (req.method === 'POST' || req.method === 'GET')) {
@@ -510,9 +783,75 @@ export function makePetWakeHandler({ macroScript = macroScriptPath(), matchTitle
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
-    res.end(JSON.stringify({ ok: true, ...state, ts: now }))
+    res.end(JSON.stringify({ ok: true, ...snapshot(now) }))
   }
+  // 桌面版主进程用于定位浮层 / 读取当前桥状态（不参与 HTTP 响应）
+  handler.getPetRect = () => (state.petRect ? { ...state.petRect } : null)
+  handler.getState = () => snapshot(Date.now())
   return handler
+}
+
+/**
+ * 桌宠菜单字体桥（/__fonts/<name>）：小黑渲染端是 file:// 页面，拿不到打包后的字体资源，
+ * 由本地桥按稳定文件名伺服主界面同款字体（Archivo / HarmonyOS Sans SC），带 CORS 头供 @font-face 跨源加载。
+ * 查找顺序：dist/assets 下带哈希的构建产物（<base>-<hash>.woff2）→ src/assets/fonts 源文件。
+ */
+const PET_FONT_FILES = {
+  'Archivo-Variable.woff2': 'Archivo-Variable',
+  'HarmonyOS_Sans.woff2': 'HarmonyOS_Sans',
+  'HarmonyOS_Sans_SC.woff2': 'HarmonyOS_Sans_SC',
+}
+
+export function makeFontHandler({ roots = [] } = {}) {
+  function resolveFont(name) {
+    const base = PET_FONT_FILES[name]
+    if (!base) return ''
+    for (const root of roots) {
+      if (!root) continue
+      try {
+        const direct = nodePath.join(root, name)
+        if (fs.existsSync(direct) && fs.statSync(direct).isFile()) return direct
+      } catch {}
+      try {
+        // 构建产物文件名带哈希：Archivo-Variable-BiZWqQLQ.woff2
+        const hit = fs.readdirSync(root).find((f) => f.startsWith(base + '-') && f.toLowerCase().endsWith('.woff2'))
+        if (hit) return nodePath.join(root, hit)
+      } catch {}
+    }
+    return ''
+  }
+  return async function fontHandler(req, res, next) {
+    if (!req.url || !req.url.startsWith('/__fonts/')) return next()
+    let pathname = ''
+    try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname) } catch {}
+    const name = pathname.slice('/__fonts/'.length)
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS')
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204
+      res.end()
+      return
+    }
+    if (!PET_FONT_FILES[name]) {
+      sendJson(res, 404, { ok: false, error: 'font-not-allowed' })
+      return
+    }
+    const file = resolveFont(name)
+    if (!file) {
+      sendJson(res, 404, { ok: false, error: 'font-not-found' })
+      return
+    }
+    try {
+      const data = await fsp.readFile(file)
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'font/woff2')
+      res.setHeader('Cache-Control', 'public, max-age=86400')
+      res.setHeader('Content-Length', data.length)
+      res.end(req.method === 'HEAD' ? undefined : data)
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: String(err?.message || err) })
+    }
+  }
 }
 
 /**

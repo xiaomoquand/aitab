@@ -305,6 +305,58 @@
           </div>
         </section>
 
+        <!-- 桌宠（小黑）：工具箱统一托管 + 气泡播报 -->
+        <section class="card set-card pet-card">
+          <div class="set-head">
+            <p class="section-title"><Icon name="chat-dots-fill" :size="16" /> 桌宠 · 小黑</p>
+            <span class="state-pill" :class="{ on: pet.running }">{{ petStatusText }}</span>
+          </div>
+          <p class="set-desc">小黑已融入工具箱：随工具箱启动与退出，放射菜单直达文件、AI、工具箱与快捷抽号，也能被 AI 助手和随机点名驱动气泡播报</p>
+          <div class="ui-rows">
+            <div class="ui-row">
+              <span class="ui-row-icon"><Icon name="power" :size="16" /></span>
+              <div class="ui-row-text">
+                <b>随工具箱启动</b>
+                <span>{{ petStartHint }}</span>
+              </div>
+              <UiSwitch :model-value="pet.enabled" :disabled="!pet.supported || petBusy" label="随工具箱启动桌宠" @update:model-value="togglePetEnabled" />
+            </div>
+            <div class="ui-row">
+              <span class="ui-row-icon"><Icon name="chat-dots-fill" :size="16" /></span>
+              <div class="ui-row-text">
+                <b>点名结果播报</b>
+                <span>随机点名或桌宠快捷抽号抽中后，让小黑在桌面气泡里报出结果</span>
+              </div>
+              <UiSwitch :model-value="settings.general.petSayRollCall" label="点名结果播报" @update:model-value="togglePetSayRollCall" />
+            </div>
+          </div>
+          <div class="pet-say-row">
+            <input
+              v-model="petSayText"
+              class="ui-input"
+              maxlength="120"
+              placeholder="输入想让小黑说的话"
+              spellcheck="false"
+              @keyup.enter="sendPetSay"
+            />
+            <UiButton size="md" :disabled="!petSayText.trim() || petSaying" :loading="petSaying" @click="sendPetSay">
+              <template #icon><Icon name="chat-dots-fill" :size="15" /></template>
+              让它说句话
+            </UiButton>
+          </div>
+          <div class="grid two btn-row">
+            <UiButton :disabled="!pet.supported || petBusy" :loading="petBusy" @click="petRestart">
+              <template #icon><Icon name="arrow-repeat" :size="15" /></template>
+              重新召唤小黑
+            </UiButton>
+            <UiButton :disabled="!pet.running || petBusy" @click="petStop">
+              <template #icon><Icon name="stop-fill" :size="15" /></template>
+              让它休息
+            </UiButton>
+          </div>
+          <p class="ui-hint">{{ petHint }}</p>
+        </section>
+
         <!-- 存储与数据 -->
         <section class="card set-card">
           <p class="section-title"><Icon name="folder" :size="16" /> 存储与数据备份</p>
@@ -367,6 +419,7 @@
         <li><b>天气课表</b>：「今天有什么课」「今天天气怎么样」「打开天气实况」</li>
         <li><b>打开页面</b>：「打开计时器」「打开设置」「回到主页」</li>
         <li><b>文件联动</b>：在「文件」页上传 Word/文本/图片，预览时点击「问 AI 总结」即可自动发送给 AI 分析</li>
+        <li><b>桌宠互动</b>：「让小黑说上课啦」「让小黑夸夸第三组」（桌宠运行时显示气泡字幕）</li>
       </ul>
       <p class="ui-hint help-tip">提示：在「工具箱」里随机点名、计时器等工具都支持全屏展示；「悬浮置顶小窗」可在批注课件时置顶显示时钟与快捷点名（需 Chrome / Edge）。</p>
       <template #actions>
@@ -413,6 +466,7 @@ import { enterPetSleep as enterPetSleepMode } from '../services/petSleep.js'
 import { isQWeatherConfigured, testQWeatherConnection, generateEd25519KeyPair, clearWeatherCache } from '../services/weather.js'
 import { checkForUpdate, getAppVersion, openReleasePage, getAutoStart, setAutoStart } from '../services/updater.js'
 import { getOfmStatus, startOfm } from '../services/ofm.js'
+import { getPetStatus, petControl, petSay, onPetChanged } from '../services/petBridge.js'
 
 const props = defineProps({
   theme: String,
@@ -602,8 +656,86 @@ async function onOfmAction() {
   }
 }
 
+/* ---------- 桌宠（小黑）：宿主状态 / 启停 / 气泡指令 ---------- */
+const petSupported = typeof window !== 'undefined' && Boolean(window.aitab?.desktop)
+const pet = ref({ supported: false, running: false, enabled: false, pid: 0, reason: '', lastError: '', patch: null })
+const petBusy = ref(false)
+const petSaying = ref(false)
+const petSayText = ref('大家好，我是小黑，今天也要认真听课哦')
+let petTimer = 0
+let petUnsub = null
+const petStatusText = computed(() => {
+  const p = pet.value
+  if (p.running) return `运行中${p.pid ? ' · PID ' + p.pid : ''}`
+  if (p.reason === 'env-off') return '已被环境变量关闭'
+  if (p.reason === 'desktop-only' || p.reason === 'unavailable') return petSupported ? '未运行' : '需桌面版托管'
+  if (!p.supported) return '未检测到桌宠'
+  if (!p.enabled) return '已关闭自启'
+  return '未运行'
+})
+const petStartHint = computed(() => {
+  const p = pet.value
+  if (!petSupported) return '桌面版启动时自动拉起小黑，退出时一并结束（当前为浏览器预览，仅可发送气泡指令）'
+  if (p.enabled) return '工具箱启动时自动拉起小黑，退出时一并结束'
+  return '已关闭自动启动，可手动「重新召唤小黑」'
+})
+const petHint = computed(() => {
+  const p = pet.value
+  if (!petSupported) return '进程托管需桌面版支持；当前页面仍可通过本地桥向运行中的小黑发送气泡指令'
+  if (!p.supported) return '未找到 pet/xiaohei-pet.exe：请确认安装包内含桌宠资源，或用环境变量 AITAB_PET_DIR 指定目录'
+  if (p.reason === 'env-off') return '环境变量 AITAB_PET=0 已临时禁用自动启动，去掉后重启工具箱即可恢复'
+  if (p.running) {
+    const copied = Number(p.patch?.copied) || 0
+    return `小黑由工具箱托管运行${copied ? `，本次已自动同步 ${copied} 个注入补丁文件` : '，注入补丁已是最新'}；点它可唤醒工具箱，右键菜单可直达各页面`
+  }
+  if (!p.enabled) return '已关闭「随工具箱启动」，可点「重新召唤小黑」手动启动'
+  if (p.lastError) return '最近一次启动失败：' + p.lastError
+  return '工具箱启动时会自动拉起小黑，退出时一并结束'
+})
+async function refreshPet() {
+  try { pet.value = await getPetStatus() } catch {}
+}
+async function runPetOp(op, okMsg) {
+  if (petBusy.value) return
+  petBusy.value = true
+  try {
+    const r = await petControl(op)
+    if (r.pet) pet.value = r.pet
+    else await refreshPet()
+    if (r.ok && okMsg) toast(okMsg, 'success')
+    else if (!r.ok) toast(r.error === 'desktop-only' ? '进程托管需桌面版支持' : (r.error || '操作失败'), r.error === 'desktop-only' ? 'info' : 'error')
+  } finally {
+    petBusy.value = false
+  }
+}
+function togglePetEnabled() {
+  runPetOp(pet.value.enabled ? 'disable' : 'enable', pet.value.enabled ? '已关闭随工具箱启动' : '已开启随工具箱启动')
+}
+function petRestart() { runPetOp('restart', '已重新召唤小黑') }
+function petStop() { runPetOp('stop', '小黑已休息') }
+function togglePetSayRollCall() {
+  settings.general.petSayRollCall = !settings.general.petSayRollCall
+  toast(settings.general.petSayRollCall ? '点名后小黑会播报结果' : '已关闭点名播报', 'success')
+}
+async function sendPetSay() {
+  const text = petSayText.value.trim()
+  if (!text || petSaying.value) return
+  petSaying.value = true
+  try {
+    const r = await petSay(text, { seconds: 5 })
+    if (r.ok) toast('已让小黑说句话', 'success')
+    else if (r.error === 'empty-text') toast('先输入想让小黑说的话', 'warning')
+    else toast('桌宠未连接，暂时无法发送气泡', 'warning')
+  } finally {
+    petSaying.value = false
+  }
+}
+
 onMounted(async () => {
   appVersion.value = await getAppVersion(appVersion.value)
+  await refreshPet()
+  petUnsub = onPetChanged(refreshPet)
+  petTimer = setInterval(refreshPet, 3000)
   const st = await getAutoStart()
   if (st.ok) {
     autoStart.value = st.enabled
@@ -1085,6 +1217,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   offSection && offSection()
+  clearInterval(petTimer)
+  if (typeof petUnsub === 'function') petUnsub()
   if (pipWindow && !pipWindow.closed) { try { pipWindow.close() } catch {} }
 })
 </script>
@@ -1523,5 +1657,18 @@ onBeforeUnmount(() => {
   border-radius: var(--r-xl);
   background: color-mix(in srgb, var(--green) 9%, transparent);
   border: 1px dashed color-mix(in srgb, var(--green) 45%, transparent);
+}
+.pet-say-row {
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+  margin-top: var(--g3);
+}
+.pet-say-row .ui-input {
+  flex: 1;
+  min-width: 0;
+}
+.pet-say-row .ui-btn {
+  flex: none;
 }
 </style>
