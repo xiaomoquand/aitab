@@ -8,6 +8,11 @@
           <span v-else>可抽 <b>{{ candidateCount }}</b> 人</span>
           <i></i>
           <span>剩余未点 <b class="accent">{{ remainingCount }}</b> 人</span>
+          <i></i>
+          <span class="rc-noise" :class="{ on: noiseStatus.external }" :title="noiseTitle">
+            <Icon :name="noiseStatus.external ? 'shield-check' : 'cpu'" :size="13" />
+            {{ noiseLabel }}
+          </span>
         </div>
       </div>
       <div class="rc-opt-row">
@@ -240,7 +245,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import Icon from '../Icon.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiDialog from '../ui/UiDialog.vue'
@@ -249,7 +254,7 @@ import MotionComp from '../../motion/MotionComp.vue'
 import { useRollCall } from '../../composables/useRollCall.js'
 import { useToast } from '../../composables/useToast.js'
 import { playTick, playWin, playClick } from '../../services/sound.js'
-import { randomInt, randomFloat } from '../../services/random.js'
+import { randomInt, randomFloat, noiseStatus, warmRandomNoise } from '../../services/random.js'
 import { useFullscreenEsc } from './fullscreenEsc.js'
 
 const props = defineProps({ payload: { type: Object, default: null } })
@@ -280,6 +285,27 @@ function commitRange() {
 function showName(s) {
   return !numberOnly.value && !!s?.name
 }
+
+/* ---------- 随机源状态（外部物理噪声 + 系统 CSPRNG 异或混合） ---------- */
+const noiseLabel = computed(() => {
+  if (noiseStatus.external) {
+    const names = noiseStatus.sources.map((s) => s.name).filter(Boolean)
+    return names.length ? `真随机 · ${names.join(' + ')}` : '真随机噪声'
+  }
+  if (noiseStatus.pending) return '连接噪声源…'
+  return '系统熵池'
+})
+const noiseTitle = computed(() => {
+  const base = '随机点名把外部物理噪声与系统加密随机源（crypto.getRandomValues）异或混合，再做无偏洗牌。'
+  if (noiseStatus.external) {
+    const names = noiseStatus.sources.map((s) => s.name).join('、')
+    return `${base}\n当前外部噪声：${names}（池内剩余 ${noiseStatus.poolBytes} 字节）`
+  }
+  return `${base}\n当前仅系统熵池${noiseStatus.error ? '（' + noiseStatus.error + '）' : ''}`
+})
+onMounted(() => {
+  void warmRandomNoise()
+})
 function onClearStats() {
   clearStats()
   toast('学号统计已清空', 'info')
@@ -463,6 +489,8 @@ onBeforeUnmount(() => {
 .rc-stats b { color: var(--text-1); font-size: var(--t-callout); font-variant-numeric: tabular-nums; }
 .rc-stats b.accent { color: var(--accent-text); }
 .rc-stats i { width: 1px; height: 12px; background: var(--line-strong); }
+.rc-noise { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); white-space: nowrap; }
+.rc-noise.on { color: var(--accent-text); }
 .rc-opt-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--g2); }
 .nr-toggle { display: flex; align-items: center; gap: var(--g2); font-size: var(--t-callout); line-height: var(--lh-callout); font-weight: var(--fw-medium); color: var(--text-2); user-select: none; }
 .rc-settings-row { margin-top: var(--g3); padding-top: var(--g3); border-top: 1px solid var(--line); }

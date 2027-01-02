@@ -122,6 +122,7 @@
   - **学号统计 → 抽中排行榜**（2027-01-01 用户要求）：`RollCallTool.vue` 的 `.lb-list`，按次数降序（同次数按学号升序），每行 `序号 | 学号 | 比例条(scaleX ÷ 最高次数) | ×次数 | 相对概率(次数 ÷ 累计抽中)`；累计 0 次时概率显示「—」、清空按钮隐藏。学号统计卡片不显示姓名。
   - 设置、统计、历史持久化 localStorage。
 - **随机必须使用加密安全随机**：`src/services/random.js` 用 `crypto.getRandomValues` + 拒绝采样（避免取模偏差）+ Fisher-Yates。用户专门质疑过随机性，**不要改回 `Math.random()`**。
+- **外部物理噪声混合（2027-01-02 用户要求「用其他方式拿到随机噪声」）**：`server/bridges.mjs` 的 `makeRandomNoiseHandler()` 提供同源 `GET /__random/noise?bytes=96`（已挂到 `vite.config.js` dev/preview 与 `electron/main.mjs` 生产服务器）：服务端并发拉取 random.org 大气噪声（`integers` 纯文本，实测可用）、csprng.xyz 远程熵（`Data` base64，实测可用）、ANU 量子随机（`qrng.anu.edu.au`，本机常超时，失败自动忽略），汇总返回 `{ok, bytes(base64), bits, sources:[{id,name,bytes}], ts}`，20 秒内存缓存；全失败返回 `{ok:false}`。前端 `random.js` 维护 4KB 噪声池（`refillNoise / warmRandomNoise`，`main.js` 启动预热、进入点名再预热一次），`randomUint32()` = `crypto.getRandomValues` ⊕ 外部噪声（池不足时自动退回系统 CSPRNG 并在后台补池），所有 API 保持同步不阻塞。`noiseStatus`（reactive）在 `RollCallTool.vue` 统计行显示徽标「真随机 · 大气噪声 + 远程熵池」/「系统熵池」（`Icon` 用 `shield-check` / `cpu`，title 有详细说明）。静态托管无桥接时自动标记 `supported:false` 并只用系统熵池。
 
 ### 2. 课堂计时器 `TimerTool.vue` + `useTimer.js`
 - 正计时 / 倒计时、预设时长、全屏圆环大字、全局单例后台走时、到点铃声/弹窗/系统通知、`ESC` 退出全屏；顶部灵动岛 `TimerIsland.vue` 同步状态。

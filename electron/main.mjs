@@ -25,6 +25,7 @@ import {
   makeAutoPagerHandler,
   makePetWakeHandler,
   makeFsBridgeHandler,
+  makeRandomNoiseHandler,
   macroScriptPath,
   parseEnvLocal,
 } from '../server/bridges.mjs'
@@ -155,6 +156,7 @@ async function startServer(distDir, cred) {
       },
     }),
     makeFsBridgeHandler(),
+    makeRandomNoiseHandler(),
     credentialsHandler(cred),
     makeStaticHandler(distDir),
   ]

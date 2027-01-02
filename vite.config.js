@@ -6,6 +6,7 @@ import {
   makeAutoPagerHandler,
   makePetWakeHandler,
   makeFsBridgeHandler,
+  makeRandomNoiseHandler,
   macroScriptPath,
 } from './server/bridges.mjs'
 
@@ -58,6 +59,7 @@ export default defineConfig({
   plugins: [
     vue(),
     bridgePlugin('aitab-ai-relay', makeAiRelayHandler()),
+    bridgePlugin('aitab-random-noise', makeRandomNoiseHandler()),
     devCredentialsPlugin(),
     bridgePlugin('aitab-autopager-macro', makeAutoPagerHandler({ macroScript: macroScriptPath() })),
     bridgePlugin('aitab-pet-wake', makePetWakeHandler({ macroScript: macroScriptPath() })),

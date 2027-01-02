@@ -331,6 +331,106 @@ export function makeAiRelayHandler() {
   return handler
 }
 
+/* ---------- 真随机噪声桥（/__random/noise） ----------
+   浏览器端只能拿到系统 CSPRNG（crypto.getRandomValues）；这里由本机服务端去拉外部物理噪声源
+   （random.org 大气噪声、csprng.xyz 远程熵、ANU 量子随机），汇总成字节后同源返回。
+   前端把外部噪声与系统 CSPRNG 异或混合，任一来源不可靠都不降低随机性。
+   仅转发随机数、不涉及任何用户数据；20 秒内存缓存避免频繁请求外部站点。 */
+const NOISE_SOURCES = [
+  {
+    id: 'random-org',
+    name: '大气噪声',
+    async fetchBytes(want) {
+      const url = `https://www.random.org/integers/?num=${want}&min=0&max=255&col=1&base=10&format=plain&rnd=new`
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500), headers: { 'User-Agent': 'aitab-random-noise' } })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      const nums = (await res.text()).trim().split(/\s+/).map((s) => Number(s))
+      const bytes = nums.filter((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+      if (bytes.length < Math.min(want, 8)) throw new Error('bad payload')
+      return Buffer.from(bytes)
+    },
+  },
+  {
+    id: 'csprng-xyz',
+    name: '远程熵池',
+    async fetchBytes() {
+      const res = await fetch('https://csprng.xyz/v1/api', { signal: AbortSignal.timeout(4000), headers: { 'User-Agent': 'aitab-random-noise' } })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      const j = await res.json()
+      const bytes = Buffer.from(String(j?.Data || ''), 'base64')
+      if (bytes.length < 16) throw new Error('bad payload')
+      return bytes
+    },
+  },
+  {
+    id: 'anu-qrng',
+    name: '量子噪声',
+    async fetchBytes(want) {
+      const url = `https://qrng.anu.edu.au/API/jsonI.php?length=${Math.min(want, 128)}&type=uint8`
+      const res = await fetch(url, { signal: AbortSignal.timeout(2500), headers: { 'User-Agent': 'aitab-random-noise' } })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      const j = await res.json()
+      const bytes = (Array.isArray(j?.data) ? j.data : []).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+      if (bytes.length < Math.min(want, 8)) throw new Error('bad payload')
+      return Buffer.from(bytes)
+    },
+  },
+]
+
+export function makeRandomNoiseHandler() {
+  const CACHE_MS = 20000
+  let cache = { at: 0, bytes: null, sources: [] }
+  let inflight = null
+
+  async function collect(want) {
+    const results = await Promise.allSettled(NOISE_SOURCES.map((s) => s.fetchBytes(want)))
+    const chunks = []
+    const sources = []
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled' && r.value?.length) {
+        chunks.push(r.value)
+        sources.push({ id: NOISE_SOURCES[i].id, name: NOISE_SOURCES[i].name, bytes: r.value.length })
+      }
+    })
+    if (!chunks.length) return { bytes: Buffer.alloc(0), sources: [] }
+    return { bytes: Buffer.concat(chunks), sources }
+  }
+
+  return async function randomNoiseHandler(req, res, next) {
+    if (!req.url || !req.url.startsWith('/__random/')) return next()
+    let url
+    try { url = new URL(req.url, 'http://127.0.0.1') } catch { return sendJson(res, 400, { ok: false, error: 'bad request' }) }
+    if (url.pathname !== '/__random/noise') return sendJson(res, 404, { ok: false, error: 'not found' })
+    if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: 'method not allowed' })
+    const want = Math.max(16, Math.min(256, Math.round(Number(url.searchParams.get('bytes')) || 96)))
+    try {
+      const now = Date.now()
+      if (!cache.bytes || now - cache.at > CACHE_MS) {
+        if (!inflight) {
+          inflight = collect(want)
+            .then((r) => {
+              if (r.bytes.length) cache = { at: Date.now(), bytes: r.bytes, sources: r.sources }
+              return r
+            })
+            .finally(() => { inflight = null })
+        }
+        const r = await inflight
+        if (!r.bytes.length) return sendJson(res, 200, { ok: false, error: '所有外部随机源暂不可用', sources: [] })
+      }
+      const slice = cache.bytes.subarray(0, Math.min(want, cache.bytes.length))
+      sendJson(res, 200, {
+        ok: true,
+        bytes: slice.toString('base64'),
+        bits: slice.length * 8,
+        sources: cache.sources,
+        ts: cache.at,
+      })
+    } catch (err) {
+      sendJson(res, 200, { ok: false, error: String(err?.message || err), sources: [] })
+    }
+  }
+}
+
 /**
  * 小黑桌宠联动桥：aitab 息屏模式与「点桌宠唤回工具箱」的信号中转。
  * 小黑桌宠（独立软件）补丁渲染端轮询 /state，工具箱「息屏」时 POST /arm，
