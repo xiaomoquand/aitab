@@ -14,7 +14,7 @@
 import electron from 'electron'
 const { app, BrowserWindow, Menu, shell, session, dialog, ipcMain, screen } = electron
 import http from 'node:http'
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn, execFile, execFileSync } from 'node:child_process'
 import net from 'node:net'
 import os from 'node:os'
 import fs from 'node:fs'
@@ -399,7 +399,101 @@ async function getOfmStatus() {
   }
 }
 
-/** 未运行则拉起 Our Free Model，并等待 /health 就绪（最长 waitMs） */
+/** 隐藏窗口运行一段 PowerShell 脚本（不弹黑窗），失败静默返回空串 */
+function runPowerShellHidden(script, timeoutMs = 8000) {
+  return new Promise((resolve) => {
+    try {
+      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], { encoding: 'utf8', windowsHide: true, timeout: timeoutMs, env: ofmCleanEnv() }, (err, stdout) => {
+        resolve(err ? '' : String(stdout || ''))
+      })
+    } catch { resolve('') }
+  })
+}
+
+/** 去掉开发/沙箱环境里会干扰内置 Node 运行时的变量（NODE_OPTIONS 等） */
+function ofmCleanEnv() {
+  const env = { ...process.env }
+  delete env.NODE_OPTIONS
+  delete env.NODE_PATH
+  delete env.ELECTRON_RUN_AS_NODE
+  delete env.NODE_EXTRA_CA_CERTS
+  return env
+}
+
+const psQuote = (s) => "'" + String(s).replace(/'/g, "''") + "'"
+
+function spawnOfmDirect(exe) {
+  try {
+    const child = spawn(exe, [], { cwd: nodePath.dirname(exe), env: ofmCleanEnv(), detached: true, stdio: 'ignore', windowsHide: true })
+    child.on('error', (err) => { ofmState.lastError = String(err?.message || err) })
+    child.unref()
+  } catch (err) {
+    ofmState.lastError = String(err?.message || err)
+  }
+}
+
+/**
+ * 以「隐藏」方式启动 Our Free Model 内置服务（runtime/node.exe service-host.mjs）：
+ * 无窗口、不抢焦点；Start-Process -WindowStyle Hidden 给服务一个隐藏控制台并脱离父进程，
+ * 工具箱退出后服务仍继续运行（与用户手动打开 Our Free Model 时一致）。
+ * 返回是否已发出启动命令。
+ */
+function launchOfmServiceHidden(exe) {
+  if (process.platform !== 'win32') return false
+  try {
+    const dir = nodePath.dirname(exe)
+    const runtime = nodePath.join(dir, 'runtime', 'node.exe')
+    const host = nodePath.join(dir, 'service', 'packages', 'desktop', 'service-host.mjs')
+    const dataDir = ofmDataDir()
+    if (!dataDir || !fs.existsSync(runtime) || !fs.existsSync(host)) return false
+    const ps = `Start-Process -FilePath ${psQuote(runtime)} -ArgumentList 'service-host.mjs','--data-dir',${psQuote(dataDir)} -WorkingDirectory ${psQuote(nodePath.dirname(host))} -WindowStyle Hidden`
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { env: ofmCleanEnv(), detached: true, stdio: 'ignore', windowsHide: true })
+    child.on('error', () => {})
+    child.unref()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** 以「最小化」方式拉起 Our Free Model 桌面壳：STARTUPINFO 最小化（SW_SHOWMINIMIZED）+ 隐藏 PowerShell 宿主 */
+function launchOfmMinimized(exe) {
+  const ps = `Start-Process -FilePath ${psQuote(exe)} -WorkingDirectory ${psQuote(nodePath.dirname(exe))} -WindowStyle Minimized`
+  try {
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { env: ofmCleanEnv(), detached: true, stdio: 'ignore', windowsHide: true })
+    child.on('error', () => spawnOfmDirect(exe))
+    child.unref()
+  } catch {
+    spawnOfmDirect(exe)
+  }
+}
+
+function isOfmShellRunning() {
+  if (process.platform !== 'win32') return false
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "if (Get-Process -Name ofm-desktop -ErrorAction SilentlyContinue) { 'yes' }"], { encoding: 'utf8', windowsHide: true, timeout: 5000 })
+    return /yes/.test(String(out || ''))
+  } catch {
+    return false
+  }
+}
+
+/** 把 Our Free Model 主窗口强制最小化（SW_SHOWMINNOACTIVE=7，最小化但不激活、不抢焦点） */
+async function minimizeOfmWindow() {
+  if (process.platform !== 'win32') return
+  const ps = [
+    "Add-Type 'using System; using System.Runtime.InteropServices; public static class OfmWin { [DllImport(\"user32.dll\")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow); }';",
+    '$w = Get-Process -Name ofm-desktop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1;',
+    'if ($w) { [void][OfmWin]::ShowWindowAsync($w.MainWindowHandle, 7) }',
+  ].join(' ')
+  await runPowerShellHidden(ps, 8000)
+}
+
+/**
+ * 未运行则静默拉起 Our Free Model，并等待 /health 就绪（最长 waitMs）。
+ * 顺序：先隐藏启动内置服务（可靠、无窗口、不抢焦点）→ 就绪后最小化拉起桌面壳（壳会附着到已就绪的服务）；
+ * 若内置服务未能拉起，则依赖桌面壳自身启动服务，继续等待。
+ */
 async function ensureOfmRunning({ waitMs = 30000 } = {}) {
   if (process.env.AITAB_OFM === '0') return { ...(await getOfmStatus()), skipped: true }
   if (ofmLaunchPromise) return ofmLaunchPromise
@@ -412,23 +506,28 @@ async function ensureOfmRunning({ waitMs = 30000 } = {}) {
     }
     ofmState.launching = true
     ofmState.lastError = ''
-    try {
-      const child = spawn(before.exe, [], { cwd: nodePath.dirname(before.exe), detached: true, stdio: 'ignore', windowsHide: false })
-      child.on('error', (err) => { ofmState.lastError = String(err?.message || err) })
-      child.unref()
-    } catch (err) {
-      ofmState.lastError = String(err?.message || err)
-      ofmState.launching = false
-      return getOfmStatus()
-    }
-    const deadline = Date.now() + waitMs
+    launchOfmServiceHidden(before.exe)
     let status = await getOfmStatus()
+    const svcDeadline = Date.now() + Math.min(waitMs, 15000)
+    while (!status.ready && Date.now() < svcDeadline) {
+      await new Promise((r) => setTimeout(r, 500))
+      status = await getOfmStatus()
+    }
+    // 拉起桌面壳（最小化）：若内置服务已就绪，壳会直接附着，不会弹窗也不会抢焦点
+    if (!isOfmShellRunning()) launchOfmMinimized(before.exe)
+    const deadline = Date.now() + waitMs
     while (!status.ready && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 600))
       status = await getOfmStatus()
     }
     ofmState.launching = false
-    if (!status.ready && !ofmState.lastError) ofmState.lastError = '启动超时，请手动打开 Our Free Model'
+    if (status.ready) {
+      // 静默启动：启动完成后把主窗口最小化，1.5 秒后再补一次，防止窗口延迟显示
+      await minimizeOfmWindow()
+      setTimeout(() => { minimizeOfmWindow().catch(() => {}) }, 1500)
+    } else if (!ofmState.lastError) {
+      ofmState.lastError = '启动超时，请手动打开 Our Free Model'
+    }
     return { ...(await getOfmStatus()), launched: true }
   })()
   try {
