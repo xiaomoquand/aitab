@@ -21,4 +21,8 @@ contextBridge.exposeInMainWorld('aitab', {
   getAutoStart: () => ipcRenderer.invoke('aitab-autostart-get'),
   /** 开机自启开关（登录项，Windows 写注册表 Run 键） */
   setAutoStart: (enabled) => ipcRenderer.invoke('aitab-autostart-set', enabled),
+  /** 悬浮窗当前位置（拖动起点），返回 { x, y } 或 null */
+  getWindowPosition: () => ipcRenderer.invoke('aitab-window-get-position'),
+  /** 移动悬浮窗到屏幕坐标 (x, y)，主进程限制在工作区内 */
+  moveWindow: (x, y) => ipcRenderer.invoke('aitab-window-set-position', x, y),
 })

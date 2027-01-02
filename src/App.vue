@@ -1,7 +1,7 @@
 <template>
   <MotionConfig reduced-motion="user">
     <TooltipProvider :delay-duration="400" :skip-delay-duration="200">
-      <div class="desktop" :class="{ 'is-os-float': isDesktop }">
+      <div class="desktop" :class="{ 'is-os-float': isDesktop, 'is-dragging': windowDragging }">
         <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 工具控屏、真实文件预览与课堂大屏工具</span>
 
         <!-- 息屏：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑悬浮球；点悬浮球 / 点任意处 / ESC 唤醒 -->
@@ -18,7 +18,8 @@
             class="dock-capsule"
             v-bind="variants.listItem"
             title="点击恢复班级 AI 工具箱"
-            @click="minimized = false"
+            @pointerdown="onCapsulePointerDown"
+            @click="onCapsuleClick"
           >
             <Icon name="logo" :size="28" />
             <div class="dc-info">
@@ -48,9 +49,9 @@
               </AnimatePresence>
             </main>
 
-            <!-- 顶部悬浮栏：左 16 / 上 16 / 高 44，与侧栏、内容区共用栅格 -->
-            <div class="shell-bar">
-              <button class="shell-pill shell-brand" @click="navigate('home')" :title="statusTitle">班级 AI 工具箱</button>
+            <!-- 顶部悬浮栏：左 16 / 上 16 / 高 44，与侧栏、内容区共用栅格；桌面悬浮窗下整条可拖动 -->
+            <div class="shell-bar" @pointerdown="onBarPointerDown">
+              <button class="shell-pill shell-brand" @click="onBrandClick" :title="statusTitle">班级 AI 工具箱</button>
               <div class="shell-pill shell-actions">
                 <!-- 组件库 #5 日夜开关：作为悬浮的深浅色快捷切换 -->
                 <MotionComp class="shell-theme" comp="day-night" :scale="0.42" @ready="onDayNightReady" />
@@ -148,6 +149,7 @@ import { useSettings } from './composables/useSettings.js'
 import { requestTool } from './composables/useToolIntent.js'
 import { registerAppBridge } from './services/toolBus.js'
 import { checkForUpdate } from './services/updater.js'
+import { useWindowDrag } from './composables/useWindowDrag.js'
 import { variants, spring, tween } from './animation/presets.js'
 
 const { toast } = useToast()
@@ -175,6 +177,26 @@ const confirmOpen = ref(false)
 
 /* Electron 桌面悬浮窗模式：无边框透明窗口，面板本体即悬浮窗 */
 const isDesktop = typeof window !== 'undefined' && !!window.aitab?.desktop
+
+/* 桌面悬浮窗拖动：顶栏空白区 + 品牌胶囊、最小化后的桌面胶囊（pointer 事件 + IPC 移动窗口） */
+const { dragging: windowDragging, startDrag, consumeClick } = useWindowDrag(isDesktop)
+/* 顶栏里除品牌胶囊外的按钮 / 开关 / 输入不启动拖动；桌面胶囊里的「展开」按钮不启动拖动 */
+const BAR_DRAG_IGNORE = '.shell-actions, button:not(.shell-brand), a, input, textarea, select, label, [role="button"], [contenteditable="true"]'
+const CAPSULE_DRAG_IGNORE = 'button, a, input, textarea, select, label, [role="button"], [contenteditable="true"]'
+function onBarPointerDown(e) {
+  startDrag(e, BAR_DRAG_IGNORE)
+}
+function onCapsulePointerDown(e) {
+  startDrag(e, CAPSULE_DRAG_IGNORE)
+}
+function onBrandClick() {
+  if (consumeClick()) return
+  navigate('home')
+}
+function onCapsuleClick() {
+  if (consumeClick()) return
+  minimized.value = false
+}
 
 const THEME_KEY = 'aitab-theme'
 function readTheme() {

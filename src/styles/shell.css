@@ -17,7 +17,8 @@
 /* ---------- Electron 桌面悬浮窗模式：窗口无边框透明，面板本体即悬浮窗 ----------
    html 根节点由 App.vue 挂 has-os-float；.desktop 挂 is-os-float。
    面板四周保留 20px 透明悬浮边距，圆角外透出桌面；
-   顶栏品牌胶囊是拖拽区（按钮显式 no-drag 防误拖）。 */
+   拖动由渲染端 pointer 事件 + IPC 移动窗口实现（.window-stage 带 transform scale，
+   原生 -webkit-app-region 命中区不可靠），这里统一声明 no-drag，避免原生拖拽与 JS 拖动打架。 */
 .has-os-float,
 .has-os-float body {
   background: transparent !important;
@@ -28,12 +29,40 @@
 .has-os-float .desktop-hint {
   display: none;
 }
-.has-os-float .shell-brand {
-  -webkit-app-region: drag;
-}
+.has-os-float .shell-bar,
+.has-os-float .shell-brand,
 .has-os-float .shell-actions button,
 .has-os-float .shell-theme {
   -webkit-app-region: no-drag;
+}
+/* 桌面悬浮窗拖拽区：顶栏整条（空白区 + 品牌胶囊）与最小化后的桌面胶囊 */
+.has-os-float .shell-bar {
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.has-os-float .shell-bar .shell-actions {
+  cursor: default;
+}
+.has-os-float .shell-brand,
+.has-os-float .dock-capsule {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+/* 拖动中（html.is-dragging）：全局 grabbing 光标 + 禁止选中，取消按压缩放避免抖动 */
+.has-os-float.is-dragging,
+.has-os-float.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+.has-os-float.is-dragging .shell-brand,
+.has-os-float.is-dragging .dock-capsule {
+  transform: none;
 }
 
 .desktop-hint {

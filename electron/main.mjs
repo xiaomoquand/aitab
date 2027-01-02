@@ -171,6 +171,94 @@ async function startServer(distDir, cred) {
   return port
 }
 
+/* ---------- 悬浮窗位置记忆与拖动 ----------
+   位置存 userData/window-state.json（{x,y}）。校验 / 夹取策略：
+   窗口顶边不越过所在显示器工作区顶边（保证顶栏拖拽区始终可抓），
+   水平方向至少保留 MIN_VISIBLE_W 像素在某个显示器工作区内（避免拖出屏幕找不回来）。 */
+const MIN_VISIBLE_W = 160
+const MIN_VISIBLE_H = 60
+let windowStateFile = ''
+function getWindowStateFile() {
+  if (!windowStateFile) {
+    try { windowStateFile = nodePath.join(app.getPath('userData'), 'window-state.json') } catch { windowStateFile = '' }
+  }
+  return windowStateFile
+}
+
+function readSavedWindowPos() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(getWindowStateFile(), 'utf8'))
+    const x = Number(raw?.x)
+    const y = Number(raw?.y)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+    return { x: Math.round(x), y: Math.round(y) }
+  } catch {
+    return null
+  }
+}
+
+function saveWindowPos(x, y) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return
+  const file = getWindowStateFile()
+  if (!file) return
+  try {
+    fs.mkdirSync(nodePath.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify({ x: Math.round(x), y: Math.round(y) }))
+  } catch {}
+}
+
+/** 矩形 (x, y, W, H) 是否落在某个显示器工作区内且顶栏 / 面板有一部分可见 */
+function isRectReachable(x, y, W, H) {
+  try {
+    return screen.getAllDisplays().some(({ workArea: wa }) => {
+      const ix = Math.min(x + W, wa.x + wa.width) - Math.max(x, wa.x)
+      return ix >= MIN_VISIBLE_W && y >= wa.y && y <= wa.y + wa.height - MIN_VISIBLE_H
+    })
+  } catch {
+    return false
+  }
+}
+
+/** 把候选窗口位置夹到「至少一部分可见」的范围内：取重叠最大的显示器工作区 */
+function clampWindowPos(x, y) {
+  let displays = []
+  try { displays = screen.getAllDisplays() } catch {}
+  if (!displays.length) return { x: Math.round(x), y: Math.round(y) }
+  let W = 640
+  let H = 853
+  try {
+    if (mainWin && !mainWin.isDestroyed()) {
+      const b = mainWin.getBounds()
+      W = b.width
+      H = b.height
+    }
+  } catch {}
+  let best = null
+  let bestScore = -Infinity
+  for (const d of displays) {
+    const wa = d.workArea
+    const ix = Math.max(0, Math.min(x + W, wa.x + wa.width) - Math.max(x, wa.x))
+    const iy = Math.max(0, Math.min(y + H, wa.y + wa.height) - Math.max(y, wa.y))
+    let score = ix * iy
+    if (score === 0) {
+      // 完全不重叠时选中心最近的显示器
+      const dx = x + W / 2 - (wa.x + wa.width / 2)
+      const dy = y + H / 2 - (wa.y + wa.height / 2)
+      score = -(dx * dx + dy * dy)
+    }
+    if (score > bestScore) { bestScore = score; best = wa }
+  }
+  const wa = best
+  const minX = wa.x - W + MIN_VISIBLE_W
+  const maxX = wa.x + wa.width - MIN_VISIBLE_W
+  const minY = wa.y
+  const maxY = wa.y + wa.height - MIN_VISIBLE_H
+  return {
+    x: Math.round(Math.min(Math.max(x, minX), Math.max(minX, maxX))),
+    y: Math.round(Math.min(Math.max(y, minY), Math.max(minY, maxY))),
+  }
+}
+
 function floatWindowRect() {
   const { workArea } = screen.getPrimaryDisplay()
   // 与渲染端 calcFit 的 FIT_MARGIN=40 对齐：窗口 = 面板尺寸 + 40×2（四周留透明悬浮边距）
@@ -226,9 +314,14 @@ function stopPet() {
 
 function createWindow(port) {
   const rect = floatWindowRect()
+  // 位置记忆：上次保存的位置仍可用（顶栏可见）就沿用，否则回到默认贴右侧位置
+  const saved = readSavedWindowPos()
+  const pos = saved && isRectReachable(saved.x, saved.y, rect.width, rect.height) ? saved : { x: rect.x, y: rect.y }
   mainWin = new BrowserWindow({
     ...rect,
-    // 桌面悬浮窗：无边框 + 透明背景，640×853 面板本体即悬浮窗，贴桌面右侧
+    x: pos.x,
+    y: pos.y,
+    // 桌面悬浮窗：无边框 + 透明背景，640×853 面板本体即悬浮窗，默认贴桌面右侧
     frame: false,
     transparent: true,
     hasShadow: false,
@@ -249,6 +342,29 @@ function createWindow(port) {
   // 标题保持固定，供小黑悬浮球 raise 按标题找窗口
   mainWin.on('page-title-updated', (e) => e.preventDefault())
   mainWin.once('ready-to-show', () => mainWin.show())
+  // 拖动结束 / 窗口移动后防抖写回位置；关闭前再落盘一次
+  let moveSaveTimer = null
+  const scheduleSaveWindowPos = () => {
+    clearTimeout(moveSaveTimer)
+    moveSaveTimer = setTimeout(() => {
+      moveSaveTimer = null
+      if (!mainWin || mainWin.isDestroyed()) return
+      try {
+        const [x, y] = mainWin.getPosition()
+        saveWindowPos(x, y)
+      } catch {}
+    }, 250)
+  }
+  mainWin.on('moved', scheduleSaveWindowPos)
+  mainWin.on('close', () => {
+    clearTimeout(moveSaveTimer)
+    moveSaveTimer = null
+    if (!mainWin || mainWin.isDestroyed()) return
+    try {
+      const [x, y] = mainWin.getPosition()
+      saveWindowPos(x, y)
+    } catch {}
+  })
   mainWin.on('closed', () => { mainWin = null })
   // 站外链接交给系统默认浏览器；拦截 window.open
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
@@ -260,6 +376,30 @@ function createWindow(port) {
 
 ipcMain.handle('aitab-close', () => {
   if (mainWin) mainWin.hide()
+})
+
+/* ---------- 悬浮窗拖动：位置查询 / 移动（渲染端 pointer 事件驱动，setPosition 只移动不改尺寸） ---------- */
+ipcMain.handle('aitab-window-get-position', () => {
+  if (!mainWin || mainWin.isDestroyed()) return null
+  try {
+    const [x, y] = mainWin.getPosition()
+    return { x, y }
+  } catch {
+    return null
+  }
+})
+
+ipcMain.handle('aitab-window-set-position', (_e, x, y) => {
+  if (!mainWin || mainWin.isDestroyed()) return null
+  const nx = Number(x)
+  const ny = Number(y)
+  if (!Number.isFinite(nx) || !Number.isFinite(ny)) return null
+  const pos = clampWindowPos(nx, ny)
+  try {
+    // animate=false：Windows 上立即到位，拖动不拖泥带水
+    mainWin.setPosition(pos.x, pos.y, false)
+  } catch {}
+  return pos
 })
 
 /* ---------- 在线更新检查：GitHub Releases，仅提示不自动下载 ---------- */

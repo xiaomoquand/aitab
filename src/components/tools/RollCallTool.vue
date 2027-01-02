@@ -1,21 +1,8 @@
 <template>
   <div class="rc-root">
-    <!-- 班级与统计 -->
+    <!-- 点名统计与设置 -->
     <div class="card rc-top">
       <div class="rc-class-row">
-        <template v-if="!editingClass">
-          <button class="class-name-btn" title="点击修改班级名称" @click="startEditClass">
-            {{ className }} <Icon name="pencil" :size="13" color="var(--text-3)" />
-          </button>
-        </template>
-        <input
-          v-else
-          v-model="classDraft"
-          class="form-input class-input"
-          maxlength="20"
-          @blur="commitClass"
-          @keyup.enter="commitClass"
-        />
         <div class="rc-stats">
           <span v-if="numberOnly">学号 <b>{{ candidateCount }}</b> 个</span>
           <span v-else>可抽 <b>{{ candidateCount }}</b> 人</span>
@@ -198,7 +185,7 @@
       <div v-if="fullscreen" class="fullscreen-stage rc-fullscreen">
         <div class="fs-top">
           <div class="fs-pill">
-            {{ className }} · {{ numberOnly ? `学号 ${numRange.min}–${numRange.max} · 共 ${candidateCount} 个` : `共 ${candidateCount} 人` }} · 本轮剩余 {{ remainingCount }} 人
+            {{ numberOnly ? `学号 ${numRange.min}–${numRange.max} · 共 ${candidateCount} 个` : `共 ${candidateCount} 人` }} · 本轮剩余 {{ remainingCount }} 人
           </div>
           <button class="fs-exit" @click="fullscreen = false"><Icon name="shrink" :size="18" /> 退出全屏 (ESC)</button>
         </div>
@@ -268,7 +255,7 @@ import { useFullscreenEsc } from './fullscreenEsc.js'
 const props = defineProps({ payload: { type: Object, default: null } })
 const { toast } = useToast()
 const {
-  roster, noRepeat, history, remainingCount, rosterText, className,
+  roster, noRepeat, history, remainingCount, rosterText,
   numberOnly, numRange, pool, candidateCount, statsRows, totalDraws, setNumRange, clearStats,
   setRosterFromText, addStudent, removeStudent, restoreDefaultRoster, resetHistory, pickRandom,
 } = useRollCall()
@@ -399,20 +386,6 @@ function startNewRound() {
   toast('已开启新一轮点名，全部重新进入候选池', 'success')
 }
 
-/* 班级名编辑 */
-const editingClass = ref(false)
-const classDraft = ref('')
-function startEditClass() {
-  classDraft.value = className.value
-  editingClass.value = true
-}
-function commitClass() {
-  if (editingClass.value) {
-    className.value = classDraft.value
-    editingClass.value = false
-  }
-}
-
 /* 名单管理 */
 const showManage = ref(false)
 const rosterDraft = ref('')
@@ -485,9 +458,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .rc-root { display: flex; flex-direction: column; gap: var(--g3); padding-bottom: var(--g2); }
 .rc-top { padding: var(--g4); }
-.rc-class-row { display: flex; align-items: center; justify-content: space-between; gap: var(--g3); margin-bottom: var(--g3); }
-.class-name-btn { display: inline-flex; align-items: center; gap: var(--gap-icon); font-size: var(--t-title2); line-height: var(--lh-title2); font-weight: var(--fw-bold); color: var(--text-1); cursor: pointer; }
-.class-input { width: 152px; height: var(--ctl-lg); font-weight: var(--fw-bold); }
+.rc-class-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--g3); margin-bottom: var(--g3); }
 .rc-stats { display: flex; align-items: center; gap: var(--g2); font-size: var(--t-footnote); line-height: var(--lh-footnote); color: var(--text-2); }
 .rc-stats b { color: var(--text-1); font-size: var(--t-callout); font-variant-numeric: tabular-nums; }
 .rc-stats b.accent { color: var(--accent-text); }

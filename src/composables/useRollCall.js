@@ -1,5 +1,4 @@
 import { ref, computed, watch } from 'vue'
-import { useSettings } from './useSettings.js'
 import { shuffle } from '../services/random.js'
 
 const DEFAULT_NAMES = [
@@ -229,7 +228,6 @@ function clearStats() {
 }
 
 export function useRollCall() {
-  const { settings } = useSettings()
   const remainingCount = computed(() => pool.value.filter((s) => !history.value.some((h) => h.num === s.num)).length)
   const rosterText = computed(() => roster.value.map((s) => s.name).join('\n'))
   return {
@@ -248,10 +246,6 @@ export function useRollCall() {
     rosterText,
     setNumRange,
     clearStats,
-    className: computed({
-      get: () => settings.className,
-      set: (v) => { if (v && v.trim()) settings.className = v.trim() },
-    }),
     setRosterFromText,
     addStudent,
     removeStudent,

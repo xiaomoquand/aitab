@@ -76,7 +76,6 @@ export { THINKING_EFFORTS }
 const SETTINGS_KEY = 'aitab-settings-v1'
 
 const DEFAULTS = {
-  className: '三年二班',
   schoolStage: '小学',
   ai: {
     preset: 'deepseek',
