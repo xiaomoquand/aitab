@@ -2,7 +2,7 @@
   <MotionConfig reduced-motion="user">
     <TooltipProvider :delay-duration="400" :skip-delay-duration="200">
       <div class="desktop" :class="{ 'is-os-float': isDesktop }">
-        <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 语音控屏、真实文件预览与课堂大屏工具</span>
+        <span class="desktop-hint">顶部悬浮按钮可切换主题 · 左侧悬浮导航切换页面 · 支持 AI 工具控屏、真实文件预览与课堂大屏工具</span>
 
         <!-- 息屏：全黑覆盖层盖住整个视口（含桌面背景），只留桌面上的小黑悬浮球；点悬浮球 / 点任意处 / ESC 唤醒 -->
         <PetSleep v-if="petSleep.active" />
