@@ -58,6 +58,14 @@ export const AI_PRESETS = [
     ],
   },
   {
+    id: 'ofm',
+    name: 'Our Free Model（本机）',
+    baseUrl: 'http://127.0.0.1:18900/v1',
+    models: [
+      { id: 'combo:recommended-free', name: '推荐免费组', desc: 'Our Free Model 本机聚合，自动回退可用模型', badge: '本机', vision: false },
+    ],
+  },
+  {
     id: 'ollama',
     name: '本地 Ollama（免 Key）',
     baseUrl: 'http://127.0.0.1:11434/v1',

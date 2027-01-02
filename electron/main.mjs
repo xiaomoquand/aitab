@@ -14,8 +14,9 @@
 import electron from 'electron'
 const { app, BrowserWindow, Menu, shell, session, dialog, ipcMain, screen } = electron
 import http from 'node:http'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import net from 'node:net'
+import os from 'node:os'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import nodePath from 'node:path'
@@ -273,6 +274,170 @@ function floatWindowRect() {
   }
 }
 
+/* ---------- Our Free Model（本机 AI 网关）联动 ----------
+   工具箱桌面版启动（含 Windows 开机自启）时，若 Our Free Model 未运行则自动拉起它；
+   工具箱退出时不结束它（它是独立的 API 服务，可能还被别处使用）。
+   定位 exe：环境变量 AITAB_OFM_EXE → 注册表卸载项（DisplayIcon / InstallLocation）→ 常见安装目录；
+   运行检测：~/.our-free-model/service.lock 的 pid 存活，或 http://127.0.0.1:<standalonePort>/health 返回 ok。
+   环境变量 AITAB_OFM=0 可关闭自动拉起（与 AITAB_PET=0 一致）。 */
+const OFM_DEFAULT_PORT = 18900
+const ofmState = { launching: false, lastError: '' }
+let ofmExeCache
+let ofmLaunchPromise = null
+
+function ofmDataDir() {
+  try { return nodePath.join(os.homedir(), '.our-free-model') } catch { return '' }
+}
+
+function readOfmPort() {
+  try {
+    const j = JSON.parse(fs.readFileSync(nodePath.join(ofmDataDir(), 'settings.json'), 'utf8'))
+    const p = Number(j?.standalonePort)
+    if (Number.isInteger(p) && p > 0 && p < 65536) return p
+  } catch {}
+  return OFM_DEFAULT_PORT
+}
+
+function readOfmLockPid() {
+  try {
+    const j = JSON.parse(fs.readFileSync(nodePath.join(ofmDataDir(), 'service.lock'), 'utf8'))
+    const pid = Number(j?.pid)
+    return Number.isInteger(pid) && pid > 0 ? pid : 0
+  } catch {
+    return 0
+  }
+}
+
+function isPidAlive(pid) {
+  if (!pid) return false
+  try { process.kill(pid, 0); return true } catch (err) { return err?.code === 'EPERM' }
+}
+
+function findOfmExe() {
+  if (ofmExeCache !== undefined) return ofmExeCache
+  const cands = []
+  if (process.env.AITAB_OFM_EXE) cands.push(process.env.AITAB_OFM_EXE)
+  // 本机记住的路径（首次由注册表解析后写入 userData/ofm.json）
+  try {
+    const saved = JSON.parse(fs.readFileSync(nodePath.join(app.getPath('userData'), 'ofm.json'), 'utf8'))
+    if (saved?.exe) cands.push(String(saved.exe))
+  } catch {}
+  // 注册表卸载项：DisplayIcon / InstallLocation 指向 ofm-desktop.exe（PowerShell 查询，隐藏窗口）
+  if (process.platform === 'win32') {
+    try {
+      const ps = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
+        "$p=@('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'); " +
+        "Get-ItemProperty $p -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Our Free Model*' } | ForEach-Object { if ($_.DisplayIcon) { $_.DisplayIcon } elseif ($_.InstallLocation) { Join-Path $_.InstallLocation 'ofm-desktop.exe' } } | Select-Object -First 1"
+      const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8', windowsHide: true, timeout: 8000 })
+      const line = String(out || '').replace(/^\uFEFF/, '').split(/\r?\n/).map((s) => s.trim()).find(Boolean)
+      if (line) cands.push(line.replace(/^"|"$/g, '').replace(/,\d+$/, ''))
+    } catch {}
+  }
+  const pf = process.env.ProgramFiles || 'C:\\Program Files'
+  const pf86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'
+  const local = process.env.LOCALAPPDATA || ''
+  cands.push(
+    nodePath.join(pf, 'Our Free Model', 'ofm-desktop.exe'),
+    nodePath.join(pf86, 'Our Free Model', 'ofm-desktop.exe'),
+    local ? nodePath.join(local, 'Programs', 'Our Free Model', 'ofm-desktop.exe') : '',
+    'E:\\Ai\\our free model\\ofm-desktop.exe',
+  )
+  for (const c of cands) {
+    try {
+      if (c && fs.existsSync(c) && fs.statSync(c).isFile()) {
+        ofmExeCache = c
+        try {
+          fs.mkdirSync(app.getPath('userData'), { recursive: true })
+          fs.writeFileSync(nodePath.join(app.getPath('userData'), 'ofm.json'), JSON.stringify({ exe: c }))
+        } catch {}
+        return c
+      }
+    } catch {}
+  }
+  ofmExeCache = ''
+  return ''
+}
+
+function checkOfmHealth(port, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    let done = false
+    const finish = (v) => { if (!done) { done = true; resolve(v) } }
+    try {
+      const req = http.get({ host: '127.0.0.1', port, path: '/health', timeout: timeoutMs }, (res) => {
+        let raw = ''
+        res.setEncoding('utf8')
+        res.on('data', (c) => { if (raw.length < 4096) raw += c })
+        res.on('end', () => {
+          try {
+            const j = JSON.parse(raw)
+            finish({ ok: res.statusCode === 200 && j?.ok === true, version: String(j?.version || '') })
+          } catch { finish({ ok: false, version: '' }) }
+        })
+      })
+      req.on('timeout', () => { req.destroy(); finish({ ok: false, version: '' }) })
+      req.on('error', () => finish({ ok: false, version: '' }))
+    } catch { finish({ ok: false, version: '' }) }
+  })
+}
+
+async function getOfmStatus() {
+  const exe = findOfmExe()
+  const port = readOfmPort()
+  const procAlive = isPidAlive(readOfmLockPid())
+  const health = await checkOfmHealth(port)
+  return {
+    ok: true,
+    installed: Boolean(exe),
+    exe,
+    port,
+    running: Boolean(procAlive || health.ok),
+    ready: health.ok,
+    version: health.version || '',
+    launching: ofmState.launching,
+    error: ofmState.lastError || '',
+    autoStart: process.env.AITAB_OFM !== '0',
+  }
+}
+
+/** 未运行则拉起 Our Free Model，并等待 /health 就绪（最长 waitMs） */
+async function ensureOfmRunning({ waitMs = 30000 } = {}) {
+  if (process.env.AITAB_OFM === '0') return { ...(await getOfmStatus()), skipped: true }
+  if (ofmLaunchPromise) return ofmLaunchPromise
+  ofmLaunchPromise = (async () => {
+    const before = await getOfmStatus()
+    if (before.ready || before.running) return before
+    if (!before.installed) {
+      ofmState.lastError = '未找到 Our Free Model'
+      return before
+    }
+    ofmState.launching = true
+    ofmState.lastError = ''
+    try {
+      const child = spawn(before.exe, [], { cwd: nodePath.dirname(before.exe), detached: true, stdio: 'ignore', windowsHide: false })
+      child.on('error', (err) => { ofmState.lastError = String(err?.message || err) })
+      child.unref()
+    } catch (err) {
+      ofmState.lastError = String(err?.message || err)
+      ofmState.launching = false
+      return getOfmStatus()
+    }
+    const deadline = Date.now() + waitMs
+    let status = await getOfmStatus()
+    while (!status.ready && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 600))
+      status = await getOfmStatus()
+    }
+    ofmState.launching = false
+    if (!status.ready && !ofmState.lastError) ofmState.lastError = '启动超时，请手动打开 Our Free Model'
+    return { ...(await getOfmStatus()), launched: true }
+  })()
+  try {
+    return await ofmLaunchPromise
+  } finally {
+    ofmLaunchPromise = null
+  }
+}
+
 /**
  * 集成桌宠（小黑桌宠）：工具箱启动时自动拉起，退出时一并结束。
  * 查找顺序：环境变量 AITAB_PET_EXE → resources/pet → exe 同目录 pet/ → 开发目录 pet/ → exe 同级 xiaohei-pet/。
@@ -402,6 +567,10 @@ ipcMain.handle('aitab-window-set-position', (_e, x, y) => {
   return pos
 })
 
+/* ---------- Our Free Model 联动：状态查询 / 手动拉起 ---------- */
+ipcMain.handle('aitab-ofm-status', () => getOfmStatus())
+ipcMain.handle('aitab-ofm-start', () => ensureOfmRunning())
+
 /* ---------- 在线更新检查：GitHub Releases，仅提示不自动下载 ---------- */
 function readAppPackage() {
   try {
@@ -500,6 +669,8 @@ app.whenReady().then(async () => {
     const port = await startServer(distDir, cred)
     createWindow(port)
     startPet()
+    // Our Free Model 联动：启动（含开机自启）时若未运行则拉起，不阻塞窗口显示
+    ensureOfmRunning().catch(() => {})
   } catch (err) {
     dialog.showErrorBox('启动失败', String(err?.message || err))
     app.quit()

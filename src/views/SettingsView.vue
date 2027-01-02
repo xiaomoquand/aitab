@@ -43,7 +43,7 @@
             :class="{ active: settings.ai.preset === p.id }"
             @click="selectPreset(p.id)"
           >
-            {{ p.id === 'zhipu' ? '智谱 GLM' : p.id === 'siliconflow' ? '硅基流动' : p.id === 'kimi' ? 'Kimi' : p.id === 'qwen' ? '通义千问' : p.id === 'ollama' ? 'Ollama' : p.id === 'openai' ? 'OpenAI' : p.id === 'custom' ? '自定义' : 'DeepSeek' }}
+            {{ p.id === 'zhipu' ? '智谱 GLM' : p.id === 'siliconflow' ? '硅基流动' : p.id === 'kimi' ? 'Kimi' : p.id === 'qwen' ? '通义千问' : p.id === 'ofm' ? 'Our Free Model' : p.id === 'ollama' ? 'Ollama' : p.id === 'openai' ? 'OpenAI' : p.id === 'custom' ? '自定义' : 'DeepSeek' }}
           </button>
         </div>
 
@@ -59,7 +59,7 @@
               v-model="settings.ai.apiKey"
               class="ui-input"
               :type="showKey ? 'text' : 'password'"
-              :placeholder="settings.ai.preset === 'ollama' ? '本地 Ollama 无需填写，可留空' : 'sk-...（仅保存在本机浏览器）'"
+              :placeholder="settings.ai.preset === 'ollama' ? '本地 Ollama 无需填写，可留空' : settings.ai.preset === 'ofm' ? '在 Our Free Model 中创建的 API Key（ofm_sk_…）' : 'sk-...（仅保存在本机浏览器）'"
               spellcheck="false"
             />
             <UiIconButton size="sm" :label="showKey ? '隐藏密钥' : '显示密钥'" @click="showKey = !showKey">
@@ -340,6 +340,14 @@
             <UiSwitch :model-value="autoStart" label="开机自动启动" @update:model-value="toggleAutoStart" />
           </div>
           <p class="ui-hint autostart-hint" v-if="!autoStartSupported">开机自启需桌面版支持，浏览器预览不可用</p>
+          <div class="ui-row autostart-row">
+            <span class="ui-row-icon"><Icon name="cpu" :size="16" /></span>
+            <div class="ui-row-text">
+              <b>Our Free Model 联动</b>
+              <span>{{ ofmText }}</span>
+            </div>
+            <UiButton v-if="ofmSupported && ofm.installed" size="md" :loading="ofmBusy" @click="onOfmAction">{{ ofm.ready ? '重新检测' : '启动' }}</UiButton>
+          </div>
           <div class="grid two btn-row about-btns">
             <UiButton variant="primary" @click="helpOpen = true"><template #icon><Icon name="message" :size="15" /></template>使用帮助</UiButton>
             <UiButton @click="goAiSettings"><template #icon><Icon name="key" :size="15" /></template>配置 AI 接口</UiButton>
@@ -404,6 +412,7 @@ import { speak } from '../services/sound.js'
 import { enterPetSleep as enterPetSleepMode } from '../services/petSleep.js'
 import { isQWeatherConfigured, testQWeatherConnection, generateEd25519KeyPair, clearWeatherCache } from '../services/weather.js'
 import { checkForUpdate, getAppVersion, openReleasePage, getAutoStart, setAutoStart } from '../services/updater.js'
+import { getOfmStatus, startOfm } from '../services/ofm.js'
 
 const props = defineProps({
   theme: String,
@@ -557,6 +566,42 @@ const updateInfo = ref(null)
 /* ---------- 开机自启（Electron 登录项） ---------- */
 const autoStart = ref(false)
 const autoStartSupported = ref(true)
+
+/* ---------- Our Free Model 联动（桌面版启动时自动拉起本机网关） ---------- */
+const ofmSupported = typeof window !== 'undefined' && Boolean(window.aitab?.desktop)
+const ofmBusy = ref(false)
+const ofm = ref({ ok: false, installed: false, running: false, ready: false, version: '', port: 18900, launching: false, error: '', reason: ofmSupported ? '' : 'web' })
+const ofmText = computed(() => {
+  const o = ofm.value
+  if (!ofmSupported) return '需桌面版支持；工具箱启动时会自动拉起 Our Free Model'
+  if (o.launching) return '正在启动 Our Free Model…'
+  if (o.ready) return `运行中${o.version ? ' · ' + o.version : ''} · 端口 ${o.port} · 工具箱启动时自动拉起`
+  if (o.running) return `已运行但尚未就绪 · 端口 ${o.port}`
+  if (!o.installed) return '未检测到安装，安装 Our Free Model 后会自动联动'
+  if (o.error) return o.error
+  return '未运行 · 工具箱启动（含开机自启）时会自动拉起'
+})
+async function refreshOfm() {
+  const st = await getOfmStatus()
+  if (st?.ok) ofm.value = st
+}
+async function onOfmAction() {
+  if (ofmBusy.value) return
+  ofmBusy.value = true
+  const wasReady = ofm.value.ready
+  try {
+    const st = ofm.value.ready ? await getOfmStatus() : await startOfm()
+    if (st?.ok) {
+      ofm.value = st
+      if (st.ready && !wasReady) toast('已启动 Our Free Model', 'success')
+      else if (st.ready) toast(`Our Free Model 运行中${st.version ? ' · ' + st.version : ''}`, 'info')
+      else toast(st.error || '已发送启动请求，请稍后重新检测', st.error ? 'error' : 'info')
+    }
+  } finally {
+    ofmBusy.value = false
+  }
+}
+
 onMounted(async () => {
   appVersion.value = await getAppVersion(appVersion.value)
   const st = await getAutoStart()
@@ -566,6 +611,7 @@ onMounted(async () => {
     autoStartSupported.value = false
     autoStart.value = false
   }
+  if (ofmSupported) await refreshOfm()
 })
 async function toggleAutoStart() {
   const next = !autoStart.value

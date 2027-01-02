@@ -18,7 +18,7 @@ npm run preview  # 预览构建产物（同样支持 /__ai_relay 转发）
 支持所有 **OpenAI 兼容接口**（`/chat/completions`、`/models`），内置预设：
 - **DeepSeek**：`deepseek-chat`（V3）、`deepseek-reasoner`（R1 推理）
 - **智谱 GLM**（含官方免费模型）：`glm-4-flash`（文本免费）、`glm-4v-flash`（视觉识图免费）
-- **Kimi（月之暗面）**、**通义千问（阿里云百炼）**、**硅基流动 SiliconFlow**、**OpenAI**、**本地 Ollama（免 Key）**、**自定义接口**
+- **Kimi（月之暗面）**、**通义千问（阿里云百炼）**、**硅基流动 SiliconFlow**、**OpenAI**、**Our Free Model（本机，`http://127.0.0.1:18900/v1`）**、**本地 Ollama（免 Key）**、**自定义接口**
 
 特性：
 - **真实 SSE 流式输出**：逐字渲染、支持随时「停止生成」、重新生成。

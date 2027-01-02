@@ -25,4 +25,8 @@ contextBridge.exposeInMainWorld('aitab', {
   getWindowPosition: () => ipcRenderer.invoke('aitab-window-get-position'),
   /** 移动悬浮窗到屏幕坐标 (x, y)，主进程限制在工作区内 */
   moveWindow: (x, y) => ipcRenderer.invoke('aitab-window-set-position', x, y),
+  /** Our Free Model 联动状态（是否安装 / 运行中 / 版本 / 端口） */
+  getOfmStatus: () => ipcRenderer.invoke('aitab-ofm-status'),
+  /** 拉起 Our Free Model（未运行则启动并等待就绪） */
+  startOfm: () => ipcRenderer.invoke('aitab-ofm-start'),
 })
