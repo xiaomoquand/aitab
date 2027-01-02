@@ -55,9 +55,10 @@
 - **计时灵动岛**：`TimerIsland.vue` 是计时器专属样式，**不是播放器样式**——不要出现旋转唱片、均衡器音柱、播放进度条（`.lc-disc/.lc-eq/.lc-rail` 已删）。紧凑胶囊（图标+状态+时间）+ 展开面板（图标徽章、标题、状态胶囊、大号时钟、圆形进度环：倒计时「剩余 %」/ 正计时「本分钟 %」、打开计时器入口）；正常蓝、最后 30 秒橙、到时红并闪烁；点击展开、点空白/收起按钮折叠；未计时自动隐藏。
 - **天气**：主页小组件参照 PIX / 鸿蒙服务卡片重做，图标用 MultiWeather；和风天气 QWeather 严格按新版文档（专属 API Host、API Key 或 JWT、请求头认证、10 分钟缓存、不持久化 GeoAPI、归因链接），未配置或失败降级 Open-Meteo。详见 README 第五节和 `src/services/weather.js`。
 - **主页小组件网格**：`HomeView.vue` 的 `layout`（`order/cols/rows/pos/hidden`，localStorage `aitab-home-layout-v5`，6 列 × 行高 114px）支持编辑模式拖动（顶部把手）、缩放（右下角把手）、隐藏/恢复；卡片固定卡位，不自动补位。现有小组件（默认）：
-  - `countdown` 日期倒计时（3×1，可 2/3/4/6 列 × 1/2/3 行）
+  - `countdown` 倒数日（2027-01-02 由「日期倒计时」改名，3×1，可 2/3/4/6 列 × 1/2/3 行）
   - `weather` 天气（3×2，可 2/3/4/6 列 × 1/2/3 行；1 行高显示高/低温与未来 6 小时降水概率）
   - `duty` 今日值日（3×2，可 2/3/4/6 列 × 1/2/3 行；视觉在 `DutyCard.vue`，点击卡片打开班级值日工具；2 列隐藏姓名、1 行隐藏底栏）
+  - `exam` 考试日程（2027-01-02 新增，3×2 默认位 `x:3, y:2`，可 2/3/4/6 列 × 1/2/3 行；视觉在 `ExamCard.vue`，点击卡片打开考试日程工具；空态引导填写场次与科目，下一科临近显示「今天 / 明天 / N 天后 / 进行中」状态 chip）
   - **组件宽度最小 2 格**：`ALLOWED_COLS = [2, 3, 4, 6]`（6 = 整行，排除 5 列留空）。任何小组件、任何新增形态的设计都不得窄于 2 列；设计新卡片/新形态时按最小 2 列（约 172px 宽）校验不溢出、不重叠（用户 2027-01-01 明确要求，以后都要遵守）。
   - 新增小组件要注册 `WIDGET_REG`、`DEFAULT_ORDER`、模板与 CSS；旧布局迁移时把缺失的新组件补到前面，保留用户已有顺序/尺寸/隐藏状态。`MotionPanes` 无关，但编辑模式下卡片按钮会被禁用，点击导航要判断 `editMode`。
 - **文件页**：保留文件列表、顶部工具条、右下角悬浮上传、拖拽上传、真实 IndexedDB 存储、预览、搜索等。**不要恢复**已被用户删除的存储概览卡片 `.storage` 和蓝色 `.upload-btn` 按钮（及其上传图标）。
@@ -65,7 +66,7 @@
 - **设置页**：AI 模型配置、AI 自定义头像、天气接口、主题、缩放、音效、通知、备份等。
   - 自定义头像：`AiAvatar.vue` 读取 `settings.ai.avatar`（空值显示渐变机器人图标）；设置页上传图片居中裁切 192×192、canvas 转 `image/webp` 0.88、限制 8MB，存 localStorage；聊天消息与设置预览共用；支持恢复默认。
   - 开机自启（2027-01-01 新增）：「关于」卡片内「开机自动启动」开关，走 Electron 登录项 `app.setLoginItemSettings`（Windows 写 HKCU Run 注册表键）。**严禁用计划任务实现**（之前计划任务弹黑窗的坑）。IPC：`aitab-autostart-get / aitab-autostart-set`；preload `getAutoStart / setAutoStart`；渲染端封装在 `services/updater.js`。浏览器 / vite dev 下 `getAutoStart` 返回 `{ok:false, reason:'web'}`，开关显示「需桌面版支持」提示并禁止切换。安装版与便携版各自注册自身 exe 路径。
-  - Our Free Model 联动（2027-01-02 新增，同日改为最小化静默启动）：桌面版启动（含 Windows 开机自启）时若本机 **Our Free Model**（OFM，独立安装的本地 AI 网关，默认 `http://127.0.0.1:18900`）未运行则**最小化、静默、不抢焦点**地拉起它，工具箱退出时不结束它（它是独立 API 服务）；`AITAB_OFM=0` 关闭自动拉起、`AITAB_OFM_EXE` 指定 exe。**启动顺序（`electron/main.mjs`）**：① `launchOfmServiceHidden` 用隐藏 PowerShell `Start-Process -WindowStyle Hidden` 启动内置服务 `runtime/node.exe service-host.mjs --data-dir ~/.our-free-model`（无窗口、独立存活；服务以 stdin 关闭为生命周期，必须用 `Start-Process` 隐藏控制台方式而非直接 spawn）；② 轮询 `/health` 最长 15s；③ 若桌面壳未运行则 `launchOfmMinimized`（`Start-Process -WindowStyle Minimized`）拉起桌面壳并附着到已就绪服务；④ 就绪后 `minimizeOfmWindow` 用 `ShowWindowAsync(hwnd, 7)`（SW_SHOWMINNOACTIVE）再强制最小化一次并 1.5s 后补一次。**不要改成直接 `spawn(ofm-desktop.exe)` 或可见窗口启动**（用户要求静默，且直接 spawn 继承 `NODE_OPTIONS` 等会干扰内置 Node）。定位 exe：`AITAB_OFM_EXE` → `userData/ofm.json` → 注册表卸载项（PowerShell 查 `DisplayName -like '*Our Free Model*'` 的 DisplayIcon / InstallLocation，隐藏窗口）→ 常见安装目录（`Program Files\Our Free Model\ofm-desktop.exe` 等，兜底 `E:\Ai\our free model\ofm-desktop.exe`）；运行检测：`~/.our-free-model/service.lock` 的 pid 存活 或 `GET http://127.0.0.1:<standalonePort>/health` 返回 `{ok:true,version}`（端口读 `~/.our-free-model/settings.json` 的 `standalonePort`，默认 18900）。IPC：`aitab-ofm-status` / `aitab-ofm-start`；preload `getOfmStatus / startOfm`；渲染端封装 `services/ofm.js`，设置页「关于」卡片显示状态行（运行中 / 未运行 / 未安装 + 启动 / 重新检测按钮，浏览器模式提示需桌面版）。AI 服务商预设新增 `ofm`（Our Free Model（本机），Base URL `http://127.0.0.1:18900/v1`，默认模型 `combo:recommended-free`，API Key 填 OFM 里创建的 `ofm_sk_…` 网关密钥；OFM 的 `/v1/*` 需要该 Key，`/health` 免鉴权）。
+  - Our Free Model 联动（2027-01-02 新增，用户最终要求「打开 OFM 然后把它最小化就行」）：桌面版启动（含 Windows 开机自启）时若本机 **Our Free Model**（OFM，独立安装的本地 AI 网关，默认 `http://127.0.0.1:18900`）未运行，就 `launchOfmMinimized`（隐藏 PowerShell `Start-Process -WindowStyle Minimized`）打开桌面壳，并**立即启动 `minimizeOfmWatch(15)`**（单条隐藏 PowerShell 每 400ms 找一次 ofm-desktop 主窗口，一出现就 `ShowWindowAsync(hwnd, 7)` 最小化——桌面壳 WebView2 首帧前是纯黑窗口，若等服务就绪才最小化，黑框会在桌面停留数秒，用户 2027-01-02 实测截图「启动会有黑框框」，**不要改回等 /health 后才最小化**）；轮询 `/health` 就绪后 `minimizeOfmWindow` 再补一次（1.5s 后又补一次）；`AITAB_OFM=0` 关闭、`AITAB_OFM_EXE` 指定 exe。**严禁工具箱单独启动 OFM 的内置服务**（曾因先隐藏启动 `service-host.mjs` 占住 `~/.our-free-model/service.lock`，桌面壳弹「DATA_DIRECTORY_IN_USE / EEXIST」错误窗——2027-01-02 用户实测截图），内置服务完全交给 OFM 桌面壳自己管理；**也不要改成直接 `spawn(ofm-desktop.exe)` 或可见窗口启动**（用户要求静默；直接 spawn 继承 `NODE_OPTIONS` 等会干扰内置 Node，子进程统一用 `ofmCleanEnv()` 去掉 NODE_OPTIONS/NODE_PATH/ELECTRON_RUN_AS_NODE/NODE_EXTRA_CA_CERTS）。定位 exe：`AITAB_OFM_EXE` → `userData/ofm.json` → 注册表卸载项（PowerShell 查 `DisplayName -like '*Our Free Model*'` 的 DisplayIcon / InstallLocation，隐藏窗口）→ 常见安装目录（`Program Files\Our Free Model\ofm-desktop.exe` 等，兜底 `E:\Ai\our free model\ofm-desktop.exe`）；运行检测：`~/.our-free-model/service.lock` 的 pid 存活 或 `GET http://127.0.0.1:<standalonePort>/health` 返回 `{ok:true,version}`（端口读 `~/.our-free-model/settings.json` 的 `standalonePort`，默认 18900）。IPC：`aitab-ofm-status` / `aitab-ofm-start`；preload `getOfmStatus / startOfm`；渲染端封装 `services/ofm.js`，设置页「关于」卡片显示状态行（运行中 / 未运行 / 未安装 + 启动 / 重新检测按钮，浏览器模式提示需桌面版）。AI 服务商预设新增 `ofm`（Our Free Model（本机），Base URL `http://127.0.0.1:18900/v1`，默认模型 `combo:recommended-free`，API Key 填 OFM 里创建的 `ofm_sk_…` 网关密钥；OFM 的 `/v1/*` 需要该 Key，`/health` 免鉴权）。
 
 ---
 
@@ -76,6 +77,12 @@
 - 接口：OpenAI 兼容 `/chat/completions` 与 `/models`；SSE 流式、停止生成、重新生成；Function Calling 工具调用；浏览器直连 CORS 失败自动回退 Vite 中间件 `/__ai_relay`；未配置 Key 时本地智能引擎（自然语言控制计时/点名/打开工具/主题/页面/天气/课表等）。**本地引擎只保留工具控制与查询类能力（计时、点名、主题、打开页面/工具、天气、课表、附件总结、问候与兜底）**：写通知 / 邀请函、出数学题、班级口号、作业整理、课文讲解等硬编码模板回复已按用户要求（2027-01-02）删除，不要加回；「班名 / 班级名称」（`settings.className`、点名工具里的班级名编辑）也已整体移除，产品不绑定具体班级名。
 - **顶栏已删除元素**：`.model-pill`（模型选择胶囊）、`.status-tag.local`（「本地智能 · 可直接控屏」）、`.connect-btn`（「接入大模型」）及原顶部模型菜单，不要加回。生成中提示 `.gen-badge` 移到右上角按钮旁。
 - **欢迎页**：副标题 `<p class="welcome-sub">学习答疑 · 大屏控场 · 备课事务，一句话搞定</p>` 已按用户要求删除，不要加回。
+- **AI 回答排版 `src/utils/markdown.js`（2027-01-02 用户要求「markdown 转日常人阅读格式，除号用手写 ÷ 不用斜杠」）**：
+  - `formatMarkdown(raw)` 输出安全 HTML（全部先转义、链接只允许 http/https/mailto/tel/#，不执行模型原始 HTML）：标题 `md-h1..4`、嵌套列表（`buildList` 栈式，支持 `- [ ] / - [x]` 任务清单，图标用 Bootstrap Icons `bi-square / bi-check-square`）、GFM 表格（`md-table-wrap/md-table`）、引用 `md-quote`、分割线 `md-hr`、链接 `md-link`、删除线、粗斜体、代码块 `md-pre`（带 `md-lang`）、块级公式 `md-math`；行内代码/链接/裸链接先抽成占位符再处理，避免内部斜杠被改写。
+  - 数学：`latexToText()` 递归解析 `\frac \sqrt \div \times \cdot \le \ge \ne \pi \angle \triangle ...`、上下标转 Unicode（`x²`、`x₁`，不可映射回退 `^(...)`）、`^\circ → °`；`\frac{a}{b}` 输出 `a÷b`，与 ×/÷ 相邻或后接字母时自动加括号；`$...$ / $$...$$ / \(...\) / \[...\]` 及裸露 LaTeX 命令都会转换。
+  - 除号：`convertOperators()` 把算式里的 `/ ／ ⁄` 改成 `÷`（含 `6/2`、`x/y`、`(a+b)/c`、`a/(b+c)`），**不动**日期 `2027/01/02`、单位 `km/h`/`m/s²`/`g/L`、路径 `C:/...`、链接、代码、`A/B`（大写单字母对）、CJK 之间的 `/`（和/或）；`数字*数字 → ×`。
+  - `toPlainText(raw)` 供语音朗读去掉 Markdown 记号；`ai.js` 系统提示词新增【排版规则】要求模型用 ÷、×、x²、√ 并避免输出 LaTeX 源码。
+  - 不要改回「原样显示 Markdown」或把除号改回斜杠（用户明确要求手写 ÷）。
 - **流光输入框 `GlowInput.vue`**（封装组件库 `ai-glow-input`）：
   - 真实 `<textarea class="gi-textarea">` 通过 Teleport 挂进 `.ag-slot`；清空库的 demo 文案，隐藏 `.ag-reel` 演示滚动文字；保留 v-model、Enter 发送、Shift+Enter 换行、中文输入法组合输入判断。
   - 布局撑满行宽，光斑放大为 760×760 覆盖整条输入框；真实点击 textarea 不会被 `label` 误触 checkbox（隐藏 checkbox 已 `disabled` + 点击 preventDefault 双保险；`onRootClick` 对任意位置点击后都会把焦点拉回 textarea，防止 label 激活抢焦点导致「无法输入」）。
@@ -144,11 +151,13 @@
   - 目标窗口关闭/切换失败给出中文错误提示。
 - 关键实现坑：
   - `tools/win-macro.ps1` 含中文字符串/注释时**必须保存为 UTF-8 with BOM**（否则 PowerShell 5.1 按 ANSI 解码，中文字节可能吞掉引号导致语法错误、子进程 exit 1）。
+  - **「每次翻 N 行」必须精确换算滚轮增量**（2027-01-02 用户反馈「调节滚动行数没有对应的反应」后修正）：`Get-WheelDelta` 按系统 `WheelScrollLines` 换算 `120 * lines / per`，允许小于 120 的小数格增量（Word 2013+ / WPS / 浏览器都会累加小数格）。**不要改回「整格量化」**——系统每格默认 3 行时 1/2/3/4 行全发同一格（120），调行数完全看不出反应。系统每格行数由 `follow` / `loop` 模式 `ready` 事件上报（`wheelLines`），经 `bridges.mjs` 存入宏状态、前端 `applyState` 读取显示。前端 watch `safeInterval / safeLines`：**运行中调参防抖 400ms 后用新参数重启宏**，立即生效。
+  - **`Test-SkipTarget` 按标题判断、不限进程**（2027-01-02 修正）：旧版只在 chrome/msedge 等浏览器进程里按标题排除工具箱窗口，导致 Electron 桌面版（proc `班级AI工具箱`）里工具箱自己的窗口被当成翻页目标、页面自己滚。现在标题匹配 `(班级 ?AI ?工具箱|自动翻页)` 一律跳过（也覆盖 PiP 悬浮窗）。
   - 滚轮投递用 `WheelAtCenter`：直接向目标窗口客户区中心处的子窗口 `SendMessage(WM_MOUSEWHEEL)`。**不要依赖 `SendInput` / 鼠标光标位置**——光标不在目标窗口时会滚错或无效。
   - 修改 `vite.config.js` 会触发 dev server 重启，可能需要重新 `npm start`。
   - 测试验证可用临时 WinForms 可滚动窗口 + 探针文件记录偏移；关闭测试窗口用 `Get-Process | Where-Object { $_.MainWindowTitle -eq '...' }`，**不要按命令行匹配**（会把当前 shell 一起杀掉）。
 
-### 5. 日期倒计时 `DateCountdownTool.vue` + `useDateCountdown.js`
+### 5. 倒数日（显示名，2027-01-02 用户要求由「日期倒计时」改来；工具 id 仍为 `date-countdown`）`DateCountdownTool.vue` + `useDateCountdown.js`
 - 工具页与主页小组件共享状态（`aitab-date-countdown-v1`）：事件名称、目标日期、`showOnHome`。
 - 按本地日历日计算「还有 N 天 / 就是今天 / 已过去 N 天」，每 30 秒检查跨天自动更新；支持快捷选项（明天、一周后、30 天后、100 天后、下一个元旦、期末、清除日期）。
 - 主页小组件（`HomeView.vue` 的 `.w-countdown`）显示事件、日期与星期、剩余天数，点击卡片打开工具；工具页「在主页显示小组件」开关与主页编辑模式隐藏/恢复双向同步（`watch(showOnHome)` 会把隐藏状态里的 countdown 放回）。
@@ -184,6 +193,14 @@
 - 工具页 `ClassDutyTool.vue`：顶部 6×2 预览卡片（与主页同一 `DutyCard`）、今日轮换（日期、组号、前进一组 / 后退一组 / 重置轮换带确认弹窗）、全部轮值小组列表（今日高亮）、名单与分组设置（起始/结束/排除考号、每组人数、姓名 textarea，失焦生效，恢复默认名单，前往主页查看小组件）。
 - 主页小组件：`HomeView.vue` 注册 `WIDGET_REG.duty`（3×2，默认位 `x:0, y:2`），模板 `.w-duty` 包 `DutyCard`，编辑态隐藏 `.du-group` / `.du-go` 给编辑条与缩放手柄让位；点击卡片 `requestTool('class-duty')` + 跳工具页。尺寸 2/3/4/6 列 × 1/2/3 行全部实测无溢出；4/6 列与 1 行时擦黑板 / 公区横排并加竖发丝线。
 - 图标：`Icon.vue` 新增语义名 `duty`（`bi-calendar-check-fill`）、`eraser`（`bi-eraser-fill`）。
+
+### 9. 考试日程 `ExamTool.vue` + `ExamCard.vue` + `useExamSchedule.js`（2027-01-02）
+- 工具（id `exam-schedule`，分类「班级管理」，tag「主页组件」）与主页小组件 `exam` 共享状态（localStorage `aitab-exam-schedule-v1`）：`[{ id, name, subjects:[{ id, name, date:'YYYY-MM-DD', start:'HH:MM', end? }] }]`。
+- `useExamSchedule.js` 模块级单例响应式 + 30s tick：`subjectStart/subjectEnd`（end 空默认 120 分钟且须 > start）、`subjectStatus`（upcoming / ongoing / done）、`daysUntil/daysLabel`（今天 / 明天 / N 天后）、`fmtDate`（1月10日 周六）、`fmtTime`、`addExam / removeExam / renameExam / addSubject`（默认开始时间 = 下一个整点）/`removeSubject / updateSubject`，computed `allSubjects / upcomingSubjects / nextSubject / todaySubjects / totalSubjectCount`。
+- 工具页 `ExamTool.vue`：概要卡（下一场：场次 · 科目 + 时间 + em 徽标「今天 / 进行中」）、场次卡列表（场次名 input 失焦重命名、删除）、科目行（科目 / 日期 / 开始 / 结束 / 删除，按开始时间排序，已结束科目降透明度，行下方有快捷预设 chips）、「添加科目」虚线按钮、「添加考试场次」ghost 按钮、空态卡。
+- **快捷预设 chips（2027-01-02 用户要求）**：每条科目行下方两组——科目时长（语文 150′ / 数学 120′ / 英语 120′ / 物理·化学·地理 75′）与便利开考时间（上午八点 08:00 / 上午九点 09:00 / 下午两点半 14:30 / 下午三点 15:00）。定义在 `useExamSchedule.js` 的 `SUBJECT_DURATION_PRESETS` / `START_TIME_PRESETS`（已导出）；`presetDurationFor(name)` 按包含匹配科目名（如「高中语文」命中 150 分钟）；**选中科目或开始时间后 `updateSubject` 会自动按预设补写结束时间**（`addMinutes` 跨午夜回卷）；`subjectEnd` 未填结束时间时也按科目预设估算（无匹配默认 120 分钟）。
+- 主页小组件 `ExamCard.vue`（仿 `DutyCard` 结构）：`ex-top`（icon calendar-check + 「考试日程」+ 状态 chip）、`ex-body`（空态两态 / `ex-next` 大数字剩余天数或「今天」+ 科目名 + 场次与时间；cols≥4 && rows≥2 时列后续 2 科）、`ex-foot`（今日短日期 + 共 N 科 + chevron）；完整 2/3/4/6 列 × 1/2/3 行适配（2 列隐藏场次名、1 行隐藏 foot），Swiss 扁平样式。
+- `HomeView.vue` 注册 `WIDGET_REG.exam`（3×2 @ (3,2)）、`DEFAULT_ORDER` 加 `exam`（排在 duty 后），旧布局迁移自动补位；点击卡片 `requestTool('exam-schedule')` + 跳工具页。
 
 ---
 

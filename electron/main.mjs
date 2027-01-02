@@ -277,7 +277,8 @@ function floatWindowRect() {
 }
 
 /* ---------- Our Free Model（本机 AI 网关）联动 ----------
-   工具箱桌面版启动（含 Windows 开机自启）时，若 Our Free Model 未运行则自动拉起它；
+   工具箱桌面版启动（含 Windows 开机自启）时，若 Our Free Model 未运行则「最小化、静默、不抢焦点」地打开它；
+   服务由 OFM 自己的桌面壳管理，工具箱绝不单独启动它的内置服务（否则壳会弹 DATA_DIRECTORY_IN_USE 错误窗）。
    工具箱退出时不结束它（它是独立的 API 服务，可能还被别处使用）。
    定位 exe：环境变量 AITAB_OFM_EXE → 注册表卸载项（DisplayIcon / InstallLocation）→ 常见安装目录；
    运行检测：~/.our-free-model/service.lock 的 pid 存活，或 http://127.0.0.1:<standalonePort>/health 返回 ok。
@@ -434,30 +435,6 @@ function spawnOfmDirect(exe) {
   }
 }
 
-/**
- * 以「隐藏」方式启动 Our Free Model 内置服务（runtime/node.exe service-host.mjs）：
- * 无窗口、不抢焦点；Start-Process -WindowStyle Hidden 给服务一个隐藏控制台并脱离父进程，
- * 工具箱退出后服务仍继续运行（与用户手动打开 Our Free Model 时一致）。
- * 返回是否已发出启动命令。
- */
-function launchOfmServiceHidden(exe) {
-  if (process.platform !== 'win32') return false
-  try {
-    const dir = nodePath.dirname(exe)
-    const runtime = nodePath.join(dir, 'runtime', 'node.exe')
-    const host = nodePath.join(dir, 'service', 'packages', 'desktop', 'service-host.mjs')
-    const dataDir = ofmDataDir()
-    if (!dataDir || !fs.existsSync(runtime) || !fs.existsSync(host)) return false
-    const ps = `Start-Process -FilePath ${psQuote(runtime)} -ArgumentList 'service-host.mjs','--data-dir',${psQuote(dataDir)} -WorkingDirectory ${psQuote(nodePath.dirname(host))} -WindowStyle Hidden`
-    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { env: ofmCleanEnv(), detached: true, stdio: 'ignore', windowsHide: true })
-    child.on('error', () => {})
-    child.unref()
-    return true
-  } catch {
-    return false
-  }
-}
-
 /** 以「最小化」方式拉起 Our Free Model 桌面壳：STARTUPINFO 最小化（SW_SHOWMINIMIZED）+ 隐藏 PowerShell 宿主 */
 function launchOfmMinimized(exe) {
   const ps = `Start-Process -FilePath ${psQuote(exe)} -WorkingDirectory ${psQuote(nodePath.dirname(exe))} -WindowStyle Minimized`
@@ -470,14 +447,25 @@ function launchOfmMinimized(exe) {
   }
 }
 
-function isOfmShellRunning() {
-  if (process.platform !== 'win32') return false
-  try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "if (Get-Process -Name ofm-desktop -ErrorAction SilentlyContinue) { 'yes' }"], { encoding: 'utf8', windowsHide: true, timeout: 5000 })
-    return /yes/.test(String(out || ''))
-  } catch {
-    return false
-  }
+/**
+ * 持续压制 Our Free Model 主窗口（黑框修复，2027-01-02）：
+ * 桌面壳启动后、内置服务就绪前，主窗口会以未绘制的纯黑状态在桌面停留数秒（Tauri/WebView2 首帧前就是黑底，
+ * 用户实测截图「启动会有黑框框」）。这里不等 /health，窗口一出现就 ShowWindowAsync(7)（SW_SHOWMINNOACTIVE，
+ * 最小化且不抢焦点），单条隐藏 PowerShell 进程内循环 watchSeconds 秒，保证整个启动过程窗口不露面；
+ * 之后用户自己点开时 WebView2 已完成首帧，能正常显示界面。
+ */
+function minimizeOfmWatch(watchSeconds = 15) {
+  if (process.platform !== 'win32') return
+  const ps = [
+    "Add-Type 'using System; using System.Runtime.InteropServices; public static class OfmWatch { [DllImport(\"user32.dll\")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow); }';",
+    `$end = (Get-Date).AddSeconds(${Math.max(1, Math.round(watchSeconds))})`,
+    'while ((Get-Date) -lt $end) {',
+    '  $w = Get-Process -Name ofm-desktop -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1;',
+    '  if ($w) { [void][OfmWatch]::ShowWindowAsync($w.MainWindowHandle, 7) }',
+    '  Start-Sleep -Milliseconds 400',
+    '}',
+  ].join(' ')
+  runPowerShellHidden(ps, (watchSeconds + 5) * 1000).catch(() => {})
 }
 
 /** 把 Our Free Model 主窗口强制最小化（SW_SHOWMINNOACTIVE=7，最小化但不激活、不抢焦点） */
@@ -492,9 +480,9 @@ async function minimizeOfmWindow() {
 }
 
 /**
- * 未运行则静默拉起 Our Free Model，并等待 /health 就绪（最长 waitMs）。
- * 顺序：先隐藏启动内置服务（可靠、无窗口、不抢焦点）→ 就绪后最小化拉起桌面壳（壳会附着到已就绪的服务）；
- * 若内置服务未能拉起，则依赖桌面壳自身启动服务，继续等待。
+ * 未运行则以「最小化、静默、不抢焦点」方式打开 Our Free Model 桌面壳，并等待 /health 就绪（最长 waitMs）。
+ * 只负责打开并最小化窗口：内置服务完全交给 OFM 自己的桌面壳管理，
+ * 工具箱绝不能抢先单独启动它的内置服务——否则壳会因数据目录锁被占而弹「DATA_DIRECTORY_IN_USE」错误窗。
  */
 async function ensureOfmRunning({ waitMs = 30000 } = {}) {
   if (process.env.AITAB_OFM === '0') return { ...(await getOfmStatus()), skipped: true }
@@ -508,15 +496,10 @@ async function ensureOfmRunning({ waitMs = 30000 } = {}) {
     }
     ofmState.launching = true
     ofmState.lastError = ''
-    launchOfmServiceHidden(before.exe)
+    launchOfmMinimized(before.exe)
+    // 黑框修复：不等 /health，窗口一出现就持续最小化，避免首帧前的黑窗口露在桌面上
+    minimizeOfmWatch(15)
     let status = await getOfmStatus()
-    const svcDeadline = Date.now() + Math.min(waitMs, 15000)
-    while (!status.ready && Date.now() < svcDeadline) {
-      await new Promise((r) => setTimeout(r, 500))
-      status = await getOfmStatus()
-    }
-    // 拉起桌面壳（最小化）：若内置服务已就绪，壳会直接附着，不会弹窗也不会抢焦点
-    if (!isOfmShellRunning()) launchOfmMinimized(before.exe)
     const deadline = Date.now() + waitMs
     while (!status.ready && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 600))
@@ -524,7 +507,7 @@ async function ensureOfmRunning({ waitMs = 30000 } = {}) {
     }
     ofmState.launching = false
     if (status.ready) {
-      // 静默启动：启动完成后把主窗口最小化，1.5 秒后再补一次，防止窗口延迟显示
+      // 静默启动：把主窗口最小化（不激活、不抢焦点），1.5 秒后再补一次，防止窗口延迟显示
       await minimizeOfmWindow()
       setTimeout(() => { minimizeOfmWindow().catch(() => {}) }, 1500)
     } else if (!ofmState.lastError) {

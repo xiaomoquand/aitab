@@ -91,13 +91,13 @@ export const TOOL_DEFINITIONS = [
     type: 'function',
     function: {
       name: 'open_tool',
-      description: '打开工具箱中的指定工具面板（随机点名、课堂计时器、自动翻页、日期倒计时、班级值日、天气实况）',
+      description: '打开工具箱中的指定工具面板（随机点名、课堂计时器、自动翻页、倒数日、班级值日、考试日程、天气实况）',
       parameters: {
         type: 'object',
         properties: {
           toolId: {
             type: 'string',
-            enum: ['roll-call', 'timer', 'auto-pager', 'date-countdown', 'class-duty', 'weather'],
+            enum: ['roll-call', 'timer', 'auto-pager', 'date-countdown', 'class-duty', 'exam-schedule', 'weather'],
           },
         },
         required: ['toolId'],

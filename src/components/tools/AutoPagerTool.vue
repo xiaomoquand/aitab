@@ -69,7 +69,7 @@
         <span>向当前焦点窗口发送向下滚动</span>
       </p>
       <p class="ap-wheel-note">
-        系统鼠标滚轮：每格约 {{ wheelLines }} 行 · 翻页按整格发送（至少 1 格）
+        按系统滚轮设置精确换算（每格约 {{ wheelLines }} 行）：行数调大滚得多、调小滚得少，立即生效
       </p>
     </div>
 
@@ -287,6 +287,7 @@ const stageProgress = computed(() => {
 
 function applyState(s) {
   if (!s || typeof s !== 'object') return
+  if (Number(s.wheelLines) > 0) wheelLines.value = Number(s.wheelLines)
   status.running = !!s.running
   status.hwnd = Number(s.hwnd) || 0
   status.title = s.title || ''
@@ -529,6 +530,7 @@ function onPageHide() {
 onBeforeUnmount(() => {
   if (pollTimer) clearInterval(pollTimer)
   if (uiTimer) clearInterval(uiTimer)
+  if (restartTimer) clearTimeout(restartTimer)
   window.removeEventListener('focus', pollStatus)
   window.removeEventListener('pagehide', onPageHide)
   closePagerPip()
@@ -541,6 +543,19 @@ onBeforeUnmount(() => {
       keepalive: true,
     })
   } catch {}
+})
+
+/* 运行中调节间隔 / 行数：防抖后用新参数重启宏，立即生效 */
+let restartTimer = null
+watch([safeInterval, safeLines], () => {
+  if (!running.value || bridgeOk.value !== true) return
+  if (restartTimer) clearTimeout(restartTimer)
+  restartTimer = setTimeout(async () => {
+    restartTimer = null
+    if (!running.value || bridgeOk.value !== true) return
+    await postJson('/__autopager/start', { intervalMs: intervalMs.value, lines: safeLines.value })
+    pollStatus()
+  }, 400)
 })
 
 watch(

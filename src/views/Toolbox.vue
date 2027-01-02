@@ -114,6 +114,7 @@ import AutoPagerTool from '../components/tools/AutoPagerTool.vue'
 import DateCountdownTool from '../components/tools/DateCountdownTool.vue'
 import WeatherTool from '../components/tools/WeatherTool.vue'
 import ClassDutyTool from '../components/tools/ClassDutyTool.vue'
+import ExamTool from '../components/tools/ExamTool.vue'
 
 const componentMap = {
   'roll-call': RollCallTool,
@@ -122,6 +123,7 @@ const componentMap = {
   'date-countdown': DateCountdownTool,
   weather: WeatherTool,
   'class-duty': ClassDutyTool,
+  'exam-schedule': ExamTool,
 }
 
 const activeCat = ref('全部')

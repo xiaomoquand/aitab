@@ -125,18 +125,6 @@
       <button class="btn btn-primary mini-btn" @click="startNewRound">开启新一轮</button>
     </div>
 
-    <!-- 已点记录 -->
-    <div class="card history-card">
-      <div class="hist-head">
-        <span>已点记录（<b>{{ history.length }}</b> 人）</span>
-        <button v-if="history.length" class="text-btn" @click="clearHistory">清空本轮记录</button>
-      </div>
-      <div class="hist-chips">
-        <span v-for="(h, i) in history" :key="h.num + '-' + i" class="hist-chip">{{ h.num }}号<template v-if="h.name"> · {{ h.name }}</template></span>
-        <span v-if="!history.length" class="hist-empty">暂无点名记录，点名结果会自动记录在这里</span>
-      </div>
-    </div>
-
     <!-- 学号统计 → 抽中排行（只列被抽中的学号） -->
     <div class="card stats-card">
       <div class="hist-head">
@@ -400,11 +388,6 @@ function finishRoll() {
   }
 }
 
-function clearHistory() {
-  resetHistory()
-  toast('本轮点名记录已清空', 'info')
-}
-
 function startNewRound() {
   resetHistory()
   picked.value = []
@@ -508,7 +491,7 @@ onBeforeUnmount(() => {
 .small-chip { height: var(--ctl-sm); padding: 0 var(--g3); font-size: var(--t-footnote); cursor: pointer; }
 
 .roll-stage {
-  min-height: 232px; border-radius: var(--r-4xl); padding: var(--g5) var(--g4);
+  height: 300px; border-radius: var(--r-4xl); padding: var(--g5) var(--g4);
   background: var(--paper-2);
   border: 1px solid var(--rule);
   display: flex; align-items: center; justify-content: center; text-align: center;
@@ -614,13 +597,10 @@ onBeforeUnmount(() => {
 .all-done-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--g2); padding: var(--g3) var(--g4); border-radius: var(--r-2xl); background: var(--green-soft); color: var(--green-text); font-size: var(--t-callout); font-weight: var(--fw-semibold); }
 .mini-btn { height: var(--ctl-sm); padding: 0 var(--g3); font-size: var(--t-footnote); }
 
-.history-card, .stats-card { padding: var(--g4); }
+.stats-card { padding: var(--g4); }
 .hist-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-callout); line-height: var(--lh-callout); color: var(--text-2); font-weight: var(--fw-semibold); margin-bottom: var(--g3); }
 .hist-head b { color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .text-btn { font-size: var(--t-footnote); color: var(--accent-text); cursor: pointer; }
-.hist-chips { display: flex; flex-wrap: wrap; gap: var(--g2); max-height: 108px; overflow-y: auto; }
-.hist-chip { font-size: var(--t-footnote); padding: var(--g1) var(--g2); border-radius: var(--r-pill); background: var(--fill-1); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.hist-empty { font-size: var(--t-footnote); color: var(--text-3); }
 
 .stats-total { font-style: normal; font-weight: 400; color: var(--text-3); margin-left: var(--g2); font-size: var(--t-footnote); }
 .stats-total b { color: var(--accent-text); font-size: var(--t-footnote); }

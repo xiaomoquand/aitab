@@ -97,7 +97,7 @@ function buildSystemPrompt() {
   return (
     (settings.ai.systemPrompt || '').trim() +
     `\n\n${effortHint}` +
-    `\n\n【当前课堂环境】共 ${roll.roster.value.length} 人；当前时间：${dateStr} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}。${courseCtx}\n【工具使用规则】你可以直接调用提供的工具操作教室大屏：计时、随机点名、打开工具、切换主题、查询天气与课程表。工具箱目前只有「随机点名」「课堂计时器」「天气实况」三个工具，不要承诺打开其它工具。需要操作大屏或查询实时数据时务必调用工具，不要假装已经执行。回答控制在 300 字以内，条理清晰，适合投影展示。`
+    `\n\n【当前课堂环境】共 ${roll.roster.value.length} 人；当前时间：${dateStr} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}。${courseCtx}\n【工具使用规则】你可以直接调用提供的工具操作教室大屏：计时、随机点名、打开工具、切换主题、查询天气与课程表。工具箱目前有 7 个工具：随机点名、课堂计时器、自动翻页、倒数日、班级值日、考试日程、天气实况，可按需用 open_tool 打开。需要操作大屏或查询实时数据时务必调用工具，不要假装已经执行。回答控制在 300 字以内，条理清晰，适合投影展示。\n【排版规则】用简洁易读的 Markdown 排版（小标题、短列表、对比用表格、重点加粗）；数学式写成日常手写格式：除号用 ÷（不要用斜杠 /），乘号用 ×，分数写成 a÷b（如 (1+2)÷3），幂写成 x²，根号用 √；不要输出 LaTeX 源码（如 \\frac、$...$）或裸露的 Markdown 记号。`
   )
 }
 

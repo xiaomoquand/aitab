@@ -229,12 +229,12 @@ function Get-WheelScrollLines {
   return 3
 }
 
-function Get-WheelDelta([int]$lines, [int]$dir) {
+function Get-WheelDelta([double]$lines, [int]$dir) {
   $per = Get-WheelScrollLines
-  # 按系统滚轮每格行数换算成整格，至少发送 1 格（旧式控件不会累加不足 120 的滚轮增量）
-  $notches = [int][Math]::Round($lines / [double]$per)
-  if ($notches -lt 1) { $notches = 1 }
-  $mag = 120 * $notches
+  # 精确换算：允许不足一格（<120）的滚轮增量——Word 2013+ / WPS / 浏览器都会累加小数格。
+  # 不要改回「整格量化」（Round($lines/$per) 再乘 120）：系统每格默认 3 行时 1/2/3/4 行全发同一格，调行数看不出反应。
+  $mag = [int][Math]::Round(120.0 * $lines / [double]$per)
+  if ($mag -lt 1) { $mag = 1 }
   if ($dir -ge 0) { return -$mag }
   return $mag
 }
@@ -263,12 +263,13 @@ function Is-SystemWindow([string]$proc, [string]$title) {
 }
 
 # 跟随当前焦点窗口时的「跳过」判定：
-# 浏览器里的本工具箱页面、自动翻页悬浮窗（PiP）只是操作面板，不能当作滚动目标
+# 本工具箱窗口（浏览器标签页 / Electron 桌面版，进程名 chrome·msedge… 或 班级AI工具箱）与自动翻页悬浮窗（PiP）
+# 只是操作面板，不能当作滚动目标——按标题判断，不限进程
 function Test-SkipTarget([string]$proc, [string]$title) {
   $p = ($proc + '').ToLowerInvariant()
   $t = ($title + '').Trim()
   if ($t.Length -eq 0) { return $true }
-  if ($p -in @('chrome', 'msedge', 'firefox', 'brave', 'opera') -and $t -match '(班级 AI 工具箱|自动翻页)') { return $true }
+  if ($t -match '(班级 ?AI ?工具箱|自动翻页)') { return $true }
   if ($t -in @('Program Manager', 'Windows Input Experience', 'Microsoft Text Input Application', '搜索', 'Search')) { return $true }
   return $false
 }
@@ -327,7 +328,7 @@ if ($Mode -eq 'step') {
 if ($Mode -eq 'follow') {
   $lastTarget = [IntPtr]0
   $waiting = $false
-  Write-JsonLine @{ event = 'ready'; focused = $false }
+  Write-JsonLine @{ event = 'ready'; focused = $false; wheelLines = (Get-WheelScrollLines) }
   $step = 0
   while ($true) {
     Start-Sleep -Milliseconds $IntervalMs
@@ -389,7 +390,7 @@ if ($Mode -eq 'loop') {
     exit 1
   }
   $focused = Focus-Target $Hwnd
-  Write-JsonLine @{ event = 'ready'; focused = $focused }
+  Write-JsonLine @{ event = 'ready'; focused = $focused; wheelLines = (Get-WheelScrollLines) }
   $step = 0
   $waiting = $false
   while ($true) {

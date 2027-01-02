@@ -45,7 +45,7 @@
             <span>关闭后主页隐藏，倒计时设置仍保留</span>
           </div>
         </div>
-        <UiSwitch v-model="state.showOnHome" label="在主页显示日期倒计时小组件" />
+        <UiSwitch v-model="state.showOnHome" label="在主页显示倒数日小组件" />
       </div>
     </div>
 

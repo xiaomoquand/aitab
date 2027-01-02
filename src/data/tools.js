@@ -17,7 +17,7 @@ export const tools = [
     desc: '加载 Word 文档并按设定时间与行数自动翻页，适合投影朗读',
   },
   {
-    id: 'date-countdown', name: '日期倒计时', icon: 'hourglass', category: '教学辅助', tag: '主页组件',
+    id: 'date-countdown', name: '倒数日', icon: 'hourglass', category: '教学辅助', tag: '主页组件',
     gradient: ['#7c3aed', '#ec4899'],
     desc: '倒计时到指定日期，支持事件名称并可在主页显示小组件',
   },
@@ -25,6 +25,11 @@ export const tools = [
     id: 'class-duty', name: '班级值日', icon: 'duty', category: '班级管理', tag: '主页组件',
     gradient: ['#34c759', '#30d158'],
     desc: '按考号轮换值日小组：前 2 人擦黑板，其余公区；每天自动换组并可在主页显示小组件',
+  },
+  {
+    id: 'exam-schedule', name: '考试日程', icon: 'calendar-check', category: '班级管理', tag: '主页组件',
+    gradient: ['#5e5ce6', '#bf5af2'],
+    desc: '填写考试场次与各科时间，主页小组件自动显示最近一场考试倒计时',
   },
   {
     id: 'weather', name: '天气实况', icon: 'cloud-sun', category: '天气气象', tag: '15分钟刷新',

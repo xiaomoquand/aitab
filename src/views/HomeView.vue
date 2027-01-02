@@ -35,7 +35,7 @@
         :draggable="editMode"
         role="button"
         tabindex="0"
-        :aria-label="`${dateEventName} 日期倒计时，点击打开设置`"
+        :aria-label="`${dateEventName} 倒数日，点击打开设置`"
         @click="openCountdownWidget"
         @keydown.enter.prevent="openCountdownWidget"
         @dragstart="onDragStart($event, 'countdown')"
@@ -239,6 +239,45 @@
           @resize-start="onResizeStart($event, 'duty')"
         />
       </section>
+
+      <section
+        v-show="!isHidden('exam')"
+        class="widget w-exam rise"
+        :class="dragClass('exam')"
+        :style="widgetStyle('exam')"
+        :data-cols="currentCols('exam')"
+        :data-rows="currentRows('exam')"
+        :draggable="editMode"
+        role="button"
+        tabindex="0"
+        aria-label="考试日程，点击打开考试日程工具"
+        @click="openExamWidget"
+        @keydown.enter.prevent="openExamWidget"
+        @dragstart="onDragStart($event, 'exam')"
+        @dragover="onDragOver($event, 'exam')"
+        @drop="onDrop($event, 'exam')"
+        @dragend="onDragEnd"
+      >
+        <WidgetGrabHandle v-if="editMode" :grabbing="movingId === 'exam'" @grab-start="onGrabStart($event, 'exam')" />
+
+        <WidgetEditBar
+          v-if="editMode"
+          :can-left="canMoveWidget('exam', -1)"
+          :can-right="canMoveWidget('exam', 1)"
+          @move="moveWidget('exam', $event)"
+          @hide="hideWidget('exam')"
+        />
+
+        <ExamCard :cols="currentCols('exam')" :rows="currentRows('exam')" />
+
+        <WidgetResizeHandle
+          v-if="editMode"
+          :cols="currentCols('exam')"
+          :rows="currentRows('exam')"
+          :resizing="resizingId === 'exam'"
+          @resize-start="onResizeStart($event, 'exam')"
+        />
+      </section>
     </div>
 
     <!-- 已隐藏组件：自定义模式下可放回 -->
@@ -313,6 +352,7 @@ import WidgetGrabHandle from '../components/WidgetGrabHandle.vue'
 import WidgetResizeHandle from '../components/WidgetResizeHandle.vue'
 import CountdownCard from '../components/CountdownCard.vue'
 import DutyCard from '../components/DutyCard.vue'
+import ExamCard from '../components/ExamCard.vue'
 import { useToast } from '../composables/useToast.js'
 import { useSettings } from '../composables/useSettings.js'
 import {
@@ -345,11 +385,12 @@ const GRID_COLS = 6
 const ALLOWED_COLS = [2, 3, 4, 6]
 const ALLOWED_ROWS = [1, 2, 3]
 const WIDGET_REG = {
-  countdown: { title: '日期倒计时', icon: 'hourglass', cols: 3, rows: 1, x: 0, y: 0 },
+  countdown: { title: '倒数日', icon: 'hourglass', cols: 3, rows: 1, x: 0, y: 0 },
   weather: { title: '天气', icon: 'cloud-sun', cols: 3, rows: 2, x: 3, y: 0 },
   duty: { title: '今日值日', icon: 'duty', cols: 3, rows: 2, x: 0, y: 2 },
+  exam: { title: '考试日程', icon: 'calendar-check', cols: 3, rows: 2, x: 3, y: 2 },
 }
-const DEFAULT_ORDER = ['countdown', 'weather', 'duty']
+const DEFAULT_ORDER = ['countdown', 'weather', 'duty', 'exam']
 
 function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v))
@@ -514,6 +555,12 @@ function openCountdownWidget() {
 function openDutyWidget() {
   if (editMode.value) return
   requestTool('class-duty')
+  navigateTo('tools')
+}
+
+function openExamWidget() {
+  if (editMode.value) return
+  requestTool('exam-schedule')
   navigateTo('tools')
 }
 

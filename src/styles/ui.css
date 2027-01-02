@@ -629,10 +629,90 @@ select.form-input {
 .md-body li {
   margin: 2px 0;
 }
+.md-body ul ul,
+.md-body ul ol,
+.md-body ol ul,
+.md-body ol ol {
+  margin: 2px 0;
+}
 .md-body .md-h {
   font-weight: var(--fw-bold);
   font-size: var(--t-body);
-  margin-top: var(--g2);
+  margin: var(--g2) 0 var(--gh);
+}
+.md-body .md-h1 { font-size: var(--t-title2); line-height: var(--lh-title2); }
+.md-body .md-h2 { font-size: var(--t-title3); line-height: var(--lh-title3); }
+.md-body .md-h3 { font-size: var(--t-body); }
+.md-body .md-h4 { font-size: var(--t-body); color: var(--text-2); }
+.md-body .md-quote {
+  margin: var(--g2) 0;
+  padding: var(--gh) var(--g3);
+  border-left: 3px solid var(--accent);
+  background: var(--paper-3);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  color: var(--text-2);
+}
+.md-body .md-quote p:last-child { margin-bottom: 0; }
+.md-body .md-hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: var(--g3) 0;
+}
+.md-body .md-link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+.md-body .md-table-wrap {
+  margin: var(--g2) 0;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+}
+.md-body .md-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--t-callout);
+  line-height: var(--lh-callout);
+}
+.md-body .md-table th,
+.md-body .md-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.md-body .md-table th:last-child,
+.md-body .md-table td:last-child { border-right: 0; }
+.md-body .md-table tbody tr:last-child td { border-bottom: 0; }
+.md-body .md-table th {
+  background: var(--paper-3);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+.md-body .md-math {
+  margin: var(--g2) 0;
+  padding: var(--gh) var(--g3);
+  background: var(--paper-3);
+  border-radius: var(--r-md, var(--r-lg));
+  font-size: var(--t-title3);
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.md-body .md-task {
+  margin-right: 4px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.md-body .md-task.on { color: var(--accent); }
+.md-body .md-lang {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: var(--t-subhead);
+  color: var(--text-3);
+  font-family: var(--font-mono, ui-monospace, Consolas, monospace);
 }
 .md-body code {
   background: var(--paper-3);

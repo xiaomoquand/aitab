@@ -294,7 +294,7 @@ import { useAiChat } from '../composables/useAiChat.js'
 import { onAiPrompt, consumeAiPrompt } from '../composables/useToolIntent.js'
 import { navigateTo } from '../services/toolBus.js'
 import { speak, cancelSpeech } from '../services/sound.js'
-import { formatMarkdown } from '../utils/markdown.js'
+import { formatMarkdown, toPlainText } from '../utils/markdown.js'
 
 const { toast } = useToast()
 const { settings, modelOptions, assistantModelOptions, currentModelMeta } = useSettings()
@@ -655,7 +655,7 @@ function toggleSpeak(m, i) {
     stopSpeakPolling()
     return
   }
-  const ok = speak(m.text)
+  const ok = speak(toPlainText(m.text))
   if (!ok) {
     toast('当前环境不支持语音朗读', 'info')
     return

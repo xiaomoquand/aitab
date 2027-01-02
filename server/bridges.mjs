@@ -85,6 +85,7 @@ export function makeAutoPagerHandler({ macroScript = macroScriptPath() } = {}) {
     lastStepAt: 0,
     waitingFocus: false,
     focused: false,
+    wheelLines: 3,
     error: '',
   }
   let child = null
@@ -107,6 +108,7 @@ export function makeAutoPagerHandler({ macroScript = macroScriptPath() } = {}) {
     if (!msg || typeof msg !== 'object') return
     if (msg.event === 'ready') {
       macro.focused = !!msg.focused
+      if (Number(msg.wheelLines) > 0) macro.wheelLines = Number(msg.wheelLines)
       macro.error = ''
     } else if (msg.event === 'target') {
       macro.hwnd = Number(msg.hwnd) || 0
